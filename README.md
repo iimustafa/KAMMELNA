@@ -1,159 +1,220 @@
 # ⚽ KAMMELNA | كملنا
 
+<div align="center">
+
 ### YOUR GAME. YOUR PEOPLE.
+
 **ناقصكم لاعب؟ كملنا.**
 
-KAMMELNA is a sports community and marketplace platform that connects players, stadium owners, sports organizers, and sports service providers in one place.
+A smarter way to connect, play, compete, and grow together.
 
-Our goal is to make organizing sports activities easier by bringing stadium bookings, open matches, teams, tournaments, and sports services into one digital platform.
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Django](https://img.shields.io/badge/Django-Web_Framework-092E20?style=for-the-badge&logo=django&logoColor=white)](https://www.djangoproject.com/)
+[![JavaScript](https://img.shields.io/badge/JavaScript-ES6-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![GitHub](https://img.shields.io/badge/GitHub-Collaboration-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/)
+
+</div>
 
 ---
 
-## 🚀 Project Overview
+## 🔵 About KAMMELNA
 
-KAMMELNA provides an integrated sports ecosystem where users can discover stadiums, book facilities, join matches, create teams, participate in tournaments, and connect with sports service providers.
+**KAMMELNA** is an all-in-one sports community and marketplace platform designed to bring players, stadium owners, organizers, and sports service providers together.
 
-## ✨ Main Features
+Whether you're looking for a player to complete your team, a stadium to book, a tournament to join, or a sports professional to work with — KAMMELNA brings everything together in one place.
 
-### 1. Accounts & Player Profiles
-- User registration and authentication.
-- Player profiles and sports information.
-- Role-based permissions.
-- Profile management.
+Our mission is simple:
 
-### 2. Stadium Marketplace
-- Browse available stadiums.
-- Search and filter by city, type, and price.
-- View stadium details and images.
-- Stadium owners can manage their listings.
+> Make sports more accessible, connected, and enjoyable for everyone.
 
-### 3. Stadium Booking
-- View available booking slots.
-- Book and cancel reservations.
-- Manage personal bookings.
-- Prevent overlapping reservations.
+---
 
-### 4. Matches & Community
-- Create and discover open matches.
-- Join or leave matches.
-- Automatic waiting list management.
-- View match participants.
+## 🚀 What Can You Do With KAMMELNA?
 
-### 5. AI Team Balancer
-- Generate balanced sports teams.
-- Consider player ratings and positions.
-- Distribute players fairly between teams.
+<table>
+<tr>
+<td width="50%">
 
-### 6. Tournaments
-- Create and manage tournaments.
+### 🏟️ Stadium Marketplace
+- Discover sports facilities.
+- Search by city, type, and price.
+- View stadium details and photos.
+- Manage stadium listings.
+
+</td>
+<td width="50%">
+
+### 📅 Smart Bookings
+- Check available time slots.
+- Book stadiums online.
+- Manage your reservations.
+- Prevent booking conflicts.
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+### ⚽ Open Matches
+- Discover available matches.
+- Create your own matches.
+- Join or leave a game.
+- Automatic waiting lists.
+
+</td>
+<td width="50%">
+
+### 🧠 AI Team Balancer
+- Generate balanced teams.
+- Consider player ratings.
+- Distribute players by position.
+- Improve match fairness.
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+### 🏆 Tournaments
+- Organize tournaments.
 - Register teams.
 - Generate knockout brackets.
 - Create tournament posters.
 
-### 7. Sports Services Marketplace
+</td>
+<td width="50%">
 
-Discover and connect with:
-- Photographers.
-- Referees.
-- Sports commentators.
-- Jersey designers.
+### 🛍️ Sports Marketplace
+- Find photographers.
+- Book referees.
+- Connect with commentators.
+- Discover jersey designers.
 
-### 8. AI-Powered Features
-- AI Team Balancer.
-- AI Poster Generator.
-- AI Sports Assistant.
+</td>
+</tr>
+<tr>
+<td width="50%">
 
-### 9. Player Passport
-A digital sports profile showcasing player statistics, achievements, ratings, and match history.
+### 🎨 Jersey Designer
+- Customize team jerseys.
+- Choose colors.
+- Add player names and numbers.
 
-### 10. QR Attendance
-- QR-based match attendance.
-- Secure attendance verification.
-- Prevent duplicate check-ins.
+</td>
+<td width="50%">
 
-### 11. Player Reviews & MVP Voting
-- Rate players after matches.
-- Write match-related reviews.
-- Vote for the match MVP.
+### 🤖 AI Sports Assistant
+- Discover sports opportunities.
+- Find relevant stadiums and matches.
+- Get assistance with platform features.
 
-### 12. Jersey Designer
-Customize team jerseys with different colors, names, and numbers.
+</td>
+</tr>
+</table>
 
----
+### ⭐ More Features
 
-## 🎨 Design Identity
-
-KAMMELNA follows a bold, energetic, and modern sports-tech design direction.
-
-| Element | Design |
-|---|---|
-| Primary Color | Navy Blue |
-| Accent Color | Electric Blue |
-| Background | White |
-| Style | Bold & Sporty |
-| Layout | Responsive Design |
+- **Player Passport:** Digital sports identity and player statistics.
+- **QR Attendance:** Secure match check-in.
+- **Player Reviews:** Rate and review players after matches.
+- **MVP Voting:** Vote for the most valuable player.
+- **Personal Dashboard:** Manage your sports activities in one place.
+- **AI Poster Generator:** Create promotional match and tournament posters.
 
 ---
 
-## 🛠️ Tech Stack
+## 💡 Why KAMMELNA?
 
-| Technology | Purpose |
+| Traditional Experience | With KAMMELNA |
 |---|---|
-| Python | Backend Programming |
-| Django | Web Framework |
-| Django ORM | Database Management |
-| HTML5 | Page Structure |
-| CSS3 | Styling |
-| JavaScript | Interactive Features |
+| Searching manually for players | Discover and join open matches |
+| Calling stadiums to check availability | Browse and book stadiums |
+| Random team distribution | AI-assisted balanced teams |
+| Managing tournaments manually | Digital tournament management |
+| Searching across different providers | One sports services marketplace |
+
+---
+
+## 🎨 Brand Identity
+
+<div align="center">
+
+| Color | Brand Role | Hex |
+|:---:|---|:---:|
+| <img src="https://placehold.co/35x35/101D3A/101D3A.png" alt="Navy"/> | Navy Blue | `#101D3A` |
+| <img src="https://placehold.co/35x35/1677FF/1677FF.png" alt="Electric Blue"/> | Electric Blue | `#1677FF` |
+| <img src="https://placehold.co/35x35/FFFFFF/FFFFFF.png" alt="White"/> | White | `#FFFFFF` |
+
+**Design Direction:** Bold · Energetic · Modern · Sports Technology
+
+</div>
+
+---
+
+## 🛠️ Technology Stack
+
+| Technology | Usage |
+|---|---|
+| Python | Backend development |
+| Django | Web application framework |
+| Django ORM | Database operations |
+| HTML5 | Frontend structure |
+| CSS3 | Styling and responsive layouts |
+| JavaScript | Interactive functionality |
 | SQLite / PostgreSQL | Database |
-| Git & GitHub | Version Control |
-| AI APIs | AI Integration |
+| Git & GitHub | Version control and collaboration |
+| AI APIs | Intelligent platform features |
 
 ---
 
-## 📁 Project Structure
+## 📂 Project Architecture
 
 ```text
 KAMMELNA/
 │
-├── config/
-│   ├── settings.py
-│   ├── urls.py
-│   ├── asgi.py
-│   └── wsgi.py
+├── config/             # Django project configuration
 │
-├── accounts/
-├── stadiums/
-├── bookings/
-├── matches/
-├── teams/
-├── tournaments/
-├── marketplace/
-├── reviews/
-├── ai_assistant/
-├── dashboard/
+├── accounts/           # Authentication and player profiles
+├── stadiums/           # Stadium marketplace
+├── bookings/           # Stadium reservations
+├── matches/            # Open matches and participants
+├── teams/              # Teams and AI team balancing
+├── tournaments/        # Tournament management
+├── marketplace/        # Sports service providers
+├── reviews/            # Player reviews and MVP voting
+├── ai_assistant/       # AI-powered services
+├── dashboard/          # User dashboards
 │
-├── templates/
-├── static/
-├── media/
+├── templates/          # HTML templates
+├── static/             # CSS, JavaScript and assets
+├── media/              # Uploaded media files
 │
 ├── .env.example
 ├── .gitignore
-├── manage.py
 ├── requirements.txt
+├── manage.py
 └── README.md
 ```
 
-*The project structure may evolve during development.*
+*The architecture may evolve as the project develops.*
 
 ---
 
-## ⚙️ Installation & Setup
+## ⚙️ Getting Started
+
+Follow these steps to run KAMMELNA locally.
+
+### Prerequisites
+
+- Python 3.12+
+- Git
+- pip
 
 ### 1. Clone the repository
 
 ```bash
 git clone https://github.com/OWNER-USERNAME/KAMMELNA.git
+
 cd KAMMELNA
 ```
 
@@ -185,7 +246,7 @@ pip install -r requirements.txt
 
 ### 5. Configure environment variables
 
-Create a `.env` file using `.env.example` as a reference.
+Create a `.env` file in the project root using `.env.example` as a reference.
 
 Example:
 
@@ -195,7 +256,7 @@ DEBUG=True
 AI_API_KEY=your-ai-api-key
 ```
 
-Never commit your actual `.env` file or secret keys.
+**Important:** Never upload your actual `.env` file or expose API keys.
 
 ### 6. Apply database migrations
 
@@ -209,67 +270,77 @@ python manage.py migrate
 python manage.py createsuperuser
 ```
 
-### 8. Run the development server
+### 8. Start the development server
 
 ```bash
 python manage.py runserver
 ```
 
-Visit:
+Open your browser:
 
-http://127.0.0.1:8000/
+**http://127.0.0.1:8000/**
 
 ---
 
-## 🤝 Team Collaboration
+## 🤝 Contributing & Team Collaboration
 
-KAMMELNA uses Git and GitHub for collaborative development.
+KAMMELNA is developed collaboratively using GitHub.
 
-We follow the **Fork & Pull Request Workflow** to allow team members to work independently while keeping the main repository organized.
+We follow the **Fork & Pull Request** workflow to maintain a clean and organized codebase.
 
 ### Contribution Workflow
 
-**Step 1 — Fork the repository**
+**01 — Fork the Repository**
 
-Open the original KAMMELNA repository on GitHub and click the Fork button.
+Click the `Fork` button on the original GitHub repository.
 
-**Step 2 — Clone your fork**
+**02 — Clone Your Fork**
 
 ```bash
 git clone https://github.com/YOUR-USERNAME/KAMMELNA.git
+
 cd KAMMELNA
 ```
 
-**Step 3 — Add the original repository as upstream**
+**03 — Connect the Original Repository**
 
 ```bash
 git remote add upstream https://github.com/OWNER-USERNAME/KAMMELNA.git
 ```
 
-**Step 4 — Create a feature branch**
+**04 — Create a Feature Branch**
 
 ```bash
 git checkout -b feature/your-feature-name
 ```
 
-**Step 5 — Make changes and commit**
+Examples:
+
+```bash
+git checkout -b feature/stadium-booking
+git checkout -b feature/ai-team-balancer
+git checkout -b feature/player-profile
+```
+
+**05 — Commit Your Changes**
 
 ```bash
 git add .
-git commit -m "Add your feature description"
+
+git commit -m "Add stadium booking functionality"
 ```
 
-**Step 6 — Push your branch**
+**06 — Push Your Branch**
 
 ```bash
 git push origin feature/your-feature-name
 ```
 
-**Step 7 — Open a Pull Request**
+**07 — Submit a Pull Request**
 
-Go to your fork on GitHub and create a Pull Request targeting the original repository's `main` branch.
+Open your fork on GitHub and create a Pull Request targeting the original repository's `main` branch.
 
-The repository owner will review and merge the changes.
+The repository owner will review the changes before merging.
 
 ### Keep Your Fork Updated
 
@@ -277,69 +348,86 @@ Before starting new work:
 
 ```bash
 git checkout main
+
 git fetch upstream
+
 git merge upstream/main
+
 git push origin main
 ```
 
-Create a new feature branch after updating your fork.
+Then create a new feature branch.
 
-### Contribution Guidelines
+### Development Guidelines
 
-- Do not push directly to the `main` branch.
-- Create a separate branch for every feature or bug fix.
-- Use clear and descriptive commit messages.
-- Include Django migrations when modifying models.
+- Never commit directly to `main`.
+- Use descriptive branch names.
+- Keep commits focused and meaningful.
+- Include migrations when changing Django models.
 - Test your changes before submitting a Pull Request.
-- Never commit `.env`, virtual environments, or local database files.
+- Do not commit `.env`, virtual environments, or local database files.
 - Coordinate changes to shared models and application structure.
 
 ---
 
-## 🔐 Security & Business Rules
+## 🔐 Security & Business Logic
 
-KAMMELNA follows essential security and business rules:
+KAMMELNA is designed with essential security and business rules:
 
-- Prevent overlapping stadium reservations.
-- Validate booking dates and availability.
-- Restrict actions according to user permissions.
-- Prevent duplicate match participation.
-- Automatically manage waiting lists.
-- Validate player reviews and MVP voting.
-- Use secure QR attendance tokens.
-- Protect private configuration and API keys.
-
----
-
-## 📌 Project Status
-
-**Development in Progress**
-
-Features are being implemented incrementally.
+- Role-based access control.
+- Stadium ownership verification.
+- Booking conflict prevention.
+- Booking date and availability validation.
+- Duplicate match participation prevention.
+- Automatic waiting list promotion.
+- Review and voting eligibility checks.
+- Secure QR attendance tokens.
+- Protected environment variables and API credentials.
 
 ---
 
-## 👥 Project Team
+## 🗺️ Project Roadmap
 
-| Team Member | Responsibility |
+- [x] Project concept and planning.
+- [x] Brand identity selection.
+- [ ] Authentication and player profiles.
+- [ ] Stadium marketplace.
+- [ ] Stadium booking system.
+- [ ] Open matches and waiting lists.
+- [ ] AI team balancing.
+- [ ] Tournament management.
+- [ ] Sports services marketplace.
+- [ ] AI assistant and poster generator.
+- [ ] Player passport and QR attendance.
+- [ ] Testing and final improvements.
+
+---
+
+## 👥 The Team
+
+| Member | Role |
 |---|---|
-| Mustafa Al Ali | Project Development |
-| [Partner Name] | Project Development |
+| Mustafa Al Ali | Developer |
+| [Partner Name] | Developer |
 
 ---
 
-## 🎓 Project Purpose
+## 🎓 Project Information
 
-KAMMELNA is a collaborative software engineering project demonstrating practical web development, database design, business logic, AI integration, and team collaboration using modern development tools.
+KAMMELNA is a collaborative software engineering project focused on building a practical sports platform using Django, modern web technologies, database design, and AI-powered features.
 
 ---
 
-<p align="center">
+<div align="center">
 
-### KAMMELNA | كملنا
+# ⚽ KAMMELNA
+
+### كملنا
 
 **YOUR GAME. YOUR PEOPLE.**
 
 ناقصكم لاعب؟ كملنا.
 
-</p>
+*Built for the love of the game.*
+
+</div>
