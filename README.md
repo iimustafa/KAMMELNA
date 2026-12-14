@@ -407,8 +407,8 @@ KAMMELNA is designed with essential security and business rules:
 
 | Member | Role |
 |---|---|
-| Mustafa Al Ali | Developer |
-| [Partner Name] | Developer |
+| Mustafa Osama Al Ali | Developer |
+| Murad Musa Al Shehri | Developer |
 
 ---
 
