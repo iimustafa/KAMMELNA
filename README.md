@@ -388,18 +388,97 @@ KAMMELNA is designed with essential security and business rules:
 
 ## 🗺️ Project Roadmap
 
-- [x] Project concept and planning.
-- [x] Brand identity selection.
-- [ ] Authentication and player profiles.
-- [ ] Stadium marketplace.
-- [ ] Stadium booking system.
-- [ ] Open matches and waiting lists.
-- [ ] AI team balancing.
-- [ ] Tournament management.
-- [ ] Sports services marketplace.
-- [ ] AI assistant and poster generator.
-- [ ] Player passport and QR attendance.
-- [ ] Testing and final improvements.
+Our roadmap outlines the development journey of **KAMMELNA**, from building the core sports platform to introducing AI-powered features and expanding the sports community.
+
+### 🏗️ Phase 1 — Foundation & User Management
+- [ ] Initialize Django project and application structure.
+- [ ] Configure database and environment variables.
+- [ ] Implement user registration and authentication.
+- [ ] Build player profiles and profile management.
+- [ ] Implement user roles and permissions.
+- [ ] Design the main responsive interface.
+
+### 🏟️ Phase 2 — Stadium Marketplace & Bookings
+- [ ] Create stadium management system.
+- [ ] Build stadium listings and details pages.
+- [ ] Implement stadium search and filtering.
+- [ ] Allow stadium owners to manage their facilities.
+- [ ] Implement stadium availability and working hours.
+- [ ] Build booking and cancellation functionality.
+- [ ] Prevent overlapping reservations.
+
+### ⚽ Phase 3 — Matches & Sports Community
+- [ ] Create and manage open matches.
+- [ ] Allow players to join and leave matches.
+- [ ] Implement automatic waiting lists.
+- [ ] Automatically promote waiting players when a spot becomes available.
+- [ ] Build match participant management.
+- [ ] Implement player reviews and ratings.
+- [ ] Add MVP voting.
+- [ ] Implement QR-based attendance verification.
+
+### 🧠 Phase 4 — AI & Smart Sports Features
+- [ ] Develop AI-assisted team balancing.
+- [ ] Generate balanced teams based on player ratings and positions.
+- [ ] Build an AI sports assistant.
+- [ ] Generate match and tournament posters.
+- [ ] Integrate AI services into the platform.
+
+### 🏆 Phase 5 — Teams & Tournaments
+- [ ] Create and manage sports teams.
+- [ ] Implement team membership management.
+- [ ] Build tournament creation and registration.
+- [ ] Generate knockout tournament brackets.
+- [ ] Manage tournament matches and results.
+- [ ] Add tournament statistics.
+
+### 🛍️ Phase 6 — Sports Services Marketplace
+- [ ] Create sports service provider profiles.
+- [ ] Add photographer listings.
+- [ ] Add referee and commentator services.
+- [ ] Add jersey design services.
+- [ ] Implement service discovery and booking.
+- [ ] Build the interactive jersey customizer.
+
+### 👤 Phase 7 — Player Experience & Dashboard
+- [ ] Build the digital Player Passport.
+- [ ] Display player statistics and achievements.
+- [ ] Show match history and performance.
+- [ ] Create personalized user dashboards.
+- [ ] Add activity summaries and notifications.
+
+### 🚀 Phase 8 — Testing & Final Release
+- [ ] Test authentication and permissions.
+- [ ] Test booking and match business rules.
+- [ ] Validate AI-powered features.
+- [ ] Test forms and user interactions.
+- [ ] Fix bugs and improve performance.
+- [ ] Optimize responsive layouts.
+- [ ] Customize Django Admin.
+- [ ] Finalize documentation.
+- [ ] Prepare the project demonstration.
+
+---
+
+### 🔮 Future Enhancements
+
+Features planned for future versions:
+
+- [ ] Online payment integration.
+- [ ] Real-time messaging and notifications.
+- [ ] Advanced player performance analytics.
+- [ ] Live match updates.
+- [ ] Advanced tournament statistics.
+- [ ] Mobile application.
+- [ ] Personalized sports recommendations.
+
+---
+
+### 🎯 Development Goal
+
+Build a complete, user-friendly sports ecosystem that connects people through sports, simplifies sports activities, and makes finding your next game easier.
+
+**KAMMELNA — YOUR GAME. YOUR PEOPLE.**
 
 ---
 
