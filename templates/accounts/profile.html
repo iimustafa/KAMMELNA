@@ -18,13 +18,30 @@
       {% if p.city %}<p>{{ p.city }}</p>{% endif %}
     </div>
     {% if is_owner %}
-      <a class="btn btn--vio" href="{% url 'accounts:profile_edit' %}">عدّل ملفك</a>
+      <div class="p-hero__actions">
+        {% if person.is_stadium_owner %}<a class="btn" href="{% url 'owner:overview' %}">لوحة التحكم</a>{% endif %}
+        <a class="btn btn--vio" href="{% if person.is_stadium_owner %}{% url 'owner:settings' %}{% else %}{% url 'accounts:profile_edit' %}{% endif %}">عدّل ملفك</a>
+      </div>
     {% endif %}
   </div>
 </section>
 
 <section class="sec--tight">
   <div class="container p-grid">
+    {% if person.is_stadium_owner %}
+    <article class="card" data-r>
+      <header class="passport__head">
+        <h2>ملاعب {{ person.first_name|default:person.username }}</h2>
+        <span class="tag tag--dark">مالك ملعب</span>
+      </header>
+      {% for stadium in owner_stadiums %}
+        <a class="mini-row" href="{{ stadium.get_absolute_url }}"><span class="num">{{ stadium.price_per_hour|floatformat:"-2" }} ر.س</span><span>{{ stadium.name }}</span><small class="muted">{{ stadium.city }} · {{ stadium.district }} · {{ stadium.get_size_display }}</small></a>
+      {% empty %}
+        <p class="muted">ما فيه ملاعب معروضة للحين.</p>
+      {% endfor %}
+      {% if is_owner %}<a class="link-arrow" href="{% url 'stadiums:mine' %}">أدِر ملاعبك ←</a>{% endif %}
+    </article>
+    {% else %}
     <article class="card" data-r>
       <header class="passport__head">
         <h2>جواز اللاعب</h2>
@@ -44,13 +61,14 @@
         <span class="num mint">{{ p.skill_level }}/5</span>
       </div>
     </article>
+    {% endif %}
 
     <div class="p-side">
       {% if is_owner %}
         <article class="card" data-r style="--d:.08s">
           <h3>ملفك كم كامل؟</h3>
           <div class="progress"><span style="width: {{ p.completion }}%"></span></div>
-          <p class="muted"><span class="num">{{ p.completion }}%</span> مكتمل.{% if p.completion < 100 %} كمّل بياناتك عشان يلقونك الفرق بسهولة.{% endif %}</p>
+          <p class="muted"><span class="num">{{ p.completion }}%</span> مكتمل.{% if p.completion < 100 %}{% if person.is_stadium_owner %} كمّل بياناتك عشان يعرفك اللاعبين.{% else %} كمّل بياناتك عشان يلقونك الفرق بسهولة.{% endif %}{% endif %}</p>
           {% if p.completion < 100 %}<a class="link-arrow" href="{% url 'accounts:profile_edit' %}">كمّل ملفك ←</a>{% endif %}
         </article>
       {% endif %}
@@ -61,12 +79,14 @@
     </div>
   </div>
 
+  {% if not person.is_stadium_owner %}
   <div class="container">
     <div class="soon">
       <span class="tag">قريبًا</span>
       <p>أرقامك ومبارياتك وتقييماتك وجوائز أفضل لاعب بتطلع هنا قريب.</p>
     </div>
   </div>
+  {% endif %}
 </section>
 {% endwith %}
 {% endblock %}

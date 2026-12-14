@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "accounts",
     "stadiums",
     "bookings",
+    "owner",
 ]
 
 MIDDLEWARE = [
@@ -138,5 +139,9 @@ def env_int(name, default):
 
 # Booking rules (Phase 2)
 BOOKING_WINDOW_DAYS = env_int("BOOKING_WINDOW_DAYS", 30)  # how far ahead players can book
-BOOKING_CANCEL_HOURS = env_int("BOOKING_CANCEL_HOURS", 3)  # players can cancel up to this many hours before start
+BOOKING_CANCEL_HOURS = env_int("BOOKING_CANCEL_HOURS", 3)  # default for new stadiums; each owner can change theirs
 BOOKING_MAX_SLOTS = env_int("BOOKING_MAX_SLOTS", 4)  # most consecutive slots in one booking
+
+# Email: printed to the console unless a real backend is configured.
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "KAMMELNA <no-reply@kammelna.local>")

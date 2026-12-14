@@ -1,0 +1,11 @@
+{% include "partials/field.html" with field=form.kind %}
+<div class="form__row">
+  {% include "partials/field.html" with field=form.first_day %}
+  {% include "partials/field.html" with field=form.last_day %}
+</div>
+<label class="check">{{ form.all_day }} <span>{{ form.all_day.label }}</span></label>
+<div class="form__row" data-closure-times>
+  {% include "partials/field.html" with field=form.from_time %}
+  {% include "partials/field.html" with field=form.to_time %}
+</div>
+{% include "partials/field.html" with field=form.note %}

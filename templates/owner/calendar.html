@@ -1,0 +1,141 @@
+{% extends "owner/base.html" %}
+{% load money %}
+
+{% block title %}التقويم | كملنا{% endblock %}
+
+{% block owner %}
+<div class="o-head">
+  <h1 class="d o-title">التقويم</h1>
+  {% if stadium %}<a class="btn btn--ghost" href="{% url 'stadiums:hours' stadium.pk %}">الأسعار وأوقات العمل</a>{% endif %}
+</div>
+
+{% if not stadiums %}
+  <div class="empty-box"><h2>ما عندك ملاعب للحين</h2><a class="btn" href="{% url 'stadiums:create' %}">أضف ملعب</a></div>
+{% else %}
+
+<div class="cal-bar">
+  <form method="get" class="cal-bar__stadium">
+    <input type="hidden" name="view" value="{{ view }}"><input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+    <label class="sr-only" for="cal-stadium">الملعب</label>
+    <select id="cal-stadium" name="stadium" data-autosubmit>
+      {% for s in stadiums %}<option value="{{ s.pk }}"{% if s == stadium %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </form>
+  <nav class="seg" aria-label="نوع العرض">
+    <a href="?stadium={{ stadium.pk }}&view=day&date={{ day|date:'Y-m-d' }}" class="{% if view == 'day' %}is-on{% endif %}">يوم</a>
+    <a href="?stadium={{ stadium.pk }}&view=week&date={{ day|date:'Y-m-d' }}" class="{% if view == 'week' %}is-on{% endif %}">أسبوع</a>
+    <a href="?stadium={{ stadium.pk }}&view=month&date={{ day|date:'Y-m-d' }}" class="{% if view == 'month' %}is-on{% endif %}">شهر</a>
+  </nav>
+  <nav class="cal-bar__nav" aria-label="التنقل">
+    <a class="btn btn--sm btn--ghost" href="?stadium={{ stadium.pk }}&view={{ view }}&date={{ prev|date:'Y-m-d' }}" aria-label="السابق">→</a>
+    <a class="btn btn--sm btn--ghost" href="?stadium={{ stadium.pk }}&view={{ view }}&date={{ today|date:'Y-m-d' }}">اليوم</a>
+    <a class="btn btn--sm btn--ghost" href="?stadium={{ stadium.pk }}&view={{ view }}&date={{ next|date:'Y-m-d' }}" aria-label="التالي">←</a>
+  </nav>
+  <b class="cal-bar__title">{% if view == "month" %}{{ day|date:"F Y" }}{% elif view == "week" %}أسبوع {{ week.0.day|date:"j M" }} – {{ week.6.day|date:"j M" }}{% else %}{{ day|date:"l j F Y" }}{% endif %}</b>
+</div>
+
+<ul class="cal-legend" aria-label="دليل الألوان">
+  <li><i class="st st--free"></i>متاح</li>
+  <li><i class="st st--booked"></i>محجوز</li>
+  <li><i class="st st--pending"></i>بانتظار موافقتك</li>
+  <li><i class="st st--closed"></i>مقفل / صيانة</li>
+  <li><i class="st st--past"></i>فات</li>
+  <li><i class="st st--cancelled"></i>فيه حجز ملغي</li>
+</ul>
+
+{% if view == "week" %}
+  <div class="cal-week">
+    {% for d in week %}
+      <section class="cal-col{% if d.day == today %} is-today{% endif %}">
+        <a class="cal-col__head" href="?stadium={{ stadium.pk }}&view=day&date={{ d.day|date:'Y-m-d' }}">
+          <small>{{ d.day|date:"l" }}</small><b class="num">{{ d.day|date:"j" }}</b>
+        </a>
+        {% if d.closed_day %}
+          <p class="cal-off">مقفل</p>
+        {% else %}
+          {% for s in d.slots %}
+            {% if s.booking %}
+              <a class="cal-slot st--{{ s.state }}" href="{{ s.booking.get_absolute_url }}" title="{{ s.booking.player }} · {{ s.booking.reference }}">
+                <span class="num">{{ s.start|time:"g:i A" }}</span><small>{{ s.booking.player.first_name|default:s.booking.player }}</small>
+              </a>
+            {% else %}
+              <span class="cal-slot st--{{ s.state }}"{% if s.closure %} title="{{ s.closure.get_kind_display }}{% if s.closure.note %}: {{ s.closure.note }}{% endif %}"{% endif %}>
+                <span class="num">{{ s.start|time:"g:i A" }}</span><small>{% if s.closure %}{{ s.closure.get_kind_display }}{% elif s.state == "free" %}<span class="num">{{ s.price|riyals }}</span>{% endif %}</small>
+              </span>
+            {% endif %}
+          {% endfor %}
+          {% if d.cancelled %}<p class="cal-note"><i class="st st--cancelled"></i> <span class="num">{{ d.cancelled|length }}</span> ملغي</p>{% endif %}
+        {% endif %}
+      </section>
+    {% endfor %}
+  </div>
+
+{% elif view == "month" %}
+  <div class="cal-month">
+    {% for name in weekday_names %}<b class="cal-month__h">{{ name }}</b>{% endfor %}
+    {% for w in weeks %}{% for d in w %}
+      <a class="cal-cell{% if not d.in_month %} is-out{% endif %}{% if d.day == today %} is-today{% endif %}{% if d.closed_day or d.blocked and not d.free and not d.booked %} is-closed{% endif %}"
+         href="?stadium={{ stadium.pk }}&view=day&date={{ d.day|date:'Y-m-d' }}">
+        <b class="num">{{ d.day|date:"j" }}</b>
+        {% if d.closed_day %}<small class="muted">مقفل</small>{% else %}
+          {% if d.booked %}<small><i class="st st--booked"></i> <span class="num">{{ d.booked }}</span> محجوز</small>{% endif %}
+          {% if d.free %}<small><i class="st st--free"></i> <span class="num">{{ d.free }}</span> متاح</small>{% endif %}
+          {% if d.blocked %}<small><i class="st st--closed"></i> <span class="num">{{ d.blocked }}</span> مقفل</small>{% endif %}
+          {% if d.cancelled %}<small><i class="st st--cancelled"></i> <span class="num">{{ d.cancelled|length }}</span> ملغي</small>{% endif %}
+        {% endif %}
+      </a>
+    {% endfor %}{% endfor %}
+  </div>
+
+{% else %}
+  <div class="o-grid o-grid--side">
+    <article class="card">
+      <div class="card__head">
+        <h2 class="card__title">{{ d.day|date:"l j F" }}</h2>
+        {% if not d.closed_day %}<span class="muted"><span class="num">{{ d.booked }}</span> محجوز · <span class="num">{{ d.free }}</span> متاح</span>{% endif %}
+      </div>
+      {% if d.closed_day %}
+        <p class="muted">الملعب مقفل هاليوم حسب أوقات العمل.</p>
+      {% else %}
+        <ol class="day-list">
+          {% for s in d.slots %}
+            <li class="day-row st--{{ s.state }}">
+              <span class="day-row__t"><span class="num">{{ s.start|time:"g:i A" }}</span> – <span class="num">{{ s.end|time:"g:i A" }}</span></span>
+              {% if s.booking %}
+                <span><a href="{{ s.booking.get_absolute_url }}"><b>{{ s.booking.player }}</b></a> <small class="num muted">{{ s.booking.reference }}</small></span>
+                <span>{% include "bookings/_status.html" with booking=s.booking %}</span>
+              {% elif s.closure %}
+                <span><b>{{ s.closure.get_kind_display }}</b>{% if s.closure.note %} <small class="muted">{{ s.closure.note }}</small>{% endif %}</span><span></span>
+              {% else %}
+                <span class="muted">{% if s.state == "past" %}فات بدون حجز{% else %}متاح{% endif %}</span>
+                <span class="num muted">{{ s.price|riyals }} ر.س{% if s.peak %} · ذروة{% endif %}</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      {% endif %}
+      {% if d.cancelled %}
+        <h3 class="sub">حجوزات انلغت أو انرفضت هاليوم</h3>
+        {% for b in d.cancelled %}
+          <a class="mini-row" href="{{ b.get_absolute_url }}"><span class="num">{{ b.start|time:"g:i A" }}</span><span>{{ b.player }} · {{ b.state_label }}</span><small class="muted">{{ b.cancel_reason|default:"بدون سبب" }}</small></a>
+        {% endfor %}
+      {% endif %}
+    </article>
+
+    <aside class="card">
+      <h2 class="card__title">اقفل أو احجب وقت</h2>
+      <form method="post" action="{% url 'stadiums:closure_add' stadium.pk %}" class="form form--tight" data-closure-form>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% include "stadiums/_closure_fields.html" with form=closure_form %}
+        <button type="submit" class="btn btn--block">احفظ</button>
+      </form>
+      {% if closures %}
+        <h3 class="sub">الإغلاقات الجاية</h3>
+        {% include "stadiums/_closures.html" %}
+      {% endif %}
+    </aside>
+  </div>
+{% endif %}
+{% endif %}
+{% endblock %}

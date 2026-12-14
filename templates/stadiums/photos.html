@@ -1,10 +1,9 @@
-{% extends "base.html" %}
+{% extends "owner/base.html" %}
 
 {% block title %}صور {{ stadium.name }} | كملنا{% endblock %}
 
-{% block content %}
-<section class="sec--tight page-top">
-  <div class="container container--narrow">
+{% block owner %}
+<div class="o-narrow">
     <a class="link-back" href="{% url 'stadiums:mine' %}">→ ملاعبي</a>
     <h1 class="d page-title">صور الملعب</h1>
     <p class="muted page-lead">{{ stadium.name }} · لين <span class="num">10</span> صور، كل صورة أقل من <span class="num">5</span> ميقا.</p>
@@ -31,6 +30,5 @@
     {% else %}
       <div class="empty-box empty-box--sm"><p class="muted">ما رفعت صور للحين. الصور تخلي اللاعبين يحجزون أسرع.</p></div>
     {% endif %}
-  </div>
-</section>
+</div>
 {% endblock %}

@@ -1,0 +1,66 @@
+{% extends "owner/base.html" %}
+{% load owner_tags %}
+
+{% block title %}التقييمات | كملنا{% endblock %}
+
+{% block owner %}
+<div class="o-head">
+  <h1 class="d o-title">التقييمات</h1>
+  <form method="get" class="o-filters o-filters--inline">
+    <select name="stadium" data-autosubmit aria-label="الملعب">
+      <option value="">كل ملاعبي</option>
+      {% for s in stadiums %}<option value="{{ s.pk }}"{% if s == stadium %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+    <select name="show" data-autosubmit aria-label="العرض">
+      <option value="">كل التقييمات</option>
+      <option value="unanswered"{% if show == "unanswered" %} selected{% endif %}>بدون رد</option>
+    </select>
+  </form>
+</div>
+
+{% if not averages.count %}
+  <div class="empty-box"><h2>ما فيه تقييمات للحين</h2><p class="muted">اللاعب يقدر يقيّم بعد ما يلعب حجزه. سجّل الحضور والدفع وخلهم يقيّمون.</p></div>
+{% else %}
+<div class="o-grid o-grid--side">
+  <article class="card">
+    <div class="rv-score">
+      <b class="num">{{ averages.overall|floatformat:1 }}</b>
+      <div><span class="stars stars--lg">{{ averages.overall|stars }}</span><small class="muted"><span class="num">{{ averages.count }}</span> تقييم</small></div>
+    </div>
+    <ul class="rv-spread">
+      {% for s in stars %}
+        <li><span class="num">{{ s.stars }}★</span><span class="share" style="--w: {{ s.share }}%"></span><span class="num muted">{{ s.count }}</span></li>
+      {% endfor %}
+    </ul>
+  </article>
+  <article class="card">
+    <h2 class="card__title">التفاصيل</h2>
+    <dl class="rv-aspects">
+      {% for key, label in aspects %}
+        <div><dt>{{ label }}</dt><dd><span class="meter" style="--w: {% widthratio averages|get_item:key 5 100 %}%"></span><b class="num">{{ averages|get_item:key|floatformat:1 }}</b></dd></div>
+      {% endfor %}
+    </dl>
+  </article>
+</div>
+
+<div class="rv-list">
+  {% for r in page.object_list %}
+    <article class="card rv">
+      <header class="rv__head">
+        <div><b>{{ r.player }}</b> <small class="muted">· {{ r.stadium.name }} · {{ r.created_at|date:"j F Y" }}</small></div>
+        <span class="stars" title="{{ r.overall }} من 5">{{ r.overall|stars }}</span>
+      </header>
+      <p class="rv__aspects muted">النظافة <b class="num">{{ r.cleanliness }}</b> · الأرضية <b class="num">{{ r.pitch }}</b> · الإضاءة والمرافق <b class="num">{{ r.facilities }}</b></p>
+      {% if r.comment %}<p>{{ r.comment|linebreaksbr }}</p>{% endif %}
+      <form method="post" action="{% url 'owner:review_reply' r.pk %}" class="rv__reply form form--tight">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <label for="reply-{{ r.pk }}" class="sr-only">ردّك على {{ r.player }}</label>
+        <textarea id="reply-{{ r.pk }}" name="reply" rows="2" maxlength="800" placeholder="اكتب رد يشوفه الكل…">{{ r.reply }}</textarea>
+        <div class="form__actions"><button class="btn btn--sm{% if r.reply %} btn--ghost{% endif %}" type="submit">{% if r.reply %}عدّل الرد{% else %}رد{% endif %}</button></div>
+      </form>
+    </article>
+  {% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+{% endif %}
+{% endblock %}

@@ -5,8 +5,9 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Avg, Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
@@ -15,8 +16,8 @@ from accounts.models import User
 from accounts.permissions import role_required
 from bookings.models import Booking
 
-from .forms import PhotoForm, StadiumFilterForm, StadiumForm, WorkingHoursFormSet
-from .models import PitchSize, Stadium, StadiumPhoto, create_default_hours
+from .forms import ClosureForm, PhotoForm, PricingForm, StadiumFilterForm, StadiumForm, WorkingHoursFormSet
+from .models import Closure, PitchSize, Stadium, StadiumPhoto, create_default_hours
 
 PAGE_SIZE = 9
 owner_required = role_required(User.Role.STADIUM_OWNER)
@@ -77,7 +78,14 @@ def stadium_detail(request, pk):
         day = days[0]
     slots = stadium.slots_for(day)
     hours = sorted(stadium.working_hours.all(), key=lambda h: (h.weekday + 1) % 7)
+    reviews = stadium.reviews.select_related("player")
+    rating = reviews.aggregate(
+        count=Count("id"), overall=Avg("overall"), cleanliness=Avg("cleanliness"), pitch=Avg("pitch"), facilities=Avg("facilities"),
+    )
     return render(request, "stadiums/detail.html", {
+        "reviews": reviews[:6],
+        "rating": rating,
+        "slot_choices": range(stadium.min_slots, settings.BOOKING_MAX_SLOTS + 1),
         "stadium": stadium,
         "days": days,
         "day": day,
@@ -102,29 +110,23 @@ def owned_stadium(request, pk):
 @owner_required
 def my_stadiums(request):
     now = timezone.now()
-    today = timezone.localdate()
+    paid = Q(bookings__status=Booking.Status.CONFIRMED, bookings__attendance=Booking.Attendance.PAID)
     stadiums = (
         Stadium.objects.filter(owner=request.user)
         .annotate(
-            upcoming=Count("bookings", filter=Q(bookings__status=Booking.Status.CONFIRMED, bookings__end__gt=now)),
-            revenue=Sum("bookings__total_price", filter=Q(bookings__status=Booking.Status.CONFIRMED, bookings__end__lte=now)),
+            upcoming=Count("bookings", filter=Q(bookings__status__in=Booking.HOLDING, bookings__end__gt=now)),
+            pending=Count("bookings", filter=Q(bookings__status=Booking.Status.PENDING, bookings__start__gt=now)),
+            revenue=Sum("bookings__total_price", filter=paid),
         )
-        .order_by("-created_at")
+        .order_by("name")
     )
-    owner_bookings = Booking.objects.active().filter(stadium__owner=request.user).select_related("stadium", "player")
-    today_bookings = owner_bookings.filter(start__date=today).order_by("start")
-    next_bookings = owner_bookings.filter(start__gt=now).order_by("start")[:8]
-    return render(request, "stadiums/mine.html", {
-        "stadiums": stadiums,
-        "today_bookings": today_bookings,
-        "next_bookings": next_bookings,
-        "stats": {
-            "stadiums": len(stadiums),
-            "live": sum(1 for s in stadiums if s.is_public),
-            "upcoming": owner_bookings.filter(end__gt=now).count(),
-            "revenue": owner_bookings.filter(end__lte=now).aggregate(t=Sum("total_price"))["t"] or 0,
-        },
-    })
+    # Separate query: averaging reviews in the same join would multiply the booking totals.
+    ratings = dict(
+        Stadium.objects.filter(owner=request.user).annotate(r=Avg("reviews__overall")).values_list("pk", "r")
+    )
+    for stadium in stadiums:
+        stadium.rating = ratings.get(stadium.pk)
+    return render(request, "stadiums/mine.html", {"stadiums": stadiums, "section": "stadiums"})
 
 
 @owner_required
@@ -140,7 +142,7 @@ def stadium_create(request):
             create_default_hours(stadium)
         messages.success(request, "تمام، أضفنا ملعبك. ضبط أوقات العمل، وبيظهر للاعبين بعد ما نراجعه.")
         return redirect("stadiums:hours", pk=stadium.pk)
-    return render(request, "stadiums/form.html", {"form": form, "is_new": True})
+    return render(request, "stadiums/form.html", {"form": form, "is_new": True, "section": "stadiums"})
 
 
 @owner_required
@@ -155,21 +157,60 @@ def stadium_edit(request, pk):
         stadium.save()
         messages.success(request, "انحفظت بيانات الملعب.")
         return redirect("stadiums:mine")
-    return render(request, "stadiums/form.html", {"form": form, "stadium": stadium, "is_new": False})
+    return render(request, "stadiums/form.html", {"form": form, "stadium": stadium, "is_new": False, "section": "stadiums"})
 
 
 @owner_required
 def stadium_hours(request, pk):
+    """Pricing & availability: prices, booking rules, weekly hours and closures."""
     stadium = owned_stadium(request, pk)
     create_default_hours(stadium)
     queryset = stadium.working_hours.all()
+    pricing = PricingForm(request.POST or None, instance=stadium)
     formset = WorkingHoursFormSet(request.POST or None, queryset=queryset)
-    if request.method == "POST" and formset.is_valid():
-        formset.save()
-        messages.success(request, "انحفظت أوقات العمل.")
-        return redirect("stadiums:mine")
+    if request.method == "POST" and pricing.is_valid() and formset.is_valid():
+        with transaction.atomic():
+            pricing.save()
+            formset.save()
+        messages.success(request, "انحفظت الأسعار وأوقات العمل.")
+        return redirect("stadiums:hours", pk=stadium.pk)
     forms = sorted(formset.forms, key=lambda f: (f.instance.weekday + 1) % 7)
-    return render(request, "stadiums/hours.html", {"stadium": stadium, "formset": formset, "forms": forms})
+    return render(request, "stadiums/hours.html", {
+        "stadium": stadium, "pricing": pricing, "formset": formset, "forms": forms, "section": "stadiums",
+        "closures": stadium.closures.filter(end__gt=timezone.now()),
+        "closure_form": ClosureForm(stadium=stadium, initial={"first_day": timezone.localdate(), "all_day": True}),
+    })
+
+
+@owner_required
+@require_POST
+def closure_add(request, pk):
+    stadium = owned_stadium(request, pk)
+    form = ClosureForm(request.POST, stadium=stadium)
+    if form.is_valid():
+        closure = form.save()
+        messages.success(request, f"تم: {closure.get_kind_display()}، والأوقات هذي ما تنحجز.")
+    else:
+        messages.error(request, " ".join(e for errors in form.errors.values() for e in errors))
+    return redirect(next_or(request, "stadiums:hours", pk=stadium.pk))
+
+
+@owner_required
+@require_POST
+def closure_delete(request, pk, closure_pk):
+    stadium = owned_stadium(request, pk)
+    get_object_or_404(Closure, pk=closure_pk, stadium=stadium).delete()
+    messages.info(request, "انشال الإغلاق، والأوقات رجعت متاحة.")
+    return redirect(next_or(request, "stadiums:hours", pk=stadium.pk))
+
+
+def next_or(request, name, **kwargs):
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    target = request.POST.get("next")
+    if target and url_has_allowed_host_and_scheme(target, {request.get_host()}, request.is_secure()):
+        return target
+    return reverse(name, kwargs=kwargs)
 
 
 @owner_required
@@ -185,7 +226,7 @@ def stadium_photos(request, pk):
             photo.save()
             messages.success(request, "انضافت الصورة.")
         return redirect("stadiums:photos", pk=stadium.pk)
-    return render(request, "stadiums/photos.html", {"stadium": stadium, "form": form, "photos": stadium.photos.all()})
+    return render(request, "stadiums/photos.html", {"stadium": stadium, "form": form, "photos": stadium.photos.all(), "section": "stadiums"})
 
 
 @owner_required
@@ -215,18 +256,7 @@ def stadium_toggle(request, pk):
 @owner_required
 def stadium_bookings(request, pk):
     stadium = owned_stadium(request, pk)
-    show = request.GET.get("show", "upcoming")
-    bookings = stadium.bookings.select_related("player")
-    now = timezone.now()
-    if show == "past":
-        bookings = bookings.filter(status=Booking.Status.CONFIRMED, end__lte=now).order_by("-start")
-    elif show == "cancelled":
-        bookings = bookings.filter(status=Booking.Status.CANCELLED).order_by("-start")
-    else:
-        show = "upcoming"
-        bookings = bookings.filter(status=Booking.Status.CONFIRMED, end__gt=now).order_by("start")
-    page = Paginator(bookings, 20).get_page(request.GET.get("page"))
-    return render(request, "stadiums/bookings.html", {"stadium": stadium, "page": page, "show": show})
+    return redirect(f"{reverse('owner:bookings')}?stadium={stadium.pk}")
 
 
 def home(request):

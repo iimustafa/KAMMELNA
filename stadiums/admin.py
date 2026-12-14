@@ -1,12 +1,17 @@
 from django.contrib import admin, messages
 
-from .models import Stadium, StadiumPhoto, WorkingHours
+from .models import Closure, Stadium, StadiumPhoto, WorkingHours
 
 
 class WorkingHoursInline(admin.TabularInline):
     model = WorkingHours
     extra = 0
     max_num = 7
+
+
+class ClosureInline(admin.TabularInline):
+    model = Closure
+    extra = 0
 
 
 class PhotoInline(admin.TabularInline):
@@ -17,11 +22,11 @@ class PhotoInline(admin.TabularInline):
 @admin.register(Stadium)
 class StadiumAdmin(admin.ModelAdmin):
     list_display = ("name", "owner", "city", "size", "price_per_hour", "status", "is_active", "created_at")
-    list_filter = ("status", "is_active", "size", "city", "surface")
+    list_filter = ("status", "is_active", "requires_approval", "size", "city", "surface")
     search_fields = ("name", "district", "owner__phone", "owner__email", "owner__first_name")
     list_select_related = ("owner",)
     autocomplete_fields = ("owner",)
-    inlines = [WorkingHoursInline, PhotoInline]
+    inlines = [WorkingHoursInline, ClosureInline, PhotoInline]
     actions = ["approve", "reject"]
 
     @admin.action(description="اعتماد الملاعب المحددة")

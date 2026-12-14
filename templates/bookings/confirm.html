@@ -39,12 +39,13 @@
         </div>
         <ul class="rules">
           <li>الدفع في الملعب وقت الحضور. ما فيه دفع إلكتروني للحين.</li>
+          {% if stadium.requires_approval %}<li>هالملعب يأكد الحجوزات بنفسه: طلبك يوصله، والوقت محجوز لك لين يرد.</li>{% endif %}
           <li>تقدر تلغي بنفسك قبل الموعد بـ <span class="num">{{ cancel_hours }}</span> ساعات على الأقل.</li>
           <li>وصّل قبل الموعد بعشر دقايق عشان تاخذ وقتك كامل.</li>
         </ul>
         <div class="form__actions">
           <a class="btn btn--ghost" href="{{ back }}#book">رجوع</a>
-          <button type="submit" class="btn">أكّد الحجز</button>
+          <button type="submit" class="btn">{% if stadium.requires_approval %}أرسل طلب الحجز{% else %}أكّد الحجز{% endif %}</button>
         </div>
       </form>
     </article>

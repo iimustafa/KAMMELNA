@@ -13,9 +13,11 @@
         <a href="{% url 'home' %}" class="{% if path == '/' %}is-active{% endif %}">الرئيسية</a>
         <a href="{% url 'stadiums:list' %}" class="{% if path == '/stadiums/' %}is-active{% endif %}">الملاعب</a>
         {% if user.is_authenticated %}
-          <a href="{% url 'bookings:mine' %}" class="{% if '/bookings/' in path %}is-active{% endif %}">حجوزاتي</a>
+          {% if not user.is_stadium_owner %}
+            <a href="{% url 'bookings:mine' %}" class="{% if '/bookings/' in path %}is-active{% endif %}">حجوزاتي</a>
+          {% endif %}
           {% if user.is_stadium_owner or user.is_staff %}
-            <a href="{% url 'stadiums:mine' %}" class="{% if '/stadiums/mine' in path %}is-active{% endif %}">ملاعبي</a>
+            <a href="{% url 'owner:overview' %}" class="{% if '/owner/' in path or '/stadiums/mine' in path %}is-active{% endif %}">لوحة التحكم</a>
           {% endif %}
         {% else %}
           <a href="{% url 'home' %}#features" data-spy="features">المميزات</a>

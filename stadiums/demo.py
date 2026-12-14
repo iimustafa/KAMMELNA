@@ -1,4 +1,5 @@
 """Demo stadiums and bookings for local development (used by `manage.py seed_demo`)."""
+import random
 from datetime import time, timedelta
 from decimal import Decimal
 
@@ -26,8 +27,6 @@ DEMO_STADIUMS = [
 
 
 def seed_stadiums(owner, player, stdout=None):
-    from bookings.models import Booking
-
     for data in DEMO_STADIUMS:
         data = dict(data)
         opens, closes = data.pop("hours")
@@ -40,14 +39,96 @@ def seed_stadiums(owner, player, stdout=None):
         if stdout:
             stdout.write(f"{'created' if created else 'exists '}  stadium  {stadium.name}")
 
-    # A few bookings so the calendar and dashboards aren't empty.
-    first = Stadium.objects.filter(owner=owner).order_by("pk").first()
-    if first and not Booking.objects.filter(stadium=first).exists():
-        today = timezone.localdate()
-        for days, slot_index, who in ((0, 3, player), (1, 2, player), (1, 4, owner), (3, 1, player)):
-            slots = [s for s in first.slots_for(today + timedelta(days=days)) if s["available"]]
-            if len(slots) > slot_index:
-                s = slots[slot_index]
-                Booking.objects.create(stadium=first, player=who, start=s["start"], end=s["end"], total_price=first.slot_price)
-        if stdout:
-            stdout.write(f"created  demo bookings at {first.name}")
+    # Owner-side settings worth seeing: flexible prices on one stadium, approval on another.
+    Stadium.objects.filter(owner=owner, name="ملعب النخبة الخماسي", peak_price_per_hour__isnull=True).update(
+        peak_price_per_hour=Decimal("300"), peak_starts_at=time(21), weekend_price_per_hour=Decimal("280"),
+    )
+    Stadium.objects.filter(owner=owner, name="ملاعب الصقور").update(requires_approval=True)
+
+    seed_history(owner, player, stdout)
+
+
+DEMO_CUSTOMERS = [
+    ("فهد", "الدوسري"), ("سلمان", "القرني"), ("ناصر", "الشهري"), ("عبدالله", "المطيري"),
+    ("تركي", "الغامدي"), ("ماجد", "العنزي"), ("يزيد", "الزهراني"), ("بدر", "السبيعي"),
+]
+COMMENTS = [
+    "العشب ممتاز والإضاءة قوية.", "الملعب نظيف والتعامل راقي.", "يحتاج تحسين في دورات المياه.",
+    "أفضل ملعب جربته بالحي!", "المواقف زحمة وقت الذروة.", "",
+]
+
+
+def demo_customers(player):
+    from accounts.models import User
+
+    people = [player]
+    for i, (first, last) in enumerate(DEMO_CUSTOMERS, start=10):
+        user, created = User.objects.get_or_create(
+            username=f"demo_c{i}",
+            defaults={"first_name": first, "last_name": last, "email": f"demo_c{i}@kammelna.test", "phone": f"+9665000000{i}"},
+        )
+        if created:
+            user.set_unusable_password()
+            user.save(update_fields=["password"])
+        people.append(user)
+    return people
+
+
+def seed_history(owner, player, stdout=None, days=150):
+    """Months of bookings for the owner's dashboard: paid, no-shows, unrecorded, cancelled, pending, plus reviews."""
+    from bookings.models import Booking, Review
+
+    from .models import Closure
+
+    now = timezone.now()
+    stadiums = list(Stadium.objects.filter(owner=owner, status=Stadium.Status.APPROVED).prefetch_related("working_hours"))
+    if not stadiums or Booking.objects.filter(stadium__owner=owner, end__lte=now).exists():
+        return
+    rng = random.Random(2026)
+    people = demo_customers(player)
+    today = timezone.localdate()
+    created = 0
+    for back in range(days, -15, -1):
+        day = today - timedelta(days=back)
+        busy = 2 if day.weekday() in (3, 4) else 1  # Thursday and Friday nights are busier
+        for stadium in stadiums:
+            slots = stadium.slots_for(day, now=now)
+            for slot in rng.sample(slots, min(len(slots), rng.randint(0, busy + 1))):
+                if slot["taken"]:
+                    continue
+                who = rng.choice(people)
+                past = slot["end"] <= now
+                status, attendance = Booking.Status.CONFIRMED, ""
+                roll = rng.random()
+                if roll < 0.07:
+                    status = Booking.Status.CANCELLED
+                elif stadium.requires_approval and not past and roll < 0.35:
+                    status = Booking.Status.PENDING
+                elif past and back > 3:
+                    attendance = Booking.Attendance.NO_SHOW if roll < 0.11 else Booking.Attendance.PAID
+                booking = Booking.objects.create(
+                    stadium=stadium, player=who, start=slot["start"], end=slot["end"], total_price=slot["price"],
+                    status=status, attendance=attendance, recorded_at=slot["end"] if attendance else None,
+                    confirmed_at=None if status == Booking.Status.PENDING else slot["start"] - timedelta(days=2),
+                    cancelled_at=slot["start"] - timedelta(hours=6) if status == Booking.Status.CANCELLED else None,
+                    cancelled_by=who if status == Booking.Status.CANCELLED else None,
+                )
+                created += 1
+                if attendance == Booking.Attendance.PAID and rng.random() < 0.25:
+                    overall = rng.choice([5, 5, 4, 4, 4, 3, 2])
+                    clamp = lambda v: max(1, min(5, v))  # noqa: E731
+                    Review.objects.create(
+                        booking=booking, stadium=stadium, player=who, overall=overall,
+                        cleanliness=clamp(overall + rng.choice([-1, 0, 0, 1])), pitch=clamp(overall + rng.choice([-1, 0, 1])),
+                        facilities=clamp(overall + rng.choice([-1, 0, 0])), comment=rng.choice(COMMENTS),
+                        reply="شكرًا لك، نتشرف فيك دايم!" if rng.random() < 0.4 else "",
+                    )
+    # A maintenance block next week so the calendar shows one.
+    first = stadiums[0]
+    day = today + timedelta(days=5)
+    window = first.opening_window(day)
+    if window and not first.bookings.active().filter(start__lt=window[0] + timedelta(hours=2), end__gt=window[0]).exists():
+        Closure.objects.create(stadium=first, kind=Closure.Kind.MAINTENANCE, start=window[0], end=window[0] + timedelta(hours=2),
+                               note="صيانة الإضاءة")
+    if stdout:
+        stdout.write(f"created  {created} demo bookings with payments, no-shows and reviews")

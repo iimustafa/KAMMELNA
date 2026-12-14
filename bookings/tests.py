@@ -11,7 +11,10 @@ from stadiums.models import Stadium
 from stadiums.tests import PASSWORD, local, make_stadium, make_user
 
 from .models import Booking
-from .services import BookingError, cancel_booking, create_booking
+from .services import (
+    BookingError, accept_booking, add_review, cancel_booking, create_booking, record_attendance, reject_booking,
+    reply_review,
+)
 
 
 class BookingServiceTests(TestCase):
@@ -228,5 +231,231 @@ class BookingViewTests(TestCase):
     def test_owner_sees_stadium_bookings(self):
         Booking.objects.create(stadium=self.stadium, player=self.player, start=self.start, end=self.start + timedelta(hours=1), total_price=200)
         self.client.login(username="owner", password=PASSWORD)
-        response = self.client.get(reverse("stadiums:bookings", args=[self.stadium.pk]))
+        response = self.client.get(reverse("stadiums:bookings", args=[self.stadium.pk]), follow=True)
+        self.assertEqual(response.redirect_chain[-1][0], f"{reverse('owner:bookings')}?stadium={self.stadium.pk}")
         self.assertEqual(len(response.context["page"].object_list), 1)
+
+
+class OwnerCannotBookTests(TestCase):
+    def setUp(self):
+        self.owner = make_user("owner", User.Role.STADIUM_OWNER)
+        self.stadium = make_stadium(make_user("someone", User.Role.STADIUM_OWNER), hours=(time(16), time(22)))
+        self.day = timezone.localdate() + timedelta(days=2)
+
+    def test_service_refuses_owner(self):
+        with self.assertRaisesMessage(BookingError, "حساب مالك الملعب"):
+            create_booking(player=self.owner, stadium=self.stadium, day=self.day, start=local(self.day, 18), slot_count=1)
+
+    def test_view_refuses_owner(self):
+        self.client.force_login(self.owner)
+        url = reverse("bookings:new", args=[self.stadium.pk])
+        response = self.client.post(url, {"date": self.day.isoformat(), "start": local(self.day, 18).isoformat(), "slots": 1})
+        self.assertRedirects(response, self.stadium.get_absolute_url())
+        self.assertFalse(Booking.objects.exists())
+        self.assertContains(self.client.get(self.stadium.get_absolute_url()), "حساب مالك ملعب")
+
+
+class ApprovalAndPaymentTests(TestCase):
+    """Per-stadium approval, recording payment, and what counts as collected."""
+
+    def setUp(self):
+        self.owner = make_user("owner", User.Role.STADIUM_OWNER)
+        self.player = make_user("player")
+        self.other = make_user("other")
+        self.stadium = make_stadium(self.owner, hours=(time(16), time(22)), requires_approval=True)
+        self.day = timezone.localdate() + timedelta(days=2)
+
+    def book(self, player=None, hour=18):
+        return create_booking(player=player or self.player, stadium=self.stadium, day=self.day,
+                              start=local(self.day, hour), slot_count=1)
+
+    def test_request_holds_slot_until_answered(self):
+        booking = self.book()
+        self.assertEqual(booking.status, Booking.Status.PENDING)
+        self.assertEqual(booking.state, "pending")
+        with self.assertRaisesMessage(BookingError, "فيه حجز ثاني"):
+            self.book(player=self.other)
+        accept_booking(booking, by=self.owner)
+        self.assertEqual(booking.status, Booking.Status.CONFIRMED)
+
+    def test_reject_frees_slot(self):
+        booking = self.book()
+        reject_booking(booking, by=self.owner, reason="فعالية")
+        self.assertEqual(booking.state, "rejected")
+        self.assertEqual(self.book(player=self.other).status, Booking.Status.PENDING)
+
+    def test_only_the_stadium_answers_and_only_before_start(self):
+        booking = self.book()
+        with self.assertRaises(BookingError):
+            accept_booking(booking, by=self.player)
+        with self.assertRaises(BookingError):
+            accept_booking(booking, by=self.owner, now=booking.start + timedelta(minutes=1))
+
+    def test_player_withdraws_request_any_time_before_start(self):
+        booking = self.book()
+        cancel_booking(booking, by=self.player, now=booking.start - timedelta(minutes=30))
+        self.assertEqual(booking.status, Booking.Status.CANCELLED)
+
+    def test_instant_stadium_confirms(self):
+        self.stadium.requires_approval = False
+        self.stadium.save()
+        self.assertEqual(self.book().status, Booking.Status.CONFIRMED)
+
+    def test_record_attendance_after_start_only(self):
+        self.stadium.requires_approval = False
+        self.stadium.save()
+        booking = self.book()
+        with self.assertRaisesMessage(BookingError, "بعد ما يبدأ"):
+            record_attendance(booking, by=self.owner, attendance="paid")
+        later = booking.end + timedelta(minutes=5)
+        self.assertIn(booking, Booking.objects.due(later))
+        record_attendance(booking, by=self.owner, attendance="paid", now=later)
+        self.assertTrue(booking.is_paid)
+        self.assertIn(booking, Booking.objects.paid())
+        with self.assertRaises(BookingError):
+            record_attendance(booking, by=self.player, attendance="no_show", now=later)
+
+    def test_owner_cancel_deadline_is_per_stadium(self):
+        self.stadium.requires_approval = False
+        self.stadium.cancel_hours = 24
+        self.stadium.save()
+        booking = self.book()
+        with self.assertRaisesMessage(BookingError, "24"):
+            cancel_booking(booking, by=self.player, now=booking.start - timedelta(hours=5))
+
+
+class PricingTests(TestCase):
+    def setUp(self):
+        self.owner = make_user("owner", User.Role.STADIUM_OWNER)
+        self.player = make_user("player")
+        self.stadium = make_stadium(
+            self.owner, hours=(time(16), time(2)), price_per_hour=Decimal("200"),
+            peak_price_per_hour=Decimal("300"), peak_starts_at=time(21), weekend_price_per_hour=Decimal("250"),
+        )
+
+    def next_day(self, weekday):
+        day = timezone.localdate() + timedelta(days=1)
+        while day.weekday() != weekday:
+            day += timedelta(days=1)
+        return day
+
+    def test_slot_prices(self):
+        monday, friday = self.next_day(0), self.next_day(4)
+        prices = {timezone.localtime(s["start"]).hour: s["price"] for s in self.stadium.slots_for(monday)}
+        self.assertEqual(prices[18], Decimal("200.00"))
+        self.assertEqual(prices[21], Decimal("300.00"))
+        self.assertEqual(prices[1], Decimal("300.00"))  # after midnight is still peak
+        friday_prices = {timezone.localtime(s["start"]).hour: s["price"] for s in self.stadium.slots_for(friday)}
+        self.assertEqual(friday_prices[18], Decimal("250.00"))
+
+    def test_booking_total_sums_slots(self):
+        day = self.next_day(0)
+        booking = create_booking(player=self.player, stadium=self.stadium, day=day, start=local(day, 20), slot_count=2)
+        self.assertEqual(booking.total_price, Decimal("500.00"))
+
+    def test_minimum_slots(self):
+        self.stadium.min_slots = 2
+        self.stadium.save()
+        day = self.next_day(0)
+        with self.assertRaisesMessage(BookingError, "أقل مدة"):
+            create_booking(player=self.player, stadium=self.stadium, day=day, start=local(day, 18), slot_count=1)
+
+
+class ClosureTests(TestCase):
+    def setUp(self):
+        from stadiums.models import Closure
+
+        self.Closure = Closure
+        self.owner = make_user("owner", User.Role.STADIUM_OWNER)
+        self.player = make_user("player")
+        self.stadium = make_stadium(self.owner, hours=(time(16), time(2)))
+        self.day = timezone.localdate() + timedelta(days=3)
+
+    def form(self, **data):
+        from stadiums.forms import ClosureForm
+
+        base = {"kind": "maintenance", "first_day": self.day.isoformat()}
+        base.update(data)
+        return ClosureForm(base, stadium=self.stadium)
+
+    def test_blocked_hours_cannot_be_booked(self):
+        form = self.form(from_time="18:00", to_time="20:00")
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        slots = {timezone.localtime(s["start"]).hour: s for s in self.stadium.slots_for(self.day)}
+        self.assertTrue(slots[18]["closed"])
+        self.assertFalse(slots[18]["available"])
+        self.assertTrue(slots[20]["available"])
+        with self.assertRaisesMessage(BookingError, "مقفل"):
+            create_booking(player=self.player, stadium=self.stadium, day=self.day, start=local(self.day, 19), slot_count=1)
+
+    def test_whole_day_covers_after_midnight(self):
+        form = self.form(kind="holiday", all_day="on")
+        self.assertTrue(form.is_valid(), form.errors)
+        closure = form.save()
+        self.assertEqual(timezone.localtime(closure.end), local(self.day + timedelta(days=1), 2))
+        self.assertFalse(any(s["available"] for s in self.stadium.slots_for(self.day)))
+
+    def test_refused_over_existing_booking(self):
+        create_booking(player=self.player, stadium=self.stadium, day=self.day, start=local(self.day, 19), slot_count=1)
+        form = self.form(from_time="18:00", to_time="21:00")
+        self.assertFalse(form.is_valid())
+        self.assertIn("فيه حجز", str(form.errors))
+
+
+class ReviewAndNotificationTests(TestCase):
+    def setUp(self):
+        self.owner = make_user("owner", User.Role.STADIUM_OWNER)
+        self.player = make_user("player")
+        self.stadium = make_stadium(self.owner)
+        start = timezone.now() - timedelta(hours=3)
+        self.booking = Booking.objects.create(stadium=self.stadium, player=self.player, start=start,
+                                              end=start + timedelta(hours=1), total_price=200)
+
+    def test_review_once_after_playing(self):
+        add_review(self.booking, by=self.player, overall=4, cleanliness=5, pitch=4, facilities=3, comment="حلو")
+        self.booking.refresh_from_db()
+        with self.assertRaises(BookingError):
+            add_review(self.booking, by=self.player, overall=5, cleanliness=5, pitch=5, facilities=5)
+
+    def test_no_review_for_no_show_or_others(self):
+        other = make_user("other")
+        with self.assertRaises(BookingError):
+            add_review(self.booking, by=other, overall=4, cleanliness=4, pitch=4, facilities=4)
+        record_attendance(self.booking, by=self.owner, attendance="no_show")
+        with self.assertRaises(BookingError):
+            add_review(self.booking, by=self.player, overall=1, cleanliness=1, pitch=1, facilities=1)
+
+    def test_review_through_page(self):
+        self.client.force_login(self.player)
+        url = reverse("bookings:review", args=[self.booking.reference])
+        self.assertEqual(self.client.post(url, {"overall": 9}).status_code, 400)
+        response = self.client.post(url, {"overall": 5, "cleanliness": 4, "pitch": 5, "facilities": 4})
+        self.assertRedirects(response, self.booking.get_absolute_url())
+        self.assertEqual(self.stadium.reviews.count(), 1)
+        self.assertContains(self.client.get(self.stadium.get_absolute_url()), "تقييمات اللاعبين")
+
+    def test_owner_reply(self):
+        review = add_review(self.booking, by=self.player, overall=4, cleanliness=4, pitch=4, facilities=4)
+        with self.assertRaises(BookingError):
+            reply_review(review, by=self.player, text="ههه")
+        reply_review(review, by=self.owner, text="شكرًا")
+        self.assertEqual(review.reply, "شكرًا")
+        self.assertIsNotNone(review.replied_at)
+
+    def test_emails(self):
+        from django.core import mail
+
+        stadium = make_stadium(self.owner, name="بموافقة", requires_approval=True)
+        day = timezone.localdate() + timedelta(days=2)
+        with self.captureOnCommitCallbacks(execute=True):
+            booking = create_booking(player=self.player, stadium=stadium, day=day, start=local(day, 18), slot_count=1)
+        self.assertEqual(mail.outbox[-1].to, [self.owner.email])
+        self.assertIn("ينتظر موافقتك", mail.outbox[-1].body)
+        accept_booking(booking, by=self.owner)
+        self.assertEqual(mail.outbox[-1].to, [self.player.email])
+        self.owner.profile.notify_cancellations = False
+        self.owner.profile.save()
+        sent = len(mail.outbox)
+        cancel_booking(booking, by=self.player)
+        self.assertEqual(len(mail.outbox), sent)

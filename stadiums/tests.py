@@ -232,7 +232,10 @@ class OwnerManagementTests(TestCase):
 
     def hours_data(self, stadium, changes=None):
         rows = sorted(stadium.working_hours.all(), key=lambda h: h.pk)
-        data = {"form-TOTAL_FORMS": 7, "form-INITIAL_FORMS": 7, "form-MIN_NUM_FORMS": 0, "form-MAX_NUM_FORMS": 1000}
+        data = {
+            "form-TOTAL_FORMS": 7, "form-INITIAL_FORMS": 7, "form-MIN_NUM_FORMS": 0, "form-MAX_NUM_FORMS": 1000,
+            "price_per_hour": "200", "slot_minutes": 60, "min_slots": 1, "cancel_hours": 3,
+        }
         for i, h in enumerate(rows):
             data[f"form-{i}-id"] = h.pk
             data[f"form-{i}-opens_at"] = "16:00"
@@ -244,7 +247,7 @@ class OwnerManagementTests(TestCase):
     def test_update_hours(self):
         stadium = make_stadium(self.owner)
         response = self.client.post(reverse("stadiums:hours", args=[stadium.pk]), self.hours_data(stadium, {0: {"is_closed": "on"}}))
-        self.assertRedirects(response, reverse("stadiums:mine"))
+        self.assertRedirects(response, reverse("stadiums:hours", args=[stadium.pk]))
         self.assertEqual(stadium.working_hours.filter(is_closed=True).count(), 1)
         self.assertEqual(stadium.working_hours.filter(closes_at=time(23)).count(), 7)
 
@@ -258,11 +261,12 @@ class OwnerManagementTests(TestCase):
         data = self.hours_data(stadium, {2: {"opens_at": "18:00", "closes_at": "18:00"}})
         self.assertContains(self.client.post(reverse("stadiums:hours", args=[stadium.pk]), data), "نفس الشي")
 
-    def test_dashboard(self):
+    def test_my_stadiums_list(self):
         make_stadium(self.owner, name="ملعبي الأول")
+        make_stadium(make_user("other", User.Role.STADIUM_OWNER), name="ملعب غيري")
         response = self.client.get(reverse("stadiums:mine"))
         self.assertContains(response, "ملعبي الأول")
-        self.assertEqual(response.context["stats"]["stadiums"], 1)
+        self.assertNotContains(response, "ملعب غيري")
 
 
 class HomeTests(TestCase):
@@ -272,3 +276,4 @@ class HomeTests(TestCase):
         response = self.client.get(reverse("home"))
         self.assertContains(response, "ملعب مميز")
         self.assertContains(response, reverse("stadiums:list"))
+

@@ -164,8 +164,16 @@ class ProfileUpdateForm(forms.ModelForm):
             "bio": forms.Textarea(attrs={"rows": 4, "placeholder": "مثلاً: ألعب وسط، وأحب الخماسي كل خميس."}),
         }
 
-    def __init__(self, *args, **kwargs):
+    PLAYER_FIELDS = ("date_of_birth", "position", "preferred_foot", "skill_level")
+
+    def __init__(self, *args, player=True, **kwargs):
         super().__init__(*args, **kwargs)
+        if not player:
+            # A stadium owner's account isn't a player passport: no position, foot or level.
+            for name in self.PLAYER_FIELDS:
+                del self.fields[name]
+            self.fields["bio"].label = "نبذة عنك وعن ملاعبك"
+            self.fields["bio"].widget.attrs["placeholder"] = "مثلاً: عندي ملعبين خماسي في الرياض، مفتوحة كل يوم من العصر."
         required = {
             "city": "اختر مدينتك.",
             "date_of_birth": "اختر تاريخ ميلادك.",
@@ -175,9 +183,12 @@ class ProfileUpdateForm(forms.ModelForm):
             "bio": "اكتب كلمتين عنك.",
         }
         for name, message in required.items():
+            if name not in self.fields:
+                continue
             self.fields[name].required = True
             self.fields[name].error_messages["required"] = message
-        self.fields["date_of_birth"].error_messages["invalid"] = "التاريخ غلط، تأكد من اليوم والشهر."
         with_placeholder(self.fields["city"], "اختر مدينتك")
-        with_placeholder(self.fields["position"], "اختر مركزك")
-        with_placeholder(self.fields["preferred_foot"], "اختر")
+        if player:
+            self.fields["date_of_birth"].error_messages["invalid"] = "التاريخ غلط، تأكد من اليوم والشهر."
+            with_placeholder(self.fields["position"], "اختر مركزك")
+            with_placeholder(self.fields["preferred_foot"], "اختر")

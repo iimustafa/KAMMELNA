@@ -1,0 +1,43 @@
+{% extends "owner/base.html" %}
+{% load money %}
+
+{% block title %}{{ person }} | العملاء | كملنا{% endblock %}
+
+{% block owner %}
+<a class="link-back" href="{% url 'owner:customers' %}">→ العملاء</a>
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">{{ person }}</h1>
+    <p class="muted">{% if person.phone %}<a class="num" href="tel:{{ person.phone }}" dir="ltr">{{ person.phone }}</a> · {% endif %}{{ person.profile.city|default:"" }}</p>
+  </div>
+</div>
+
+<div class="strip strip--sm kpis">
+  <div><b class="num">{{ summary.bookings }}</b><small>حجز (مؤكد أو ينتظر)</small></div>
+  <div><b class="num">{{ summary.collected|riyals }}</b><small>ر.س دفعها</small></div>
+  <div><b class="num">{{ summary.no_show }}</b><small>مرة ما حضر</small>{% if summary.lost %}<span class="delta delta--down">فاقد <span class="num">{{ summary.lost|riyals }}</span> ر.س</span>{% endif %}</div>
+  <div><b class="num">{{ summary.cancelled }}</b><small>مرة ألغى</small></div>
+</div>
+
+<div class="card card--flush">
+  <div class="d-table-wrap">
+    <table class="d-table d-table--rows">
+      <caption class="sr-only">سجل حجوزات {{ person }}</caption>
+      <thead><tr><th scope="col">رقم الحجز</th><th scope="col">الملعب</th><th scope="col">الموعد</th><th scope="col">المبلغ</th><th scope="col">الحالة</th><th scope="col"><span class="sr-only">إجراءات</span></th></tr></thead>
+      <tbody>
+        {% for b in page.object_list %}
+          <tr>
+            <th scope="row"><a class="num" href="{{ b.get_absolute_url }}">{{ b.reference }}</a></th>
+            <td>{{ b.stadium.name }}</td>
+            <td>{{ b.start|date:"D j M Y" }} · <span class="num">{{ b.start|time:"g:i A" }}</span></td>
+            <td><span class="num">{{ b.total_price|riyals }}</span> ر.س</td>
+            <td>{% include "bookings/_status.html" with booking=b %}</td>
+            <td>{% include "owner/_actions.html" %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

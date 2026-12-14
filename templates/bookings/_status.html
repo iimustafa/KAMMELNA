@@ -1,1 +1,1 @@
-<span class="tag status status--{{ booking.state }}">{% if booking.state == "cancelled" %}ملغي{% elif booking.state == "played" %}انلعب{% else %}مؤكد{% endif %}</span>
+<span class="tag status status--{{ booking.state }}">{{ booking.state_label }}</span>

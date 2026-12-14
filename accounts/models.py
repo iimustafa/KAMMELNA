@@ -82,6 +82,13 @@ class User(AbstractUser):
         return self.role == self.Role.PROVIDER
 
     @property
+    def home_url(self):
+        """Where this account lands after login or signup: owners run their stadiums, everyone else plays."""
+        if self.is_stadium_owner:
+            return reverse("owner:overview")
+        return reverse("accounts:profile")
+
+    @property
     def initials(self):
         parts = [self.first_name, self.last_name] if self.first_name else ["ك"]
         return "".join(p[0] for p in parts if p)[:2].upper()
@@ -120,6 +127,9 @@ class Profile(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(5)],
         help_text="١ يعني مبتدئ، و٥ يعني محترف",
     )
+    # Email notifications (stadium owners).
+    notify_new_bookings = models.BooleanField("إيميل لما يوصلني حجز جديد", default=True)
+    notify_cancellations = models.BooleanField("إيميل لما لاعب يلغي حجزه", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -135,5 +145,7 @@ class Profile(models.Model):
 
     @property
     def completion(self):
-        fields = [self.avatar, self.bio, self.city, self.date_of_birth, self.position, self.preferred_foot]
+        fields = [self.avatar, self.bio, self.city]
+        if not self.user.is_stadium_owner:
+            fields += [self.date_of_birth, self.position, self.preferred_foot]
         return round(100 * sum(1 for f in fields if f) / len(fields))

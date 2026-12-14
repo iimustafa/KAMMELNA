@@ -1,9 +1,11 @@
+from datetime import datetime, time, timedelta
+
 from django import forms
 from django.forms import BaseModelFormSet, modelformset_factory
 
 from accounts.models import SAUDI_CITIES
 
-from .models import PitchSize, Stadium, StadiumPhoto, Surface, WorkingHours
+from .models import Closure, PitchSize, Stadium, StadiumPhoto, Surface, WorkingHours
 
 MAX_PHOTO_MB = 5
 
@@ -99,3 +101,88 @@ class StadiumFilterForm(forms.Form):
         if not self.is_valid():
             return 0
         return sum(1 for k, v in self.cleaned_data.items() if k != "sort" and v not in (None, "", False))
+
+
+class PricingForm(forms.ModelForm):
+    """Prices and booking rules, on the owner's pricing & availability page."""
+
+    class Meta:
+        model = Stadium
+        fields = (
+            "price_per_hour", "peak_price_per_hour", "peak_starts_at", "weekend_price_per_hour",
+            "slot_minutes", "min_slots", "cancel_hours", "requires_approval",
+        )
+        widgets = {
+            "price_per_hour": forms.NumberInput(attrs={"dir": "ltr", "step": "5", "min": "10"}),
+            "peak_price_per_hour": forms.NumberInput(attrs={"dir": "ltr", "step": "5", "min": "10", "placeholder": "نفس السعر"}),
+            "weekend_price_per_hour": forms.NumberInput(attrs={"dir": "ltr", "step": "5", "min": "10", "placeholder": "نفس السعر"}),
+            "peak_starts_at": forms.TimeInput(attrs={"type": "time", "dir": "ltr"}, format="%H:%M"),
+            "cancel_hours": forms.NumberInput(attrs={"dir": "ltr", "min": "0", "max": "72"}),
+        }
+
+    def clean(self):
+        data = super().clean()
+        if bool(data.get("peak_price_per_hour")) != bool(data.get("peak_starts_at")):
+            raise forms.ValidationError("سعر الذروة يحتاج سعر ووقت بداية مع بعض، أو خلهم فاضيين.")
+        return data
+
+
+class ClosureForm(forms.Form):
+    """Close the stadium for whole days (holiday) or block hours of one day (maintenance, private event)."""
+
+    kind = forms.ChoiceField(label="السبب", choices=Closure.Kind.choices)
+    first_day = forms.DateField(label="من يوم", widget=forms.DateInput(attrs={"type": "date", "dir": "ltr"}))
+    last_day = forms.DateField(
+        label="إلى يوم", required=False, help_text="للإجازة أكثر من يوم.",
+        widget=forms.DateInput(attrs={"type": "date", "dir": "ltr"}),
+    )
+    all_day = forms.BooleanField(label="اليوم كامل", required=False, initial=True)
+    from_time = forms.TimeField(label="من الساعة", required=False, widget=forms.TimeInput(attrs={"type": "time", "dir": "ltr"}))
+    to_time = forms.TimeField(label="إلى الساعة", required=False, widget=forms.TimeInput(attrs={"type": "time", "dir": "ltr"}))
+    note = forms.CharField(label="ملاحظة", required=False, max_length=150, widget=forms.TextInput(attrs={"placeholder": "مثلاً: تغيير العشب"}))
+
+    def __init__(self, *args, stadium, **kwargs):
+        self.stadium = stadium
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        from django.utils import timezone
+
+        data = super().clean()
+        first, last = data.get("first_day"), data.get("last_day") or data.get("first_day")
+        if not first:
+            return data
+        if last < first:
+            raise forms.ValidationError("آخر يوم قبل أول يوم.")
+        if (last - first).days > 60:
+            raise forms.ValidationError("أطول إغلاق ٦٠ يوم. للإيقاف الأطول استخدم «وقّف الحجز» من ملاعبي.")
+        if data.get("all_day"):
+            start = timezone.make_aware(datetime.combine(first, time.min))
+            end = timezone.make_aware(datetime.combine(last + timedelta(days=1), time.min))
+            window = self.stadium.opening_window(last)
+            if window and window[1] > end:  # the last day's after-midnight hours belong to it too
+                end = window[1]
+        else:
+            if data.get("last_day") and last != first:
+                raise forms.ValidationError("حجب ساعات يكون ليوم واحد. للأيام الكاملة اختر «اليوم كامل».")
+            if not (data.get("from_time") and data.get("to_time")):
+                raise forms.ValidationError("حدد من الساعة وإلى الساعة.")
+            start = timezone.make_aware(datetime.combine(first, data["from_time"]))
+            end = timezone.make_aware(datetime.combine(first, data["to_time"]))
+            if end <= start:
+                end += timedelta(days=1)
+        if end <= timezone.now():
+            raise forms.ValidationError("هالوقت فات.")
+        clash = self.stadium.bookings.active().filter(start__lt=end, end__gt=start).order_by("start").first()
+        if clash:
+            raise forms.ValidationError(
+                f"فيه حجز في هالوقت ({clash.reference}، {timezone.localtime(clash.start):%Y-%m-%d %H:%M}). ألغه أول أو اختر وقت ثاني."
+            )
+        data["start"], data["end"] = start, end
+        return data
+
+    def save(self):
+        return Closure.objects.create(
+            stadium=self.stadium, kind=self.cleaned_data["kind"], start=self.cleaned_data["start"],
+            end=self.cleaned_data["end"], note=self.cleaned_data["note"],
+        )

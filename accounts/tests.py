@@ -264,3 +264,58 @@ class PagesTests(TestCase):
     def test_auth_pages_render(self):
         for name in ("accounts:login", "accounts:signup"):
             self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+
+
+class OwnerAccountTests(TestCase):
+    """A stadium owner's account is for running stadiums, not a player's account."""
+
+    def setUp(self):
+        self.owner = make_user("owner", role=User.Role.STADIUM_OWNER, phone="551110000")
+
+    def test_login_lands_on_role_home(self):
+        response = self.client.post(reverse("accounts:login"), {"username": "+966551110000", "password": PASSWORD})
+        self.assertRedirects(response, reverse("owner:overview"))
+        make_user("player", phone="552220000")
+        self.client.logout()
+        response = self.client.post(reverse("accounts:login"), {"username": "0552220000", "password": PASSWORD})
+        self.assertRedirects(response, reverse("accounts:profile"))
+
+    def test_login_keeps_next(self):
+        response = self.client.post(
+            reverse("accounts:login") + "?next=/stadiums/mine/", {"username": "+966551110000", "password": PASSWORD},
+        )
+        self.assertRedirects(response, "/stadiums/mine/")
+
+    def test_owner_signup_goes_to_dashboard(self):
+        response = self.client.post(reverse("accounts:signup"), {
+            "first_name": "خالد", "last_name": "الحربي", "phone": "553330000", "email": "k@example.com",
+            "role": User.Role.STADIUM_OWNER, "password1": "Strong-pass-2026", "password2": "Strong-pass-2026",
+        })
+        self.assertRedirects(response, reverse("owner:overview"))
+
+    def test_owner_profile_has_no_player_fields(self):
+        self.client.force_login(self.owner)
+        self.assertRedirects(self.client.get(reverse("accounts:profile_edit")), reverse("owner:settings"))
+        response = self.client.get(reverse("owner:settings"))
+        self.assertNotIn("position", response.context["profile_form"].fields)
+        response = self.client.post(reverse("owner:settings"), {
+            "first_name": "خالد", "last_name": "الحربي", "email": "owner@example.com", "phone": "551110000",
+            "city": "الرياض", "bio": "عندي ملعبين.", "notify_new_bookings": "on",
+        })
+        self.assertRedirects(response, reverse("owner:settings"))
+        self.owner.profile.refresh_from_db()
+        self.assertTrue(self.owner.profile.notify_new_bookings)
+        self.assertFalse(self.owner.profile.notify_cancellations)
+        response = self.client.get(reverse("accounts:profile"))
+        self.assertNotContains(response, "جواز اللاعب")
+        self.assertContains(response, "لوحة التحكم")
+
+    def test_navbar_for_owner(self):
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, reverse("owner:overview"))
+        self.assertNotContains(response, "حجوزاتي")
+
+    def test_owner_bookings_list_redirects_to_dashboard(self):
+        self.client.force_login(self.owner)
+        self.assertRedirects(self.client.get(reverse("bookings:mine")), reverse("owner:overview"))

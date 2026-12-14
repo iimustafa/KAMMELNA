@@ -1,0 +1,53 @@
+{% extends "owner/base.html" %}
+
+{% block title %}الإعدادات | كملنا{% endblock %}
+
+{% block owner %}
+<div class="o-head"><h1 class="d o-title">الإعدادات</h1></div>
+
+<div class="o-narrow">
+<form method="post" enctype="multipart/form-data" class="form" novalidate>
+  {% csrf_token %}
+  <fieldset class="card form-section">
+    <legend>بياناتك وبيانات التواصل</legend>
+    <div class="form__row">
+      {% include "partials/field.html" with field=user_form.first_name %}
+      {% include "partials/field.html" with field=user_form.last_name %}
+    </div>
+    <div class="form__row">
+      {% include "partials/field.html" with field=user_form.email %}
+      {% include "partials/field.html" with field=user_form.phone %}
+    </div>
+    {% include "partials/field.html" with field=profile_form.city %}
+    {% include "partials/field.html" with field=profile_form.bio %}
+  </fieldset>
+
+  <fieldset class="card form-section">
+    <legend>صورة الحساب</legend>
+    {% include "partials/field.html" with field=profile_form.avatar %}
+  </fieldset>
+
+  <fieldset class="card form-section">
+    <legend>الإشعارات</legend>
+    <p class="fine">نرسلها على إيميلك: {{ user.email }}</p>
+    <label class="check">{{ notify_form.notify_new_bookings }} <span>{{ notify_form.notify_new_bookings.label }}</span></label>
+    <label class="check">{{ notify_form.notify_cancellations }} <span>{{ notify_form.notify_cancellations.label }}</span></label>
+  </fieldset>
+
+  <div class="form__actions"><button type="submit" class="btn">احفظ الإعدادات</button></div>
+</form>
+
+<div class="soon-grid">
+  <article class="card soon-card">
+    <span class="tag tag--dark">قريبًا</span>
+    <h3>بيانات التحويل البنكي</h3>
+    <p class="muted">لما نضيف الدفع الإلكتروني، تحدد هنا حسابك البنكي (IBAN) عشان توصلك المبالغ.</p>
+  </article>
+  <article class="card soon-card">
+    <span class="tag tag--dark">قريبًا</span>
+    <h3>الموظفين وصلاحياتهم</h3>
+    <p class="muted">أضف موظفين للملعب يستقبلون الحجوزات ويسجلون الدفع، بصلاحيات تحددها.</p>
+  </article>
+</div>
+</div>
+{% endblock %}

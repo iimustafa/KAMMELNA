@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load money owner_tags %}
 
 {% block title %}{{ stadium.name }} | كملنا{% endblock %}
 
@@ -13,13 +14,13 @@
       {% if not stadium.is_public %}<span class="tag status status--{{ stadium.status }}">{% if not stadium.is_active %}الحجز موقّف{% else %}{{ stadium.get_status_display }}{% endif %}</span>{% endif %}
     </div>
     <h1 class="d">{{ stadium.name }}</h1>
-    <p class="s-hero__meta">{{ stadium.city }} · {{ stadium.district }}{% if stadium.address %} · {{ stadium.address }}{% endif %}</p>
+    <p class="s-hero__meta">{{ stadium.city }} · {{ stadium.district }}{% if stadium.address %} · {{ stadium.address }}{% endif %}{% if rating.count %} · <span class="stars">{{ rating.overall|stars }}</span> <b class="num">{{ rating.overall|floatformat:1 }}</b> <small>(<span class="num">{{ rating.count }}</span> تقييم)</small>{% endif %}</p>
     {% if is_owner %}
       <div class="owner-bar">
         <span>هذا ملعبك</span>
         <a class="btn btn--sm btn--ghost" href="{% url 'stadiums:edit' stadium.pk %}">عدّل البيانات</a>
-        <a class="btn btn--sm btn--ghost" href="{% url 'stadiums:hours' stadium.pk %}">أوقات العمل</a>
-        <a class="btn btn--sm btn--ghost" href="{% url 'stadiums:bookings' stadium.pk %}">الحجوزات</a>
+        <a class="btn btn--sm btn--ghost" href="{% url 'stadiums:hours' stadium.pk %}">الأسعار والأوقات</a>
+        <a class="btn btn--sm btn--ghost" href="{% url 'owner:calendar' %}?stadium={{ stadium.pk }}">التقويم</a>
       </div>
     {% endif %}
   </div>
@@ -30,7 +31,7 @@
     <article class="card">
       <h2 class="card__title">عن الملعب</h2>
       <dl class="pstats pstats--4">
-        <div><dt>السعر</dt><dd><span class="num">{{ stadium.price_per_hour|floatformat:"-2" }}</span> ر.س/ساعة</dd></div>
+        <div><dt>السعر</dt><dd>{% if stadium.has_flexible_pricing %}من {% endif %}<span class="num">{{ stadium.price_per_hour|floatformat:"-2" }}</span> ر.س/ساعة</dd></div>
         <div><dt>مدة الحجز</dt><dd>{{ stadium.get_slot_minutes_display }}</dd></div>
         <div><dt>اللاعبين</dt><dd><span class="num">{{ stadium.players }}</span> لاعب</dd></div>
         <div><dt>المدينة</dt><dd>{{ stadium.city }}</dd></div>
@@ -40,8 +41,33 @@
         <h3 class="sub">المرافق</h3>
         <ul class="chips chips--lg">{% for a in stadium.amenities %}<li>{{ a }}</li>{% endfor %}</ul>
       {% endif %}
+      {% if stadium.has_flexible_pricing %}
+        <h3 class="sub">الأسعار</h3>
+        <ul class="chips chips--lg">
+          <li>العادي <span class="num">{{ stadium.price_per_hour|floatformat:"-2" }}</span> ر.س/ساعة</li>
+          {% if stadium.weekend_price_per_hour %}<li>الجمعة والسبت <span class="num">{{ stadium.weekend_price_per_hour|floatformat:"-2" }}</span> ر.س/ساعة</li>{% endif %}
+          {% if stadium.peak_price_per_hour %}<li>الذروة من <span class="num">{{ stadium.peak_starts_at|time:"g:i A" }}</span>: <span class="num">{{ stadium.peak_price_per_hour|floatformat:"-2" }}</span> ر.س/ساعة</li>{% endif %}
+        </ul>
+      {% endif %}
       {% if stadium.map_url %}<a class="link-arrow" href="{{ stadium.map_url }}" target="_blank" rel="noopener">افتح الموقع في الخريطة ←</a>{% endif %}
     </article>
+
+    {% if rating.count %}
+    <article class="card" id="reviews">
+      <div class="card__head">
+        <h2 class="card__title">تقييمات اللاعبين</h2>
+        <span><span class="stars">{{ rating.overall|stars }}</span> <b class="num">{{ rating.overall|floatformat:1 }}</b> <small class="muted">(<span class="num">{{ rating.count }}</span>)</small></span>
+      </div>
+      <p class="rv__aspects muted">النظافة <b class="num">{{ rating.cleanliness|floatformat:1 }}</b> · الأرضية <b class="num">{{ rating.pitch|floatformat:1 }}</b> · الإضاءة والمرافق <b class="num">{{ rating.facilities|floatformat:1 }}</b></p>
+      {% for r in reviews %}
+        <div class="rv rv--public">
+          <div class="rv__head"><b>{{ r.player.first_name|default:r.player }}</b><span class="stars">{{ r.overall|stars }}</span></div>
+          {% if r.comment %}<p>{{ r.comment|linebreaksbr }}</p>{% endif %}
+          {% if r.reply %}<p class="note"><b>رد الملعب:</b> {{ r.reply }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </article>
+    {% endif %}
 
     {% with photos=stadium.photos.all %}
     {% if photos %}
@@ -84,35 +110,37 @@
     </div>
 
     {% if slots %}
-      <form method="get" action="{% url 'bookings:new' stadium.pk %}" class="slot-form" data-slot-form data-price="{{ stadium.slot_price|floatformat:'2' }}" data-max="{{ max_slots }}">
+      <form method="get" action="{% url 'bookings:new' stadium.pk %}" class="slot-form" data-slot-form data-max="{{ max_slots }}">
         <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
         <p class="muted slot-legend">{{ day|date:"l j F" }} · <b class="num">{{ free_count }}</b> وقت فاضي</p>
         <div class="slots-grid">
           {% for s in slots %}
-            <label class="slot{% if not s.available %} is-off{% endif %}{% if s.taken %} is-taken{% endif %}">
-              <input type="radio" name="start" value="{{ s.start.isoformat }}" {% if not s.available %}disabled{% endif %} required data-index="{{ forloop.counter0 }}">
+            <label class="slot{% if not s.available %} is-off{% endif %}{% if s.taken or s.closed %} is-taken{% endif %}{% if s.peak %} is-peak{% endif %}">
+              <input type="radio" name="start" value="{{ s.start.isoformat }}" {% if not s.available %}disabled{% endif %} required data-index="{{ forloop.counter0 }}" data-price="{{ s.price|floatformat:'2' }}">
               <span class="num">{{ s.start|time:"g:i A" }}</span>
-              <small>{% if s.taken %}محجوز{% elif s.past %}فات{% else %}فاضي{% endif %}</small>
+              <small>{% if s.taken %}محجوز{% elif s.closed %}مقفل{% elif s.past %}فات{% else %}<span class="num">{{ s.price|riyals }}</span> ر.س{% endif %}</small>
             </label>
           {% endfor %}
         </div>
         <div class="field">
           <label for="slots">المدة</label>
           <select id="slots" name="slots" data-slots>
-            {% for n in "1234"|make_list %}{% if forloop.counter <= max_slots %}<option value="{{ forloop.counter }}">{{ forloop.counter }} × {{ stadium.get_slot_minutes_display }}</option>{% endif %}{% endfor %}
+            {% for n in slot_choices %}<option value="{{ n }}">{{ n }} × {{ stadium.get_slot_minutes_display }}</option>{% endfor %}
           </select>
         </div>
         <div class="total">
           <span>المجموع</span>
-          <b><span class="num" data-total>{{ stadium.slot_price|floatformat:"-2" }}</span> ر.س</b>
+          <b><span class="num" data-total>—</span> ر.س</b>
         </div>
         <p class="field__error" data-slot-error hidden></p>
-        {% if user.is_authenticated %}
+        {% if user.is_stadium_owner %}
+          <p class="note">حسابك حساب مالك ملعب، فما تقدر تحجز منه. عشان تحجز كلاعب سجّل بحساب لاعب.</p>
+        {% elif user.is_authenticated %}
           <button type="submit" class="btn btn--block">كمّل الحجز ←</button>
         {% else %}
           <a class="btn btn--block" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">سجّل دخول عشان تحجز</a>
         {% endif %}
-        <p class="fine">الدفع في الملعب. تقدر تلغي قبل الموعد بـ <span class="num">{{ cancel_hours }}</span> ساعات.</p>
+        <p class="fine">الدفع في الملعب.{% if stadium.requires_approval %} الملعب يأكد كل حجز بنفسه.{% endif %} تقدر تلغي قبل الموعد بـ <span class="num">{{ stadium.cancel_hours }}</span> ساعات.</p>
       </form>
     {% else %}
       <div class="empty-box empty-box--sm">

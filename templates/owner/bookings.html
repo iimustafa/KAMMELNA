@@ -1,0 +1,61 @@
+{% extends "owner/base.html" %}
+{% load money %}
+
+{% block title %}الحجوزات | كملنا{% endblock %}
+
+{% block owner %}
+<div class="o-head">
+  <h1 class="d o-title">الحجوزات</h1>
+  <a class="btn btn--ghost" href="{% url 'owner:calendar' %}">عرض التقويم</a>
+</div>
+
+<form method="get" class="o-filters" role="search">
+  <input type="hidden" name="show" value="{{ tab }}">
+  {% for field in form %}
+    <label class="o-filters__f"><span>{{ field.label }}</span>{{ field }}</label>
+  {% endfor %}
+  <button class="btn btn--sm" type="submit">طبّق</button>
+  {% if request.GET.q or request.GET.stadium or request.GET.first_day or request.GET.last_day %}<a class="btn btn--sm btn--ghost" href="?show={{ tab }}">امسح</a>{% endif %}
+</form>
+
+<nav class="tabs" aria-label="حالة الحجز">
+  {% for key, label in tabs %}
+    <a href="?{% if tab_query %}{{ tab_query }}&{% endif %}show={{ key }}" class="{% if key == tab %}is-on{% endif %}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }} <span class="num">{% for k, v in counts.items %}{% if k == key %}{{ v }}{% endif %}{% endfor %}</span></a>
+  {% endfor %}
+</nav>
+
+{% if page.object_list %}
+  <div class="card card--flush">
+    <div class="d-table-wrap">
+      <table class="d-table d-table--rows">
+        <thead>
+          <tr>
+            <th scope="col">رقم الحجز</th><th scope="col">العميل</th><th scope="col">الملعب</th>
+            <th scope="col">التاريخ</th><th scope="col">الوقت</th><th scope="col">المبلغ</th><th scope="col">الحالة</th><th scope="col"><span class="sr-only">إجراءات</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in page.object_list %}
+            <tr>
+              <th scope="row"><a class="num" href="{{ b.get_absolute_url }}">{{ b.reference }}</a></th>
+              <td><a href="{% url 'owner:customer' b.player_id %}">{{ b.player }}</a>{% if b.player.phone %}<small class="num muted d-sub">{{ b.player.phone }}</small>{% endif %}</td>
+              <td>{{ b.stadium.name }}</td>
+              <td>{{ b.start|date:"D j M" }}</td>
+              <td><span class="num">{{ b.start|time:"g:i A" }}</span> – <span class="num">{{ b.end|time:"g:i A" }}</span></td>
+              <td><span class="num">{{ b.total_price|riyals }}</span> ر.س</td>
+              <td>{% include "bookings/_status.html" with booking=b %}</td>
+              <td>{% include "owner/_actions.html" %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="empty-box">
+    <h2>ما فيه حجوزات هنا</h2>
+    <p class="muted">{% if tab == "pending" %}ما فيه طلبات تنتظر ردك.{% elif tab == "due" %}سجلت دفع كل الحجوزات اللي انلعبت. ممتاز!{% else %}غيّر الفلتر أو انتظر أول حجز.{% endif %}</p>
+  </div>
+{% endif %}
+{% endblock %}

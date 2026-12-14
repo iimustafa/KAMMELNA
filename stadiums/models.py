@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -27,10 +27,15 @@ class Surface(models.TextChoices):
 
 
 # Saudi week: Sunday first. Python weekday(): Monday=0 … Sunday=6.
+WEEKEND = (4, 5)  # Friday, Saturday
 WEEKDAYS = [
     (6, "الأحد"), (0, "الاثنين"), (1, "الثلاثاء"), (2, "الأربعاء"),
     (3, "الخميس"), (4, "الجمعة"), (5, "السبت"),
 ]
+
+
+def default_cancel_hours():
+    return settings.BOOKING_CANCEL_HOURS
 
 
 class StadiumQuerySet(models.QuerySet):
@@ -69,6 +74,26 @@ class Stadium(models.Model):
         "مدة الحجز الواحد", choices=[(60, "ساعة"), (90, "ساعة ونص"), (120, "ساعتين")], default=60,
     )
     cover = models.ImageField("صورة الغلاف", upload_to="stadiums/covers/", blank=True)
+
+    # Pricing & booking rules (owner's "الأسعار وأوقات العمل" page).
+    peak_price_per_hour = models.DecimalField(
+        "سعر الساعة وقت الذروة", max_digits=7, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("10")), MaxValueValidator(Decimal("5000"))],
+    )
+    peak_starts_at = models.TimeField("الذروة تبدأ من", null=True, blank=True, help_text="كل حجز يبدأ من هالوقت لين القفل.")
+    weekend_price_per_hour = models.DecimalField(
+        "سعر الساعة الجمعة والسبت", max_digits=7, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("10")), MaxValueValidator(Decimal("5000"))],
+    )
+    min_slots = models.PositiveSmallIntegerField(
+        "أقل مدة للحجز", default=1, choices=[(1, "فترة وحدة"), (2, "فترتين"), (3, "٣ فترات")],
+    )
+    cancel_hours = models.PositiveSmallIntegerField(
+        "الإلغاء مسموح قبل الموعد بـ (ساعات)", default=default_cancel_hours, validators=[MaxValueValidator(72)],
+    )
+    requires_approval = models.BooleanField(
+        "الحجز يحتاج موافقتي", default=False, help_text="لو شغلته، كل حجز جديد ينتظر قبولك قبل ما يتأكد.",
+    )
 
     has_lighting = models.BooleanField("إضاءة ليلية", default=True)
     has_parking = models.BooleanField("مواقف", default=False)
@@ -112,12 +137,37 @@ class Stadium(models.Model):
     def amenities(self):
         return [self._meta.get_field(name).verbose_name for name in self.AMENITIES if getattr(self, name)]
 
-    def price_for(self, minutes):
-        return (self.price_per_hour * Decimal(minutes) / Decimal(60)).quantize(Decimal("0.01"))
+    def price_for(self, minutes, rate=None):
+        rate = self.price_per_hour if rate is None else rate
+        return (rate * Decimal(minutes) / Decimal(60)).quantize(Decimal("0.01"))
 
     @property
     def slot_price(self):
         return self.price_for(self.slot_minutes)
+
+    @property
+    def has_flexible_pricing(self):
+        return bool(self.weekend_price_per_hour or (self.peak_price_per_hour and self.peak_starts_at))
+
+    def is_peak(self, start, day):
+        """A slot is peak from peak_starts_at until closing, including the after-midnight part."""
+        if not (self.peak_price_per_hour and self.peak_starts_at):
+            return False
+        local = timezone.localtime(start)
+        return local.date() > day or local.time() >= self.peak_starts_at
+
+    def hourly_rate(self, start, day):
+        """Price per hour for a slot of the opening day `day`: peak beats weekend, weekend beats the base price."""
+        if self.is_peak(start, day):
+            return self.peak_price_per_hour
+        if self.weekend_price_per_hour and day.weekday() in WEEKEND:
+            return self.weekend_price_per_hour
+        return self.price_per_hour
+
+    @property
+    def lowest_slot_price(self):
+        rates = [r for r in (self.price_per_hour, self.peak_price_per_hour, self.weekend_price_per_hour) if r]
+        return self.price_for(self.slot_minutes, min(rates))
 
     # ---- Availability -------------------------------------------------
 
@@ -139,28 +189,44 @@ class Stadium(models.Model):
         return start, end
 
     def slots_for(self, day, now=None):
-        """Every bookable slot for a date: dicts with start, end and whether it can be booked."""
+        """Every slot of a date's opening window: dicts with start, end, price, what holds it and whether it's bookable.
+
+        `booking` is the pending/confirmed booking holding the slot, `closure` a holiday or maintenance block.
+        """
         window = self.opening_window(day)
         if window is None:
             return []
         start, end = window
         step = timedelta(minutes=self.slot_minutes)
         now = now or timezone.now()
-        taken = list(self.bookings.active().filter(start__lt=end, end__gt=start).values_list("start", "end"))
+        bookings = list(self.bookings.active().filter(start__lt=end, end__gt=start).select_related("player"))
+        closures = list(self.closures.filter(start__lt=end, end__gt=start))
         slots = []
         cursor = start
         while cursor + step <= end:
             slot_end = cursor + step
-            is_taken = any(s < slot_end and e > cursor for s, e in taken)
+            booking = next((b for b in bookings if b.start < slot_end and b.end > cursor), None)
+            closure = next((c for c in closures if c.start < slot_end and c.end > cursor), None)
+            rate = self.hourly_rate(cursor, day)
             slots.append({
                 "start": cursor,
                 "end": slot_end,
-                "taken": is_taken,
+                "price": self.price_for(self.slot_minutes, rate),
+                "peak": rate != self.price_per_hour,
+                "booking": booking,
+                "closure": closure,
+                "taken": booking is not None,
+                "closed": closure is not None,
                 "past": cursor <= now,
-                "available": not is_taken and cursor > now,
+                "available": booking is None and closure is None and cursor > now,
             })
             cursor = slot_end
         return slots
+
+    def open_minutes(self, day):
+        """Minutes the stadium is open on a date, before closures."""
+        window = self.opening_window(day)
+        return int((window[1] - window[0]).total_seconds() // 60) if window else 0
 
     def has_free_slot(self, day, now=None):
         return any(s["available"] for s in self.slots_for(day, now))
@@ -189,6 +255,31 @@ class WorkingHours(models.Model):
     @property
     def overnight(self):
         return not self.is_closed and self.closes_at <= self.opens_at
+
+
+class Closure(models.Model):
+    """A time the stadium can't be booked: a holiday, maintenance or a private event."""
+
+    class Kind(models.TextChoices):
+        HOLIDAY = "holiday", "إجازة"
+        MAINTENANCE = "maintenance", "صيانة"
+        PRIVATE = "private", "مناسبة خاصة"
+
+    stadium = models.ForeignKey(Stadium, on_delete=models.CASCADE, related_name="closures")
+    kind = models.CharField("السبب", max_length=12, choices=Kind.choices, default=Kind.MAINTENANCE)
+    start = models.DateTimeField("من")
+    end = models.DateTimeField("إلى")
+    note = models.CharField("ملاحظة", max_length=150, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "إغلاق"
+        verbose_name_plural = "الإغلاقات"
+        ordering = ["start"]
+        constraints = [models.CheckConstraint(condition=Q(end__gt=F("start")), name="closure_end_after_start")]
+
+    def __str__(self):
+        return f"{self.stadium} · {self.get_kind_display()}"
 
 
 class StadiumPhoto(models.Model):

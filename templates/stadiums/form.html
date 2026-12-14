@@ -1,10 +1,9 @@
-{% extends "base.html" %}
+{% extends "owner/base.html" %}
 
 {% block title %}{% if is_new %}أضف ملعب{% else %}عدّل {{ stadium.name }}{% endif %} | كملنا{% endblock %}
 
-{% block content %}
-<section class="sec--tight page-top">
-  <div class="container container--narrow">
+{% block owner %}
+<div class="o-narrow">
     <a class="link-back" href="{% url 'stadiums:mine' %}">→ ملاعبي</a>
     <h1 class="d page-title">{% if is_new %}أضف ملعبك{% else %}عدّل {{ stadium.name }}{% endif %}</h1>
     {% if is_new %}<p class="muted page-lead">بعد ما تضيفه، نراجع البيانات ونعتمده عشان يظهر للاعبين.</p>{% endif %}
@@ -52,6 +51,5 @@
         <button type="submit" class="btn">{% if is_new %}أضف الملعب{% else %}احفظ{% endif %}</button>
       </div>
     </form>
-  </div>
-</section>
+</div>
 {% endblock %}
