@@ -8,6 +8,7 @@ DEMO_PASSWORD = "kammelna-demo-2026"
 DEMO_USERS = [
     {
         "username": "demo_player",
+        "phone": "+966500000001",
         "first_name": "فيصل",
         "last_name": "العتيبي",
         "role": User.Role.PLAYER,
@@ -19,8 +20,8 @@ DEMO_USERS = [
             "bio": "لاعب وسط، أحب التمريرات الطويلة. ألعب خماسي كل خميس.",
         },
     },
-    {"username": "demo_owner", "first_name": "خالد", "last_name": "الحربي", "role": User.Role.STADIUM_OWNER, "profile": {"city": "جدة"}},
-    {"username": "demo_organizer", "first_name": "سارة", "last_name": "القحطاني", "role": User.Role.ORGANIZER, "profile": {"city": "الدمام"}},
+    {"username": "demo_owner", "phone": "+966500000002", "first_name": "خالد", "last_name": "الحربي", "role": User.Role.STADIUM_OWNER, "profile": {"city": "جدة"}},
+    {"username": "demo_organizer", "phone": "+966500000003", "first_name": "سارة", "last_name": "القحطاني", "role": User.Role.ORGANIZER, "profile": {"city": "الدمام"}},
 ]
 
 
@@ -39,5 +40,8 @@ class Command(BaseCommand):
                 user.set_password(DEMO_PASSWORD)
                 user.save()
             Profile.objects.filter(user=user).update(**profile_data)
-            self.stdout.write(f"{'created' if created else 'exists '}  {user.username}  ({user.get_role_display()})")
+            if not user.phone:
+                user.phone = data["phone"]
+                user.save(update_fields=["phone"])
+            self.stdout.write(f"{'created' if created else 'exists '}  {user.phone}  ({user.get_role_display()})")
         self.stdout.write(self.style.SUCCESS(f"Demo password: {DEMO_PASSWORD}"))

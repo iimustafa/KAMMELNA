@@ -29,11 +29,11 @@
           </a>
           <form method="post" action="{% url 'accounts:logout' %}">
             {% csrf_token %}
-            <button type="submit" class="btn btn--ghost btn--sm">خروج</button>
+            <button type="submit" class="btn btn--ghost btn--sm">اطلع</button>
           </form>
         {% else %}
-          <a class="btn btn--ghost btn--sm" href="{% url 'accounts:login' %}">تسجيل الدخول</a>
-          <a class="btn btn--vio btn--sm" href="{% url 'accounts:signup' %}">انضم الآن</a>
+          <a class="btn btn--ghost btn--sm" href="{% url 'accounts:login' %}">دخول</a>
+          <a class="btn btn--vio btn--sm" href="{% url 'accounts:signup' %}">سجّل الحين</a>
         {% endif %}
       </div>
     </div>

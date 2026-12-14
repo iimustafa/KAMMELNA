@@ -95,6 +95,26 @@
   addEventListener("resize", onScroll);
   onScroll();
 
+  document.querySelectorAll("[data-toggle-password]").forEach(function (btn) {
+    var input = btn.parentNode.querySelector("input");
+    btn.addEventListener("click", function () {
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.setAttribute("aria-pressed", show ? "true" : "false");
+      btn.setAttribute("aria-label", show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور");
+      input.focus();
+    });
+  });
+
+  document.querySelectorAll(".file-pick input[type=file]").forEach(function (input) {
+    var name = input.parentNode.querySelector("[data-file-name]");
+    input.addEventListener("change", function () {
+      if (!input.files.length) return;
+      name.textContent = input.files[0].name;
+      input.parentNode.classList.add("has-file");
+    });
+  });
+
   document.querySelectorAll("input[type=range]").forEach(function (r) {
     var out = r.closest(".field") && r.closest(".field").querySelector("[data-range-output]");
     if (out) r.addEventListener("input", function () { out.textContent = r.value; });

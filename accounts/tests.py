@@ -10,9 +10,9 @@ from .permissions import RoleRequiredMixin, role_required
 PASSWORD = "Strong-pass-2026"
 
 
-def make_user(username="ali", role=User.Role.PLAYER, **extra):
+def make_user(username="ali", role=User.Role.PLAYER, phone=None, **extra):
     return User.objects.create_user(
-        username=username, email=f"{username}@example.com", password=PASSWORD, role=role, **extra
+        username=username, email=f"{username}@example.com", password=PASSWORD, role=role, phone=phone, **extra
     )
 
 
@@ -45,9 +45,8 @@ class SignUpTests(TestCase):
         data = {
             "first_name": "مراد",
             "last_name": "الشهري",
-            "username": "murad",
             "email": "murad@example.com",
-            "phone": "+966500000000",
+            "phone": "0551234567",
             "role": User.Role.PLAYER,
             "password1": PASSWORD,
             "password2": PASSWORD,
@@ -58,24 +57,48 @@ class SignUpTests(TestCase):
     def test_signup_creates_user_and_logs_in(self):
         response = self.client.post(reverse("accounts:signup"), self.data())
         self.assertRedirects(response, reverse("accounts:profile_edit"))
-        user = User.objects.get(username="murad")
+        user = User.objects.get(phone="+966551234567")
         self.assertEqual(user.role, User.Role.PLAYER)
+        self.assertTrue(user.username)
+        self.assertNotIn("551234567", user.username)
         self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
 
     def test_signup_with_owner_role(self):
         self.client.post(reverse("accounts:signup"), self.data(role=User.Role.STADIUM_OWNER))
-        self.assertEqual(User.objects.get(username="murad").role, User.Role.STADIUM_OWNER)
+        self.assertEqual(User.objects.get(phone="+966551234567").role, User.Role.STADIUM_OWNER)
 
     def test_duplicate_email_rejected(self):
         User.objects.create_user(username="other", email="murad@example.com", password=PASSWORD)
         response = self.client.post(reverse("accounts:signup"), self.data(email="MURAD@example.com"))
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(User.objects.filter(username="murad").exists())
+        self.assertFalse(User.objects.filter(phone="+966551234567").exists())
+
+    def test_phone_formats_are_normalized(self):
+        for raw in ("551234567", "0551234567", "+966551234567", "00966 55 123 4567", "٠٥٥١٢٣٤٥٦٧"):
+            User.objects.all().delete()
+            self.client.logout()
+            self.client.post(reverse("accounts:signup"), self.data(phone=raw))
+            self.assertTrue(User.objects.filter(phone="+966551234567").exists(), raw)
+
+    def test_phone_shown_without_country_code(self):
+        self.client.force_login(make_user(phone="551234567"))
+        self.assertContains(self.client.get(reverse("accounts:profile_edit")), 'value="551234567"')
+
+    def test_invalid_phone_rejected(self):
+        response = self.client.post(reverse("accounts:signup"), self.data(phone="12345"))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.exists())
+
+    def test_duplicate_phone_rejected(self):
+        make_user("other", phone="0551234567")
+        response = self.client.post(reverse("accounts:signup"), self.data(phone="+966551234567", email="new@example.com"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(User.objects.filter(phone="+966551234567").count(), 1)
 
     def test_invalid_role_rejected(self):
         response = self.client.post(reverse("accounts:signup"), self.data(role="admin"))
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(User.objects.filter(username="murad").exists())
+        self.assertFalse(User.objects.filter(phone="+966551234567").exists())
 
     def test_logged_in_user_redirected_from_signup(self):
         self.client.force_login(make_user())
@@ -84,10 +107,14 @@ class SignUpTests(TestCase):
 
 class LoginLogoutTests(TestCase):
     def setUp(self):
-        self.user = make_user()
+        self.user = make_user(phone="0551234567")
 
-    def test_login_with_username(self):
-        response = self.client.post(reverse("accounts:login"), {"username": "ali", "password": PASSWORD})
+    def test_login_with_phone(self):
+        response = self.client.post(reverse("accounts:login"), {"username": "0551234567", "password": PASSWORD})
+        self.assertRedirects(response, reverse("accounts:profile"))
+
+    def test_login_with_international_phone(self):
+        response = self.client.post(reverse("accounts:login"), {"username": "+966 55 123 4567", "password": PASSWORD})
         self.assertRedirects(response, reverse("accounts:profile"))
 
     def test_login_with_email(self):
@@ -95,7 +122,7 @@ class LoginLogoutTests(TestCase):
         self.assertRedirects(response, reverse("accounts:profile"))
 
     def test_wrong_password(self):
-        response = self.client.post(reverse("accounts:login"), {"username": "ali", "password": "nope"})
+        response = self.client.post(reverse("accounts:login"), {"username": "0551234567", "password": "nope"})
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
 
@@ -132,17 +159,21 @@ class ProfileViewTests(TestCase):
                 "first_name": "علي",
                 "last_name": "أحمد",
                 "email": "ali@example.com",
-                "phone": "",
+                "phone": "0559876543",
                 "city": "جدة",
+                "date_of_birth_day": "1",
+                "date_of_birth_month": "5",
+                "date_of_birth_year": "2000",
                 "position": Profile.Position.MIDFIELDER,
                 "preferred_foot": Profile.Foot.LEFT,
                 "skill_level": 4,
-                "bio": "",
+                "bio": "لاعب وسط",
             },
         )
         self.assertRedirects(response, reverse("accounts:profile"))
         self.user.refresh_from_db()
         self.assertEqual(self.user.first_name, "علي")
+        self.assertEqual(self.user.phone, "+966559876543")
         self.assertEqual(self.user.profile.city, "جدة")
         self.assertEqual(self.user.profile.skill_level, 4)
 
@@ -150,11 +181,38 @@ class ProfileViewTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.post(
             reverse("accounts:profile_edit"),
-            {"first_name": "a", "last_name": "b", "email": "ali@example.com", "skill_level": 9},
+            {"first_name": "a", "last_name": "b", "email": "ali@example.com", "phone": "0559876543", "skill_level": 9},
         )
         self.assertEqual(response.status_code, 200)
         self.user.profile.refresh_from_db()
         self.assertEqual(self.user.profile.skill_level, 3)
+
+    def test_birth_date_from_selects(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("accounts:profile_edit"), {
+            "first_name": "علي", "last_name": "أحمد", "email": "ali@example.com", "phone": "559876543",
+            "city": "الرياض", "date_of_birth_day": "9", "date_of_birth_month": "3", "date_of_birth_year": "2001",
+            "position": "fwd", "preferred_foot": "right", "skill_level": 3, "bio": "مهاجم",
+        })
+        self.user.profile.refresh_from_db()
+        self.assertEqual(str(self.user.profile.date_of_birth), "2001-03-09")
+
+    def test_only_avatar_is_optional(self):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("accounts:profile_edit"), {
+            "first_name": "a", "last_name": "b", "email": "ali@example.com", "phone": "559876543", "skill_level": 3,
+        })
+        form = response.context["profile_form"]
+        self.assertEqual(set(form.errors), {"city", "date_of_birth", "position", "preferred_foot", "bio"})
+        self.assertFalse(form.fields["avatar"].required)
+
+    def test_unknown_city_rejected(self):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("accounts:profile_edit"), {
+            "first_name": "a", "last_name": "b", "email": "ali@example.com", "phone": "559876543",
+            "city": "لندن", "skill_level": 3,
+        })
+        self.assertEqual(response.status_code, 200)
 
 
 class PermissionTests(TestCase):

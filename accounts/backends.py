@@ -1,16 +1,19 @@
 from django.contrib.auth.backends import ModelBackend
 
-from .models import User
+from .models import User, normalize_phone
 
 
-class UsernameOrEmailBackend(ModelBackend):
+class PhoneOrEmailBackend(ModelBackend):
     def authenticate(self, request, username=None, password=None, **kwargs):
         if username is None or password is None:
             return None
-        lookup = "email__iexact" if "@" in username else "username__iexact"
-        try:
-            user = User.objects.get(**{lookup: username.strip()})
-        except User.DoesNotExist:
+        identifier = username.strip()
+        if "@" in identifier:
+            users = User.objects.filter(email__iexact=identifier)
+        else:
+            users = User.objects.filter(phone=normalize_phone(identifier)) | User.objects.filter(username=identifier)
+        user = users.first()
+        if user is None:
             User().set_password(password)
             return None
         if user.check_password(password) and self.user_can_authenticate(user):

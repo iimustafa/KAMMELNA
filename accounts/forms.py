@@ -1,50 +1,146 @@
+from datetime import date
+
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
-from .models import Profile, User
+from .models import COUNTRY_CODE, Profile, User, normalize_phone, phone_validator
+
+ARABIC_MONTHS = {
+    1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل", 5: "مايو", 6: "يونيو",
+    7: "يوليو", 8: "أغسطس", 9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر",
+}
+
+
+class PhoneInput(forms.TextInput):
+    def __init__(self, attrs=None):
+        super().__init__({
+            "inputmode": "tel", "autocomplete": "tel-national", "dir": "ltr", "placeholder": "5XXXXXXXX", **(attrs or {}),
+        })
+
+    def format_value(self, value):
+        value = super().format_value(value) or ""
+        return value[len(COUNTRY_CODE):] if value.startswith(COUNTRY_CODE) else value
+
+
+class PhoneField(forms.CharField):
+    widget = PhoneInput
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("label", "رقم جوالك")
+        kwargs.setdefault("max_length", 20)
+        kwargs.setdefault("error_messages", {"required": "لازم تكتب رقم جوالك."})
+        super().__init__(**kwargs)
+
+    def clean(self, value):
+        value = normalize_phone(super().clean(value))
+        if value:
+            phone_validator(value)
+        return value
+
+
+class BirthDateWidget(forms.SelectDateWidget):
+    is_date_select = True
+
+    def __init__(self):
+        this_year = date.today().year
+        super().__init__(
+            years=range(this_year - 6, this_year - 81, -1),
+            months=ARABIC_MONTHS,
+            empty_label=("السنة", "الشهر", "اليوم"),
+        )
+
+
+PASSWORD_HELP = "٨ حروف على الأقل، ولا تكون أرقام بس أو قريبة من اسمك أو رقمك."
+
+
+def with_placeholder(field, text):
+    field.choices = [("", text)] + [c for c in field.choices if c[0] != ""]
 
 
 class SignUpForm(UserCreationForm):
-    first_name = forms.CharField(label="الاسم الأول", max_length=150)
-    last_name = forms.CharField(label="اسم العائلة", max_length=150)
-    email = forms.EmailField(label="البريد الإلكتروني")
+    first_name = forms.CharField(label="اسمك", max_length=150, error_messages={"required": "اكتب اسمك."})
+    last_name = forms.CharField(label="اسم العايلة", max_length=150, error_messages={"required": "اكتب اسم العايلة."})
+    phone = PhoneField()
+    email = forms.EmailField(
+        label="إيميلك",
+        error_messages={"required": "اكتب إيميلك.", "invalid": "الإيميل مكتوب غلط."},
+        widget=forms.EmailInput(attrs={"dir": "ltr", "autocomplete": "email"}),
+    )
     role = forms.ChoiceField(
-        label="نوع الحساب",
+        label="وش تبي تكون؟",
         choices=User.Role.choices,
         initial=User.Role.PLAYER,
         widget=forms.RadioSelect,
+        error_messages={"required": "اختر وش تبي تكون.", "invalid_choice": "اختر من الخيارات."},
     )
 
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ("first_name", "last_name", "username", "email", "phone", "role")
-        labels = {"username": "اسم المستخدم"}
+        fields = ("first_name", "last_name", "phone", "email", "role")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["password1"].label = "كلمة السر"
+        self.fields["password1"].help_text = PASSWORD_HELP
+        self.fields["password2"].label = "أكّد كلمة السر"
+        self.fields["password2"].help_text = ""
+        self.fields["password1"].error_messages["required"] = "اكتب كلمة السر."
+        self.fields["password2"].error_messages["required"] = "أكّد كلمة السر."
+        self.fields.pop("usable_password", None)
+        self.error_messages["password_mismatch"] = "كلمتين السر مو نفس بعض."
+
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"]
+        if User.objects.filter(phone=phone).exists():
+            raise forms.ValidationError("هالرقم مسجّل قبل، جرّب تسجّل دخول.")
+        return phone
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
         if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("هذا البريد مسجل مسبقًا.")
+            raise forms.ValidationError("هالإيميل مسجّل قبل.")
         return email
 
 
 class LoginForm(AuthenticationForm):
-    username = forms.CharField(label="اسم المستخدم أو البريد", widget=forms.TextInput(attrs={"autofocus": True}))
+    username = forms.CharField(
+        label="رقم جوالك أو إيميلك",
+        widget=forms.TextInput(attrs={"autofocus": True, "dir": "ltr", "autocomplete": "username"}),
+    )
+    password = forms.CharField(
+        label="كلمة السر", strip=False, error_messages={"required": "اكتب كلمة السر."},
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].error_messages["required"] = "اكتب رقم جوالك أو إيميلك."
 
 
 class UserUpdateForm(forms.ModelForm):
+    phone = PhoneField()
+
     class Meta:
         model = User
         fields = ("first_name", "last_name", "email", "phone")
+        labels = {"first_name": "اسمك", "last_name": "اسم العايلة", "email": "إيميلك"}
+        widgets = {"email": forms.EmailInput(attrs={"dir": "ltr"})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["first_name"].required = True
         self.fields["last_name"].required = True
 
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"]
+        if User.objects.filter(phone=phone).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("هالرقم مسجّل باسم واحد ثاني.")
+        return phone
+
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
         if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("هذا البريد مسجل مسبقًا.")
+            raise forms.ValidationError("هالإيميل مسجّل باسم واحد ثاني.")
         return email
 
 
@@ -52,8 +148,36 @@ class ProfileUpdateForm(forms.ModelForm):
     class Meta:
         model = Profile
         fields = ("avatar", "city", "date_of_birth", "position", "preferred_foot", "skill_level", "bio")
-        widgets = {
-            "date_of_birth": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
-            "skill_level": forms.NumberInput(attrs={"type": "range", "min": 1, "max": 5}),
-            "bio": forms.Textarea(attrs={"rows": 4}),
+        labels = {
+            "avatar": "صورتك",
+            "city": "وش مدينتك؟",
+            "date_of_birth": "متى ميلادك؟",
+            "position": "وش مركزك؟",
+            "preferred_foot": "وش رجلك القوية؟",
+            "skill_level": "مستواك",
+            "bio": "كلمتين عنك",
         }
+        widgets = {
+            "avatar": forms.FileInput(attrs={"accept": "image/*"}),
+            "date_of_birth": BirthDateWidget(),
+            "skill_level": forms.NumberInput(attrs={"type": "range", "min": 1, "max": 5}),
+            "bio": forms.Textarea(attrs={"rows": 4, "placeholder": "مثلاً: ألعب وسط، وأحب الخماسي كل خميس."}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        required = {
+            "city": "اختر مدينتك.",
+            "date_of_birth": "اختر تاريخ ميلادك.",
+            "position": "اختر مركزك.",
+            "preferred_foot": "اختر رجلك القوية.",
+            "skill_level": "حدد مستواك.",
+            "bio": "اكتب كلمتين عنك.",
+        }
+        for name, message in required.items():
+            self.fields[name].required = True
+            self.fields[name].error_messages["required"] = message
+        self.fields["date_of_birth"].error_messages["invalid"] = "التاريخ غلط، تأكد من اليوم والشهر."
+        with_placeholder(self.fields["city"], "اختر مدينتك")
+        with_placeholder(self.fields["position"], "اختر مركزك")
+        with_placeholder(self.fields["preferred_foot"], "اختر")
