@@ -1,0 +1,41 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <script>document.documentElement.classList.replace("no-js", "js");</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07060B">
+  <title>{% block title %}كملنا | ناقصكم لاعب؟ كملنا{% endblock %}</title>
+  <meta name="description" content="كملنا: منصة تجمع اللاعبين والملاعب والبطولات والخدمات الرياضية في مكان واحد.">
+  <link rel="icon" href="{% static 'img/logo-mark.svg' %}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800;900&family=Oswald:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}?v=1">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
+
+  {% include "partials/navbar.html" %}
+
+  {% if messages %}
+    <div class="toasts" role="status" aria-live="polite">
+      {% for message in messages %}
+        <div class="toast toast--{{ message.tags|default:'info' }}">
+          <span>{{ message }}</span>
+          <button type="button" class="toast__close" aria-label="إغلاق" data-dismiss>&times;</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block footer %}{% include "partials/footer.html" %}{% endblock %}
+
+  <script src="{% static 'js/site.js' %}?v=1" defer></script>
+</body>
+</html>

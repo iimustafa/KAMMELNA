@@ -1,0 +1,42 @@
+{% with path=request.path %}
+<header class="nav" data-nav>
+  <div class="container nav__inner">
+    <span class="nav__progress" aria-hidden="true"></span>
+    {% include "partials/logo.html" %}
+
+    <button class="nav__toggle" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="nav-menu" data-nav-toggle>
+      <span></span><span></span><span></span>
+    </button>
+
+    <div class="nav__menu" id="nav-menu">
+      <nav class="nav__links" aria-label="القائمة الرئيسية">
+        <a href="{% url 'home' %}" class="{% if path == '/' %}is-active{% endif %}">الرئيسية</a>
+        <a href="{% url 'home' %}#features" data-spy="features">المميزات</a>
+        <a href="{% url 'home' %}#how" data-spy="how">كيف تشتغل</a>
+        <a href="{% url 'home' %}#passport" data-spy="passport">جواز اللاعب</a>
+        <a href="{% url 'home' %}#roles" data-spy="roles">لمن كملنا؟</a>
+      </nav>
+
+      <div class="nav__actions">
+        {% if user.is_authenticated %}
+          <a class="nav__user" href="{% url 'accounts:profile' %}">
+            {% if user.profile.avatar %}
+              <img class="avatar avatar--sm" src="{{ user.profile.avatar.url }}" alt="">
+            {% else %}
+              <span class="avatar avatar--sm">{{ user.initials }}</span>
+            {% endif %}
+            <span>{{ user.first_name|default:user.username }}</span>
+          </a>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--ghost btn--sm">خروج</button>
+          </form>
+        {% else %}
+          <a class="btn btn--ghost btn--sm" href="{% url 'accounts:login' %}">تسجيل الدخول</a>
+          <a class="btn btn--vio btn--sm" href="{% url 'accounts:signup' %}">انضم الآن</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</header>
+{% endwith %}

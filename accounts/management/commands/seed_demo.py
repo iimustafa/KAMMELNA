@@ -1,0 +1,43 @@
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+
+from accounts.models import Profile, User
+
+DEMO_PASSWORD = "kammelna-demo-2026"
+
+DEMO_USERS = [
+    {
+        "username": "demo_player",
+        "first_name": "فيصل",
+        "last_name": "العتيبي",
+        "role": User.Role.PLAYER,
+        "profile": {
+            "city": "الرياض",
+            "position": Profile.Position.MIDFIELDER,
+            "preferred_foot": Profile.Foot.RIGHT,
+            "skill_level": 4,
+            "bio": "لاعب وسط، أحب التمريرات الطويلة. ألعب خماسي كل خميس.",
+        },
+    },
+    {"username": "demo_owner", "first_name": "خالد", "last_name": "الحربي", "role": User.Role.STADIUM_OWNER, "profile": {"city": "جدة"}},
+    {"username": "demo_organizer", "first_name": "سارة", "last_name": "القحطاني", "role": User.Role.ORGANIZER, "profile": {"city": "الدمام"}},
+]
+
+
+class Command(BaseCommand):
+    help = "Create demo accounts (development only). Password: " + DEMO_PASSWORD
+
+    def handle(self, *args, **options):
+        if not settings.DEBUG:
+            raise CommandError("seed_demo only runs with DEBUG=True.")
+        for data in DEMO_USERS:
+            profile_data = data.pop("profile", {})
+            user, created = User.objects.get_or_create(
+                username=data["username"], defaults={**data, "email": f"{data['username']}@kammelna.test"}
+            )
+            if created:
+                user.set_password(DEMO_PASSWORD)
+                user.save()
+            Profile.objects.filter(user=user).update(**profile_data)
+            self.stdout.write(f"{'created' if created else 'exists '}  {user.username}  ({user.get_role_display()})")
+        self.stdout.write(self.style.SUCCESS(f"Demo password: {DEMO_PASSWORD}"))

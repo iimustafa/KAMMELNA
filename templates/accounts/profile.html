@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}{{ person }} | كملنا{% endblock %}
+
+{% block content %}
+{% with p=person.profile %}
+<section class="p-hero">
+  <img class="p-hero__bg" src="https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=2000&q=75" alt="" fetchpriority="high">
+  <div class="container p-hero__inner">
+    {% if p.avatar %}
+      <img class="avatar avatar--xl" src="{{ p.avatar.url }}" alt="صورة {{ person }}">
+    {% else %}
+      <span class="avatar avatar--xl">{{ person.initials }}</span>
+    {% endif %}
+    <div class="p-hero__id">
+      <span class="tag tag--mint">{{ person.get_role_display }}</span>
+      <h1 class="d">{{ person.get_full_name|default:person.username }}</h1>
+      <p><bdi dir="ltr">@{{ person.username }}</bdi>{% if p.city %} · {{ p.city }}{% endif %}</p>
+    </div>
+    {% if is_owner %}
+      <a class="btn btn--vio" href="{% url 'accounts:profile_edit' %}">تعديل الملف</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="sec--tight">
+  <div class="container p-grid">
+    <article class="card" data-r>
+      <header class="passport__head">
+        <h2>جواز اللاعب</h2>
+        <span class="tag tag--dark">KAMMELNA ID</span>
+      </header>
+      <dl class="pstats">
+        <div><dt>المركز</dt><dd>{{ p.get_position_display|default:"—" }}</dd></div>
+        <div><dt>القدم المفضلة</dt><dd>{{ p.get_preferred_foot_display|default:"—" }}</dd></div>
+        <div><dt>المدينة</dt><dd>{{ p.city|default:"—" }}</dd></div>
+        <div><dt>عضو منذ</dt><dd>{{ person.date_joined|date:"F Y" }}</dd></div>
+      </dl>
+      <div class="level">
+        <span class="level__label">المستوى</span>
+        <span class="level__bars" aria-label="المستوى {{ p.skill_level }} من 5">
+          {% for i in "12345" %}<span class="{% if forloop.counter <= p.skill_level %}is-on{% endif %}"></span>{% endfor %}
+        </span>
+        <span class="num mint">{{ p.skill_level }}/5</span>
+      </div>
+    </article>
+
+    <div class="p-side">
+      {% if is_owner %}
+        <article class="card" data-r style="--d:.08s">
+          <h3>اكتمال الملف</h3>
+          <div class="progress"><span style="width: {{ p.completion }}%"></span></div>
+          <p class="muted"><span class="num">{{ p.completion }}%</span> مكتمل.{% if p.completion < 100 %} كمّل بياناتك عشان يلقونك الفرق بسهولة.{% endif %}</p>
+          {% if p.completion < 100 %}<a class="link-arrow" href="{% url 'accounts:profile_edit' %}">كمّل الملف ←</a>{% endif %}
+        </article>
+      {% endif %}
+      <article class="card" data-r style="--d:.16s">
+        <h3>نبذة</h3>
+        <p class="bio">{{ p.bio|default:"لا توجد نبذة بعد."|linebreaksbr }}</p>
+      </article>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="soon">
+      <span class="tag">قريبًا</span>
+      <p>الإحصائيات، سجل المباريات، التقييمات، وجوائز أفضل لاعب (MVP) بتظهر هنا مع المراحل الجاية.</p>
+    </div>
+  </div>
+</section>
+{% endwith %}
+{% endblock %}

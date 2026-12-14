@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}غير مسموح | كملنا{% endblock %}
+
+{% block content %}
+<section class="sec" style="padding-top:8rem">
+  <div class="container empty">
+    <span class="empty__code">403</span>
+    <h1>هذي الصفحة مو لنوع حسابك</h1>
+    <p class="muted">ما عندك صلاحية تدخل هنا. لو تشوف إن هذا خطأ، تواصل مع الإدارة.</p>
+    <a class="btn" href="{% url 'home' %}">الرجوع للرئيسية</a>
+  </div>
+</section>
+{% endblock %}
