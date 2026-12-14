@@ -120,3 +120,53 @@
     if (out) r.addEventListener("input", function () { out.textContent = r.value; });
   });
 })();
+
+// Phase 2: stadiums & bookings
+(function () {
+  "use strict";
+  document.querySelectorAll("[data-autosubmit]").forEach(function (el) {
+    el.addEventListener("change", function () { el.form.submit(); });
+  });
+
+  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      if (!confirm(form.dataset.confirm)) e.preventDefault();
+    });
+  });
+
+  document.querySelectorAll("[data-hours-row]").forEach(function (row) {
+    var box = row.querySelector("input[type=checkbox]");
+    function sync() { row.classList.toggle("is-closed", box.checked); }
+    if (box) { box.addEventListener("change", sync); sync(); }
+  });
+
+  document.querySelectorAll("[data-slot-form]").forEach(function (form) {
+    var price = parseFloat(form.dataset.price);
+    var radios = Array.from(form.querySelectorAll("input[name=start]"));
+    var count = form.querySelector("[data-slots]");
+    var total = form.querySelector("[data-total]");
+    var error = form.querySelector("[data-slot-error]");
+    var submit = form.querySelector("button[type=submit]");
+
+    function update() {
+      var n = parseInt(count.value, 10) || 1;
+      var picked = radios.findIndex(function (r) { return r.checked; });
+      radios.forEach(function (r) { r.parentNode.classList.remove("is-picked"); });
+      var ok = true;
+      if (picked > -1) {
+        for (var i = picked; i < picked + n; i++) {
+          if (!radios[i] || radios[i].disabled) { ok = false; break; }
+          radios[i].parentNode.classList.add("is-picked");
+        }
+      }
+      var amount = price * n;
+      total.textContent = amount % 1 ? amount.toFixed(2) : String(amount);
+      error.hidden = ok;
+      error.textContent = ok ? "" : "المدة اللي اخترتها تدخل في وقت محجوز أو بعد القفل. قلّل المدة أو اختر وقت ثاني.";
+      if (submit) submit.disabled = !ok;
+    }
+    radios.forEach(function (r) { r.addEventListener("change", update); });
+    count.addEventListener("change", update);
+    update();
+  });
+})();

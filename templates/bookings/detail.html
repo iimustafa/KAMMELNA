@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}حجز {{ booking.reference }} | كملنا{% endblock %}
+
+{% block content %}
+{% with stadium=booking.stadium %}
+<section class="sec--tight page-top">
+  <div class="container container--narrow">
+    {% if is_owner_view %}
+      <a class="link-back" href="{% url 'stadiums:bookings' stadium.pk %}">→ حجوزات الملعب</a>
+    {% else %}
+      <a class="link-back" href="{% url 'bookings:mine' %}">→ حجوزاتي</a>
+    {% endif %}
+    <div class="head-row">
+      <h1 class="d page-title">حجز <span class="num">{{ booking.reference }}</span></h1>
+      {% include "bookings/_status.html" %}
+    </div>
+
+    <article class="card ticket">
+      <div class="ticket__head cover">
+        {% include "stadiums/_cover.html" %}
+        <div>
+          <span class="tag tag--mint">{{ stadium.get_sport_display }}</span>
+          <h2><a href="{{ stadium.get_absolute_url }}">{{ stadium.name }}</a></h2>
+          <p class="muted">{{ stadium.city }} · {{ stadium.district }}{% if stadium.address %} · {{ stadium.address }}{% endif %}</p>
+        </div>
+      </div>
+      <dl class="pstats">
+        <div><dt>اليوم</dt><dd>{{ booking.start|date:"l j F Y" }}</dd></div>
+        <div><dt>الوقت</dt><dd><span class="num">{{ booking.start|time:"g:i A" }}</span> – <span class="num">{{ booking.end|time:"g:i A" }}</span></dd></div>
+        <div><dt>المبلغ</dt><dd><span class="num">{{ booking.total_price|floatformat:"-2" }}</span> ر.س <small class="muted">يندفع بالملعب</small></dd></div>
+        <div><dt>{% if is_owner_view %}صاحب الحجز{% else %}انحجز في{% endif %}</dt><dd>{% if is_owner_view %}{{ booking.player }}{% if booking.player.phone %} <small class="num muted">{{ booking.player.phone }}</small>{% endif %}{% else %}{{ booking.created_at|date:"j F، g:i A" }}{% endif %}</dd></div>
+      </dl>
+      {% if booking.note %}<p class="note"><b>ملاحظة:</b> {{ booking.note }}</p>{% endif %}
+      {% if booking.is_cancelled %}
+        <p class="alert">انلغى {{ booking.cancelled_at|date:"j F، g:i A" }}{% if booking.cancelled_by and booking.cancelled_by != booking.player %} من إدارة الملعب{% endif %}{% if booking.cancel_reason %}: {{ booking.cancel_reason }}{% endif %}</p>
+      {% endif %}
+      {% if stadium.map_url and booking.is_upcoming %}<a class="link-arrow" href="{{ stadium.map_url }}" target="_blank" rel="noopener">الاتجاهات للملعب ←</a>{% endif %}
+    </article>
+
+    {% if booking.is_upcoming %}
+      <article class="card cancel-box">
+        {% if can_cancel %}
+          <h2 class="card__title">تبي تلغي؟</h2>
+          <form method="post" action="{% url 'bookings:cancel' booking.reference %}" class="form" data-confirm="أكيد تبي تلغي الحجز؟">
+            {% csrf_token %}
+            <div class="field">
+              <label for="reason">سبب الإلغاء{% if not is_owner_view %} <span class="field__optional">(لو تبي)</span>{% endif %}</label>
+              <input id="reason" name="reason" maxlength="250" {% if is_owner_view %}required{% endif %} placeholder="{% if is_owner_view %}مثلاً: صيانة طارئة للإضاءة{% else %}مثلاً: ما اكتمل الفريق{% endif %}">
+            </div>
+            <div class="form__actions"><button type="submit" class="btn btn--danger">ألغِ الحجز</button></div>
+          </form>
+          {% if not is_owner_view %}<p class="fine">آخر وقت للإلغاء: {{ booking.cancel_deadline|date:"l j F، g:i A" }}</p>{% endif %}
+        {% else %}
+          <p class="muted">فات وقت الإلغاء (قبل الموعد بـ <span class="num">{{ cancel_hours }}</span> ساعات). لو صار ظرف، تواصل مع الملعب.</p>
+        {% endif %}
+      </article>
+    {% endif %}
+  </div>
+</section>
+{% endwith %}
+{% endblock %}

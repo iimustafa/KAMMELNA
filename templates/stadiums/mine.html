@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}ملاعبي | كملنا{% endblock %}
+
+{% block content %}
+<section class="sec--tight page-top">
+  <div class="container">
+    <div class="head-row">
+      <div>
+        <span class="tag tag--mint">لوحة المالك</span>
+        <h1 class="d page-title">ملاعبي</h1>
+      </div>
+      <a class="btn" href="{% url 'stadiums:create' %}">+ أضف ملعب</a>
+    </div>
+
+    <div class="strip strip--sm">
+      <div><b class="num">{{ stats.stadiums }}</b><small>ملاعب</small></div>
+      <div><b class="num">{{ stats.live }}</b><small>تستقبل حجوزات</small></div>
+      <div><b class="num">{{ stats.upcoming }}</b><small>حجوزات جاية</small></div>
+      <div><b class="num">{{ stats.revenue|floatformat:"0" }}</b><small>ر.س من حجوزات انلعبت</small></div>
+    </div>
+
+    <div class="owner-grid">
+      <div class="owner-list">
+        {% for stadium in stadiums %}
+          <article class="o-card">
+            <div class="o-card__cover cover">{% include "stadiums/_cover.html" %}</div>
+            <div class="o-card__body">
+              <div class="o-card__top">
+                <h2><a href="{{ stadium.get_absolute_url }}">{{ stadium.name }}</a></h2>
+                {% if stadium.status != "approved" %}
+                  <span class="tag status status--{{ stadium.status }}">{{ stadium.get_status_display }}</span>
+                {% elif stadium.is_active %}
+                  <span class="tag status status--upcoming">يستقبل حجوزات</span>
+                {% else %}
+                  <span class="tag status status--cancelled">الحجز موقّف</span>
+                {% endif %}
+              </div>
+              <p class="muted">{{ stadium.city }} · {{ stadium.district }} · <span class="num">{{ stadium.price_per_hour|floatformat:"-2" }}</span> ر.س/ساعة</p>
+              {% if stadium.status == "pending" %}<p class="fine">نراجع بيانات الملعب، وبيظهر للاعبين أول ما نعتمده.</p>{% endif %}
+              {% if stadium.status == "rejected" %}<p class="alert">{{ stadium.review_note|default:"ما قدرنا نعتمد الملعب. عدّل البيانات ويرجع للمراجعة." }}</p>{% endif %}
+              <p class="o-card__nums"><span><b class="num">{{ stadium.upcoming }}</b> حجز جاي</span><span><b class="num">{{ stadium.revenue|default:0|floatformat:"0" }}</b> ر.س دخل</span></p>
+              <div class="o-card__actions">
+                <a class="btn btn--sm" href="{% url 'stadiums:bookings' stadium.pk %}">الحجوزات</a>
+                <a class="btn btn--sm btn--ghost" href="{% url 'stadiums:edit' stadium.pk %}">عدّل</a>
+                <a class="btn btn--sm btn--ghost" href="{% url 'stadiums:hours' stadium.pk %}">الأوقات</a>
+                <a class="btn btn--sm btn--ghost" href="{% url 'stadiums:photos' stadium.pk %}">الصور</a>
+                <form method="post" action="{% url 'stadiums:toggle' stadium.pk %}">{% csrf_token %}
+                  <button class="btn btn--sm btn--ghost" type="submit">{% if stadium.is_active %}وقّف الحجز{% else %}شغّل الحجز{% endif %}</button>
+                </form>
+              </div>
+            </div>
+          </article>
+        {% empty %}
+          <div class="empty-box">
+            <h2>ما أضفت ملاعب للحين</h2>
+            <p class="muted">أضف ملعبك، حدد أوقاته وسعره، وخل اللاعبين يحجزون بدون اتصالات.</p>
+            <a class="btn" href="{% url 'stadiums:create' %}">أضف أول ملعب</a>
+          </div>
+        {% endfor %}
+      </div>
+
+      <aside class="card">
+        <h2 class="card__title">حجوزات اليوم</h2>
+        {% for b in today_bookings %}
+          <a class="mini-row" href="{{ b.get_absolute_url }}"><span class="num">{{ b.start|time:"g:i A" }}</span><span>{{ b.stadium.name }}</span><small class="muted">{{ b.player }}</small></a>
+        {% empty %}
+          <p class="muted">ما فيه حجوزات اليوم.</p>
+        {% endfor %}
+        <h3 class="sub">الجاية</h3>
+        {% for b in next_bookings %}
+          <a class="mini-row" href="{{ b.get_absolute_url }}"><span class="num">{{ b.start|date:"j/n" }} {{ b.start|time:"g:i A" }}</span><span>{{ b.stadium.name }}</span><small class="muted">{{ b.player }}</small></a>
+        {% empty %}
+          <p class="muted">ما فيه حجوزات جاية.</p>
+        {% endfor %}
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

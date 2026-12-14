@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}{{ stadium.name }} | كملنا{% endblock %}
+
+{% block content %}
+<section class="s-hero cover">
+  {% include "stadiums/_cover.html" %}
+  <div class="container s-hero__in">
+    <a class="link-back" href="{% url 'stadiums:list' %}">→ كل الملاعب</a>
+    <div class="s-hero__tags">
+      <span class="tag tag--mint">{{ stadium.get_sport_display }}</span>
+      <span class="tag tag--dark">{{ stadium.get_surface_display }}</span>
+      {% if not stadium.is_public %}<span class="tag status status--{{ stadium.status }}">{% if not stadium.is_active %}الحجز موقّف{% else %}{{ stadium.get_status_display }}{% endif %}</span>{% endif %}
+    </div>
+    <h1 class="d">{{ stadium.name }}</h1>
+    <p class="s-hero__meta">{{ stadium.city }} · {{ stadium.district }}{% if stadium.address %} · {{ stadium.address }}{% endif %}</p>
+    {% if is_owner %}
+      <div class="owner-bar">
+        <span>هذا ملعبك</span>
+        <a class="btn btn--sm btn--ghost" href="{% url 'stadiums:edit' stadium.pk %}">عدّل البيانات</a>
+        <a class="btn btn--sm btn--ghost" href="{% url 'stadiums:hours' stadium.pk %}">أوقات العمل</a>
+        <a class="btn btn--sm btn--ghost" href="{% url 'stadiums:bookings' stadium.pk %}">الحجوزات</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="container s-layout">
+  <div class="s-main">
+    <article class="card">
+      <h2 class="card__title">عن الملعب</h2>
+      <dl class="pstats pstats--4">
+        <div><dt>السعر</dt><dd><span class="num">{{ stadium.price_per_hour|floatformat:"-2" }}</span> ر.س/ساعة</dd></div>
+        <div><dt>مدة الحجز</dt><dd>{{ stadium.get_slot_minutes_display }}</dd></div>
+        <div><dt>اللاعبين</dt><dd><span class="num">{{ stadium.capacity }}</span> لاعب</dd></div>
+        <div><dt>المدينة</dt><dd>{{ stadium.city }}</dd></div>
+      </dl>
+      {% if stadium.description %}<p class="s-desc">{{ stadium.description|linebreaksbr }}</p>{% endif %}
+      {% if stadium.amenities %}
+        <h3 class="sub">المرافق</h3>
+        <ul class="chips chips--lg">{% for a in stadium.amenities %}<li>{{ a }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if stadium.map_url %}<a class="link-arrow" href="{{ stadium.map_url }}" target="_blank" rel="noopener">افتح الموقع في الخريطة ←</a>{% endif %}
+    </article>
+
+    {% with photos=stadium.photos.all %}
+    {% if photos %}
+    <article class="card">
+      <h2 class="card__title">الصور</h2>
+      <div class="gallery">
+        {% for photo in photos %}
+          <a href="{{ photo.image.url }}" target="_blank" rel="noopener"><img src="{{ photo.image.url }}" alt="{{ photo.caption|default:stadium.name }}" loading="lazy"></a>
+        {% endfor %}
+      </div>
+    </article>
+    {% endif %}
+    {% endwith %}
+
+    <article class="card">
+      <h2 class="card__title">أوقات العمل</h2>
+      <ul class="hours">
+        {% for h in hours %}
+          <li class="{% if h.weekday == day.weekday %}is-today{% endif %}">
+            <span>{{ h.get_weekday_display }}</span>
+            {% if h.is_closed %}<span class="muted">مقفل</span>{% else %}<span class="num">{{ h.opens_at|time:"g:i A" }}</span> – <span class="num">{{ h.closes_at|time:"g:i A" }}</span>{% endif %}
+          </li>
+        {% empty %}
+          <li class="muted">ما حدد المالك أوقات العمل للحين.</li>
+        {% endfor %}
+      </ul>
+    </article>
+  </div>
+
+  <aside class="book card" id="book">
+    <h2 class="card__title">احجز وقتك</h2>
+    <div class="days" role="list">
+      {% for d in days %}
+        <a role="listitem" class="day{% if d == day %} is-on{% endif %}" href="?date={{ d|date:'Y-m-d' }}#book"{% if d == day %} aria-current="date"{% endif %}>
+          <small>{% if forloop.first %}اليوم{% elif forloop.counter == 2 %}بكرة{% else %}{{ d|date:"D" }}{% endif %}</small>
+          <b class="num">{{ d|date:"j" }}</b>
+          <small>{{ d|date:"M" }}</small>
+        </a>
+      {% endfor %}
+    </div>
+
+    {% if slots %}
+      <form method="get" action="{% url 'bookings:new' stadium.pk %}" class="slot-form" data-slot-form data-price="{{ stadium.slot_price|floatformat:'2' }}" data-max="{{ max_slots }}">
+        <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+        <p class="muted slot-legend">{{ day|date:"l j F" }} · <b class="num">{{ free_count }}</b> وقت فاضي</p>
+        <div class="slots-grid">
+          {% for s in slots %}
+            <label class="slot{% if not s.available %} is-off{% endif %}{% if s.taken %} is-taken{% endif %}">
+              <input type="radio" name="start" value="{{ s.start.isoformat }}" {% if not s.available %}disabled{% endif %} required data-index="{{ forloop.counter0 }}">
+              <span class="num">{{ s.start|time:"g:i A" }}</span>
+              <small>{% if s.taken %}محجوز{% elif s.past %}فات{% else %}فاضي{% endif %}</small>
+            </label>
+          {% endfor %}
+        </div>
+        <div class="field">
+          <label for="slots">المدة</label>
+          <select id="slots" name="slots" data-slots>
+            {% for n in "1234"|make_list %}{% if forloop.counter <= max_slots %}<option value="{{ forloop.counter }}">{{ forloop.counter }} × {{ stadium.get_slot_minutes_display }}</option>{% endif %}{% endfor %}
+          </select>
+        </div>
+        <div class="total">
+          <span>المجموع</span>
+          <b><span class="num" data-total>{{ stadium.slot_price|floatformat:"-2" }}</span> ر.س</b>
+        </div>
+        <p class="field__error" data-slot-error hidden></p>
+        {% if user.is_authenticated %}
+          <button type="submit" class="btn btn--block">كمّل الحجز ←</button>
+        {% else %}
+          <a class="btn btn--block" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">سجّل دخول عشان تحجز</a>
+        {% endif %}
+        <p class="fine">الدفع في الملعب. تقدر تلغي قبل الموعد بـ <span class="num">{{ cancel_hours }}</span> ساعات.</p>
+      </form>
+    {% else %}
+      <div class="empty-box empty-box--sm">
+        <h3>الملعب مقفل هاليوم</h3>
+        <p class="muted">اختر يوم ثاني من فوق.</p>
+      </div>
+    {% endif %}
+  </aside>
+</section>
+{% endblock %}

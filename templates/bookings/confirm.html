@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}أكّد الحجز | كملنا{% endblock %}
+
+{% block content %}
+<section class="sec--tight page-top">
+  <div class="container container--narrow">
+    <a class="link-back" href="{{ back }}#book">→ غيّر الوقت</a>
+    <h1 class="d page-title">أكّد حجزك</h1>
+
+    <article class="card ticket">
+      <div class="ticket__head cover">
+        {% include "stadiums/_cover.html" %}
+        <div>
+          <span class="tag tag--mint">{{ stadium.get_sport_display }}</span>
+          <h2>{{ stadium.name }}</h2>
+          <p class="muted">{{ stadium.city }} · {{ stadium.district }}</p>
+        </div>
+      </div>
+      <dl class="pstats">
+        <div><dt>اليوم</dt><dd>{{ start|date:"l j F" }}</dd></div>
+        <div><dt>الوقت</dt><dd><span class="num">{{ start|time:"g:i A" }}</span> – <span class="num">{{ end|time:"g:i A" }}</span></dd></div>
+        <div><dt>المدة</dt><dd><span class="num">{{ minutes }}</span> دقيقة</dd></div>
+        <div><dt>سعر الساعة</dt><dd><span class="num">{{ stadium.price_per_hour|floatformat:"-2" }}</span> ر.س</dd></div>
+      </dl>
+      <div class="total total--lg">
+        <span>المجموع</span>
+        <b><span class="num">{{ total|floatformat:"-2" }}</span> ر.س</b>
+      </div>
+
+      <form method="post" class="form">
+        {% csrf_token %}
+        <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+        <input type="hidden" name="start" value="{{ start.isoformat }}">
+        <input type="hidden" name="slots" value="{{ slots }}">
+        <div class="field">
+          <label for="note">ملاحظة للملعب <span class="field__optional">(لو تبي)</span></label>
+          <textarea id="note" name="note" rows="2" maxlength="250" placeholder="مثلاً: نحتاج كورة وأقماع"></textarea>
+        </div>
+        <ul class="rules">
+          <li>الدفع في الملعب وقت الحضور. ما فيه دفع إلكتروني للحين.</li>
+          <li>تقدر تلغي بنفسك قبل الموعد بـ <span class="num">{{ cancel_hours }}</span> ساعات على الأقل.</li>
+          <li>وصّل قبل الموعد بعشر دقايق عشان تاخذ وقتك كامل.</li>
+        </ul>
+        <div class="form__actions">
+          <a class="btn btn--ghost" href="{{ back }}#book">رجوع</a>
+          <button type="submit" class="btn">أكّد الحجز</button>
+        </div>
+      </form>
+    </article>
+  </div>
+</section>
+{% endblock %}

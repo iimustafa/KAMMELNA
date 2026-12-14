@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_new %}أضف ملعب{% else %}عدّل {{ stadium.name }}{% endif %} | كملنا{% endblock %}
+
+{% block content %}
+<section class="sec--tight page-top">
+  <div class="container container--narrow">
+    <a class="link-back" href="{% url 'stadiums:mine' %}">→ ملاعبي</a>
+    <h1 class="d page-title">{% if is_new %}أضف ملعبك{% else %}عدّل {{ stadium.name }}{% endif %}</h1>
+    {% if is_new %}<p class="muted page-lead">بعد ما تضيفه، نراجع البيانات ونعتمده عشان يظهر للاعبين.</p>{% endif %}
+    {% if form.non_field_errors %}<p class="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+
+    <form method="post" enctype="multipart/form-data" class="form" novalidate>
+      {% csrf_token %}
+      <fieldset class="card form-section">
+        <legend>معلومات الملعب</legend>
+        {% include "partials/field.html" with field=form.name %}
+        <div class="form__row">
+          {% include "partials/field.html" with field=form.sport %}
+          {% include "partials/field.html" with field=form.surface %}
+        </div>
+        <div class="form__row">
+          {% include "partials/field.html" with field=form.capacity %}
+          {% include "partials/field.html" with field=form.slot_minutes %}
+        </div>
+        {% include "partials/field.html" with field=form.price_per_hour %}
+        {% include "partials/field.html" with field=form.description %}
+      </fieldset>
+
+      <fieldset class="card form-section">
+        <legend>الموقع</legend>
+        <div class="form__row">
+          {% include "partials/field.html" with field=form.city %}
+          {% include "partials/field.html" with field=form.district %}
+        </div>
+        {% include "partials/field.html" with field=form.address %}
+        {% include "partials/field.html" with field=form.map_url %}
+      </fieldset>
+
+      <fieldset class="card form-section">
+        <legend>المرافق والصورة</legend>
+        <div class="checks checks--grid">
+          <label class="check">{{ form.has_lighting }} <span>{{ form.has_lighting.label }}</span></label>
+          <label class="check">{{ form.has_parking }} <span>{{ form.has_parking.label }}</span></label>
+          <label class="check">{{ form.has_changing_rooms }} <span>{{ form.has_changing_rooms.label }}</span></label>
+          <label class="check">{{ form.has_showers }} <span>{{ form.has_showers.label }}</span></label>
+          <label class="check">{{ form.has_water }} <span>{{ form.has_water.label }}</span></label>
+          <label class="check">{{ form.has_cafe }} <span>{{ form.has_cafe.label }}</span></label>
+        </div>
+        {% include "partials/field.html" with field=form.cover %}
+      </fieldset>
+
+      <div class="form__actions">
+        <a class="btn btn--ghost" href="{% url 'stadiums:mine' %}">رجوع</a>
+        <button type="submit" class="btn">{% if is_new %}أضف الملعب{% else %}احفظ{% endif %}</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

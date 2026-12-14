@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}الملاعب | كملنا{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="tag tag--mint">سوق الملاعب</span>
+    <h1 class="d page-title">احجز ملعبك</h1>
+    <p class="muted page-lead">ملاعب معتمدة في مدينتك. اختر اليوم والوقت، والتأكيد فوري.</p>
+  </div>
+</section>
+
+<section class="container listing">
+  <aside class="filters card" aria-label="الفلاتر">
+    <form method="get" class="form" data-filters>
+      <div class="filters__head">
+        <h2>فلتر النتائج{% if active_filters %} <span class="count num">{{ active_filters }}</span>{% endif %}</h2>
+        {% if active_filters %}<a class="link-arrow" href="{% url 'stadiums:list' %}">امسح الكل</a>{% endif %}
+      </div>
+      {% include "partials/field.html" with field=form.q %}
+      {% include "partials/field.html" with field=form.city %}
+      {% include "partials/field.html" with field=form.sport %}
+      {% include "partials/field.html" with field=form.surface %}
+      {% include "partials/field.html" with field=form.max_price %}
+      {% include "partials/field.html" with field=form.date %}
+      <div class="checks">
+        <label class="check">{{ form.lighting }} <span>{{ form.lighting.label }}</span></label>
+        <label class="check">{{ form.parking }} <span>{{ form.parking.label }}</span></label>
+      </div>
+      <input type="hidden" name="sort" value="{{ form.sort.value|default:'' }}">
+      <button type="submit" class="btn btn--block">طبّق الفلتر</button>
+    </form>
+  </aside>
+
+  <div class="results">
+    <div class="results__bar">
+      <p><b class="num">{{ page.paginator.count }}</b> ملعب{% if day %} فاضي يوم {{ day|date:"l j F" }}{% endif %}</p>
+      <form method="get" class="sort">
+        {% for key, value in request.GET.items %}{% if key != "sort" and key != "page" %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+        <label for="sort">رتّب حسب</label>
+        <select id="sort" name="sort" data-autosubmit>
+          {% for value, label in form.fields.sort.choices %}<option value="{{ value }}"{% if form.sort.value == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <noscript><button class="btn btn--sm btn--ghost">رتّب</button></noscript>
+      </form>
+    </div>
+
+    {% if form.errors %}<p class="alert">فيه فلتر مكتوب غلط، تأكد من السعر والتاريخ.</p>{% endif %}
+
+    {% if page.object_list %}
+      <div class="s-grid">
+        {% for stadium in page.object_list %}{% include "stadiums/_card.html" %}{% endfor %}
+      </div>
+      {% include "partials/pagination.html" %}
+    {% else %}
+      <div class="empty-box">
+        <span class="empty-box__icon" aria-hidden="true">⌀</span>
+        <h2>ما لقينا ملاعب بهالفلاتر</h2>
+        <p class="muted">جرّب مدينة ثانية، أو ارفع السعر، أو امسح الفلاتر.</p>
+        <a class="btn btn--ghost" href="{% url 'stadiums:list' %}">امسح الفلاتر</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

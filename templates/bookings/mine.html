@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}حجوزاتي | كملنا{% endblock %}
+
+{% block content %}
+<section class="sec--tight page-top">
+  <div class="container">
+    <div class="head-row">
+      <div>
+        <span class="tag tag--mint">حجوزاتي</span>
+        <h1 class="d page-title">مواعيدك بالملعب</h1>
+      </div>
+      <a class="btn btn--vio" href="{% url 'stadiums:list' %}">احجز ملعب جديد</a>
+    </div>
+
+    <nav class="tabs" aria-label="نوع الحجوزات">
+      <a href="?show=upcoming" class="{% if show == 'upcoming' %}is-on{% endif %}">الجاية <span class="num">{{ counts.upcoming }}</span></a>
+      <a href="?show=past" class="{% if show == 'past' %}is-on{% endif %}">اللي انلعبت <span class="num">{{ counts.past }}</span></a>
+      <a href="?show=cancelled" class="{% if show == 'cancelled' %}is-on{% endif %}">الملغية <span class="num">{{ counts.cancelled }}</span></a>
+    </nav>
+
+    {% if page.object_list %}
+      <div class="b-list">
+        {% for booking in page.object_list %}
+          <a class="b-row" href="{{ booking.get_absolute_url }}">
+            <span class="b-row__date"><b class="num">{{ booking.start|date:"j" }}</b><small>{{ booking.start|date:"M" }}</small></span>
+            <span class="b-row__main">
+              <b>{{ booking.stadium.name }}</b>
+              <small class="muted">{{ booking.start|date:"l" }} · <span class="num">{{ booking.start|time:"g:i A" }}</span> – <span class="num">{{ booking.end|time:"g:i A" }}</span> · {{ booking.stadium.district }}</small>
+            </span>
+            <span class="b-row__price"><b class="num">{{ booking.total_price|floatformat:"-2" }}</b> ر.س</span>
+            {% include "bookings/_status.html" %}
+          </a>
+        {% endfor %}
+      </div>
+      {% include "partials/pagination.html" %}
+    {% else %}
+      <div class="empty-box">
+        <h2>{% if show == "upcoming" %}ما عندك حجوزات جاية{% elif show == "past" %}ما لعبت أي حجز للحين{% else %}ما ألغيت أي حجز{% endif %}</h2>
+        <p class="muted">لقّ ملعب قريب منك واحجز وقتك بثواني.</p>
+        <a class="btn" href="{% url 'stadiums:list' %}">تصفّح الملاعب</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

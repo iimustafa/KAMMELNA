@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}أوقات {{ stadium.name }} | كملنا{% endblock %}
+
+{% block content %}
+<section class="sec--tight page-top">
+  <div class="container container--narrow">
+    <a class="link-back" href="{% url 'stadiums:mine' %}">→ ملاعبي</a>
+    <h1 class="d page-title">أوقات العمل</h1>
+    <p class="muted page-lead">{{ stadium.name }} · كل حجز مدته {{ stadium.get_slot_minutes_display }}. لو وقت القفل قبل وقت الفتح، نعتبره بعد نص الليل (مثل ٤ العصر إلى ٢ الفجر).</p>
+    {% if formset.non_form_errors %}<p class="alert">{{ formset.non_form_errors|join:" " }}</p>{% endif %}
+
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {{ formset.management_form }}
+      <div class="card hours-form">
+        {% for form in forms %}
+          <div class="hours-row{% if form.errors %} has-error{% endif %}" data-hours-row>
+            {{ form.id }}
+            <b class="hours-row__day">{{ form.instance.get_weekday_display }}</b>
+            <label class="hours-row__t"><span>يفتح</span>{{ form.opens_at }}</label>
+            <label class="hours-row__t"><span>يقفل</span>{{ form.closes_at }}</label>
+            <label class="check">{{ form.is_closed }} <span>مقفل</span></label>
+            {% for error in form.non_field_errors %}<small class="field__error hours-row__err">{{ error }}</small>{% endfor %}
+            {% for field in form %}{% for error in field.errors %}<small class="field__error hours-row__err">{{ error }}</small>{% endfor %}{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      <div class="form__actions">
+        <a class="btn btn--ghost" href="{% url 'stadiums:mine' %}">رجوع</a>
+        <button type="submit" class="btn">احفظ الأوقات</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
