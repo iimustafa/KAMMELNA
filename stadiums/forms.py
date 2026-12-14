@@ -3,7 +3,7 @@ from django.forms import BaseModelFormSet, modelformset_factory
 
 from accounts.models import SAUDI_CITIES
 
-from .models import Sport, Stadium, StadiumPhoto, Surface, WorkingHours
+from .models import PitchSize, Stadium, StadiumPhoto, Surface, WorkingHours
 
 MAX_PHOTO_MB = 5
 
@@ -18,7 +18,7 @@ class StadiumForm(forms.ModelForm):
     class Meta:
         model = Stadium
         fields = (
-            "name", "sport", "surface", "capacity", "city", "district", "address", "map_url",
+            "name", "size", "surface", "city", "district", "address", "map_url",
             "price_per_hour", "slot_minutes", "description", "cover",
             "has_lighting", "has_parking", "has_changing_rooms", "has_showers", "has_water", "has_cafe",
         )
@@ -27,7 +27,6 @@ class StadiumForm(forms.ModelForm):
             "cover": forms.FileInput(attrs={"accept": "image/*"}),
             "map_url": forms.URLInput(attrs={"dir": "ltr", "placeholder": "https://maps.google.com/..."}),
             "price_per_hour": forms.NumberInput(attrs={"dir": "ltr", "step": "5", "min": "10"}),
-            "capacity": forms.NumberInput(attrs={"dir": "ltr", "min": "2", "max": "30"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -88,7 +87,7 @@ class StadiumFilterForm(forms.Form):
     ]
     q = forms.CharField(required=False, label="ابحث", widget=forms.TextInput(attrs={"placeholder": "اسم الملعب أو الحي", "type": "search"}))
     city = forms.ChoiceField(required=False, label="المدينة", choices=[("", "كل المدن")] + [(c, c) for c in SAUDI_CITIES])
-    sport = forms.ChoiceField(required=False, label="الرياضة", choices=[("", "كل الرياضات")] + list(Sport.choices))
+    size = forms.ChoiceField(required=False, label="نوع الملعب", choices=[("", "كل الأنواع")] + list(PitchSize.choices))
     surface = forms.ChoiceField(required=False, label="الأرضية", choices=[("", "أي أرضية")] + list(Surface.choices))
     max_price = forms.IntegerField(required=False, min_value=0, label="أعلى سعر للساعة", widget=forms.NumberInput(attrs={"placeholder": "مثلاً 300", "dir": "ltr", "step": "10"}))
     date = forms.DateField(required=False, label="فاضي بتاريخ", widget=forms.DateInput(attrs={"type": "date", "dir": "ltr"}))

@@ -16,8 +16,8 @@
     <p class="hero__lead" data-r style="--d:.3s">منصة وحدة تجمع اللاعبين والملاعب والبطولات والخدمات الرياضية. دوّر مباراتك، احجز ملعبك، وتابع نتايجك وترتيب فريقك مثل نجوم الدوري.</p>
 
     <form class="finder" data-r style="--d:.4s" action="{% url 'stadiums:list' %}" method="get" role="search" aria-label="ابحث عن ملعب">
-      <label><span>الرياضة</span>
-        <select name="sport"><option value="">كل الرياضات</option>{% for value, label in sports %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <label><span>نوع الملعب</span>
+        <select name="size"><option value="">كل الأنواع</option>{% for value, label in sizes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
       </label>
       <label><span>المدينة</span>
         <select name="city"><option value="">كل المدن</option>{% for city in cities %}<option>{{ city }}</option>{% endfor %}</select>
@@ -39,7 +39,7 @@
 
 <section class="container sec--tight">
   <div class="strip" data-r>
-    <div><b class="num">+<span data-count="8">8</span></b><small>رياضات</small></div>
+    <div><b class="num" data-count="5">5</b><small>مقاسات ملاعب</small></div>
     <div><b class="num" data-count="4">4</b><small>أنواع حسابات</small></div>
     <div><b class="num">24/7</b><small>حجز الملاعب</small></div>
     <div><b class="num">AI</b><small>موازنة الفرق</small></div>

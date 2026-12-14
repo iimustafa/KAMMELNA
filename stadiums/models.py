@@ -12,19 +12,18 @@ from django.utils import timezone
 from accounts.models import SAUDI_CITIES
 
 
-class Sport(models.TextChoices):
-    FOOTBALL = "football", "كرة قدم"
-    PADEL = "padel", "بادل"
-    BASKETBALL = "basketball", "كرة سلة"
-    VOLLEYBALL = "volleyball", "كرة طائرة"
-    TENNIS = "tennis", "تنس"
+class PitchSize(models.TextChoices):
+    FIVE = "5", "خماسي"
+    SIX = "6", "سداسي"
+    SEVEN = "7", "سباعي"
+    EIGHT = "8", "ثماني"
+    ELEVEN = "11", "ملعب كامل"
 
 
 class Surface(models.TextChoices):
     ARTIFICIAL = "artificial", "عشب صناعي"
     NATURAL = "natural", "عشب طبيعي"
-    HARD = "hard", "أرضية صلبة"
-    INDOOR = "indoor", "صالة مغلقة"
+    INDOOR = "indoor", "صالة مغطاة"
 
 
 # Saudi week: Sunday first. Python weekday(): Monday=0 … Sunday=6.
@@ -55,12 +54,8 @@ class Stadium(models.Model):
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="stadiums", verbose_name="المالك")
     name = models.CharField("اسم الملعب", max_length=120)
-    sport = models.CharField("الرياضة", max_length=20, choices=Sport.choices, default=Sport.FOOTBALL)
+    size = models.CharField("نوع الملعب", max_length=2, choices=PitchSize.choices, default=PitchSize.FIVE)
     surface = models.CharField("نوع الأرضية", max_length=20, choices=Surface.choices, default=Surface.ARTIFICIAL)
-    capacity = models.PositiveSmallIntegerField(
-        "عدد اللاعبين", default=10, validators=[MinValueValidator(2), MaxValueValidator(30)],
-        help_text="مجموع اللاعبين في الفريقين، مثل ١٠ للخماسي.",
-    )
     city = models.CharField("المدينة", max_length=60, choices=[(c, c) for c in SAUDI_CITIES])
     district = models.CharField("الحي", max_length=80)
     address = models.CharField("العنوان", max_length=200, blank=True)
@@ -96,13 +91,18 @@ class Stadium(models.Model):
         verbose_name = "ملعب"
         verbose_name_plural = "الملاعب"
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["status", "is_active", "city", "sport"])]
+        indexes = [models.Index(fields=["status", "is_active", "city", "size"])]
 
     def __str__(self):
         return self.name
 
     def get_absolute_url(self):
         return reverse("stadiums:detail", args=[self.pk])
+
+    @property
+    def players(self):
+        """Players on the pitch for both teams, e.g. 10 for خماسي."""
+        return int(self.size) * 2
 
     @property
     def is_public(self):

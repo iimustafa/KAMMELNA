@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from accounts.models import User
 
-from .models import Sport, Stadium, WorkingHours, create_default_hours
+from .models import PitchSize, Stadium, WorkingHours, create_default_hours
 
 PASSWORD = "Strong-pass-2026"
 
@@ -78,6 +78,9 @@ class StadiumModelTests(TestCase):
         taken = [s["taken"] for s in stadium.slots_for(self.day)]
         self.assertEqual(taken, [False, True, True, False])
 
+    def test_players_from_pitch_size(self):
+        self.assertEqual(make_stadium(self.owner, size=PitchSize.SEVEN).players, 14)
+
     def test_price_for_minutes(self):
         stadium = make_stadium(self.owner, price_per_hour=Decimal("250"), slot_minutes=90)
         self.assertEqual(stadium.slot_price, Decimal("375.00"))
@@ -97,7 +100,7 @@ class StadiumListTests(TestCase):
         owner = make_user("owner", User.Role.STADIUM_OWNER)
         self.riyadh = make_stadium(owner, name="النخبة", price_per_hour=Decimal("250"), has_parking=True)
         self.jeddah = make_stadium(owner, name="الكورنيش", city="جدة", price_per_hour=Decimal("600"))
-        self.padel = make_stadium(owner, name="بادل حطين", sport=Sport.PADEL, price_per_hour=Decimal("180"), has_lighting=False)
+        self.indoor = make_stadium(owner, name="صالة حطين", size=PitchSize.SEVEN, price_per_hour=Decimal("180"), has_lighting=False)
         make_stadium(owner, name="مخفي", status=Stadium.Status.PENDING)
         self.url = reverse("stadiums:list")
 
@@ -112,14 +115,14 @@ class StadiumListTests(TestCase):
 
     def test_filters(self):
         self.assertEqual(self.names(city="جدة"), ["الكورنيش"])
-        self.assertEqual(self.names(sport="padel"), ["بادل حطين"])
-        self.assertEqual(set(self.names(max_price=300)), {"النخبة", "بادل حطين"})
-        self.assertEqual(self.names(q="حطين"), ["بادل حطين"])
+        self.assertEqual(self.names(size="7"), ["صالة حطين"])
+        self.assertEqual(set(self.names(max_price=300)), {"النخبة", "صالة حطين"})
+        self.assertEqual(self.names(q="حطين"), ["صالة حطين"])
         self.assertEqual(self.names(parking="on"), ["النخبة"])
-        self.assertNotIn("بادل حطين", self.names(lighting="on"))
+        self.assertNotIn("صالة حطين", self.names(lighting="on"))
 
     def test_sorting(self):
-        self.assertEqual(self.names(sort="price"), ["بادل حطين", "النخبة", "الكورنيش"])
+        self.assertEqual(self.names(sort="price"), ["صالة حطين", "النخبة", "الكورنيش"])
         self.assertEqual(self.names(sort="-price")[0], "الكورنيش")
 
     def test_date_filter_hides_closed_stadiums(self):
@@ -175,7 +178,7 @@ class OwnerManagementTests(TestCase):
 
     def stadium_data(self, **overrides):
         data = {
-            "name": "ملعب جديد", "sport": "football", "surface": "artificial", "capacity": 10,
+            "name": "ملعب جديد", "size": "5", "surface": "artificial",
             "city": "الرياض", "district": "الملقا", "price_per_hour": "220", "slot_minutes": 60, "has_lighting": "on",
         }
         data.update(overrides)

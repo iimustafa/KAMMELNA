@@ -1,5 +1,5 @@
 {% if stadium.cover %}
   <img class="cover__img" src="{{ stadium.cover.url }}" alt="{{ stadium.name }}" loading="lazy">
 {% else %}
-  <span class="pitch pitch--{{ stadium.sport }}" aria-hidden="true"><i></i></span>
+  <span class="pitch" aria-hidden="true"><i></i></span>
 {% endif %}

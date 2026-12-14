@@ -16,7 +16,7 @@ from accounts.permissions import role_required
 from bookings.models import Booking
 
 from .forms import PhotoForm, StadiumFilterForm, StadiumForm, WorkingHoursFormSet
-from .models import Sport, Stadium, StadiumPhoto, create_default_hours
+from .models import PitchSize, Stadium, StadiumPhoto, create_default_hours
 
 PAGE_SIZE = 9
 owner_required = role_required(User.Role.STADIUM_OWNER)
@@ -37,7 +37,7 @@ def stadium_list(request):
         if data["q"]:
             q = data["q"].strip()
             stadiums = stadiums.filter(Q(name__icontains=q) | Q(district__icontains=q) | Q(description__icontains=q))
-        for field in ("city", "sport", "surface"):
+        for field in ("city", "size", "surface"):
             if data[field]:
                 stadiums = stadiums.filter(**{field: data[field]})
         if data["max_price"] is not None:
@@ -237,5 +237,5 @@ def home(request):
             (today + timedelta(days=i), None) for i in range(2, 7)
         ],
         "cities": Stadium.objects.public().order_by("city").values_list("city", flat=True).distinct(),
-        "sports": Sport.choices,
+        "sizes": PitchSize.choices,
     })

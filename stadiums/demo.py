@@ -4,23 +4,23 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-from .models import Sport, Stadium, Surface, WorkingHours, create_default_hours
+from .models import PitchSize, Stadium, Surface, WorkingHours, create_default_hours
 
 DEMO_STADIUMS = [
-    {"name": "ملعب النخبة الخماسي", "sport": Sport.FOOTBALL, "surface": Surface.ARTIFICIAL, "capacity": 10, "city": "الرياض", "district": "حي النرجس",
+    {"name": "ملعب النخبة الخماسي", "size": PitchSize.FIVE, "surface": Surface.ARTIFICIAL, "city": "الرياض", "district": "حي النرجس",
      "price_per_hour": Decimal("250"), "description": "خماسي بعشب صناعي جديد وإضاءة LED، جنب طريق أنس بن مالك.",
      "has_parking": True, "has_changing_rooms": True, "has_water": True, "hours": (time(16), time(2))},
-    {"name": "ملاعب الصقور", "sport": Sport.FOOTBALL, "surface": Surface.ARTIFICIAL, "capacity": 14, "city": "الرياض", "district": "حي الملقا",
+    {"name": "ملاعب الصقور", "size": PitchSize.SEVEN, "surface": Surface.ARTIFICIAL, "city": "الرياض", "district": "حي الملقا",
      "price_per_hour": Decimal("320"), "slot_minutes": 90, "description": "سباعي مغطى بشبك، مع مدرجات صغيرة وكافيه.",
      "has_parking": True, "has_cafe": True, "has_showers": True, "has_changing_rooms": True, "hours": (time(17), time(1))},
-    {"name": "بادل الواجهة", "sport": Sport.PADEL, "surface": Surface.INDOOR, "capacity": 4, "city": "الرياض", "district": "حي حطين",
-     "price_per_hour": Decimal("180"), "description": "ملعبين بادل داخلي مكيّف، مضارب للإيجار.",
+    {"name": "صالة حطين المغطاة", "size": PitchSize.FIVE, "surface": Surface.INDOOR, "city": "الرياض", "district": "حي حطين",
+     "price_per_hour": Decimal("280"), "description": "خماسي داخل صالة مكيّفة، مناسب للصيف.",
      "has_parking": True, "has_water": True, "hours": (time(8), time(23))},
-    {"name": "ملعب الكورنيش", "sport": Sport.FOOTBALL, "surface": Surface.NATURAL, "capacity": 22, "city": "جدة", "district": "حي الشاطئ",
+    {"name": "ملعب الكورنيش", "size": PitchSize.ELEVEN, "surface": Surface.NATURAL, "city": "جدة", "district": "حي الشاطئ",
      "price_per_hour": Decimal("600"), "slot_minutes": 120, "description": "ملعب عشب طبيعي مقاس كامل، مناسب للبطولات.",
      "has_parking": True, "has_changing_rooms": True, "has_showers": True, "hours": (time(16), time(0))},
-    {"name": "صالة الدمام للسلة", "sport": Sport.BASKETBALL, "surface": Surface.INDOOR, "capacity": 10, "city": "الدمام", "district": "حي الفيصلية",
-     "price_per_hour": Decimal("200"), "description": "صالة سلة بأرضية خشبية ولوحات نتائج.",
+    {"name": "ملاعب الفيصلية السداسية", "size": PitchSize.SIX, "surface": Surface.ARTIFICIAL, "city": "الدمام", "district": "حي الفيصلية",
+     "price_per_hour": Decimal("200"), "description": "ثلاث ملاعب سداسية بعشب صناعي، إضاءة كاملة.",
      "has_changing_rooms": True, "has_water": True, "hours": (time(15), time(23))},
 ]
 

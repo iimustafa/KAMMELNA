@@ -403,11 +403,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pitch i { position: absolute; inset: 14% 8%; border: 2px solid rgba(255, 255, 255, .55); }
 .pitch i::before { content: ""; position: absolute; inset-block: 0; left: 50%; border-left: 2px solid rgba(255, 255, 255, .55); }
 .pitch i::after { content: ""; position: absolute; top: 50%; left: 50%; width: 22%; aspect-ratio: 1; border: 2px solid rgba(255, 255, 255, .55); border-radius: 50%; transform: translate(-50%, -50%); }
-.pitch--padel, .pitch--tennis { background: linear-gradient(#2a62c9, #1d4fae); }
-.pitch--basketball { background: repeating-linear-gradient(90deg, #c7742f 0 6%, #bd6b27 6% 12%); }
-.pitch--volleyball { background: linear-gradient(#d39a3a, #c3872a); }
-.pitch--basketball i::after, .pitch--volleyball i::after { width: 16%; }
-.pitch--padel i::after, .pitch--tennis i::after { border-radius: 0; width: 0; border-width: 0; }
 .pitch::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(7, 6, 11, .75), transparent 60%); }
 
 .listing { display: grid; grid-template-columns: 300px 1fr; gap: 1.4rem; align-items: start; padding-bottom: 5rem; }
@@ -431,7 +426,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .s-card { display: flex; flex-direction: column; background: var(--panel); box-shadow: 0 0 0 1px var(--line); transition: transform .4s var(--ease), box-shadow .3s; }
 .s-card:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--mint); }
 .s-card__cover { aspect-ratio: 16 / 9; }
-.s-card__sport { position: absolute; top: .8rem; inset-inline-start: .8rem; }
+.s-card__size { position: absolute; top: .8rem; inset-inline-start: .8rem; }
 .s-card__price { position: absolute; bottom: .7rem; inset-inline-end: .9rem; font-weight: 600; }
 .s-card__price b { font-size: 1.5rem; }
 .s-card__price small { color: var(--mute); }

@@ -8,7 +8,7 @@
   <div class="container s-hero__in">
     <a class="link-back" href="{% url 'stadiums:list' %}">→ كل الملاعب</a>
     <div class="s-hero__tags">
-      <span class="tag tag--mint">{{ stadium.get_sport_display }}</span>
+      <span class="tag tag--mint">{{ stadium.get_size_display }}</span>
       <span class="tag tag--dark">{{ stadium.get_surface_display }}</span>
       {% if not stadium.is_public %}<span class="tag status status--{{ stadium.status }}">{% if not stadium.is_active %}الحجز موقّف{% else %}{{ stadium.get_status_display }}{% endif %}</span>{% endif %}
     </div>
@@ -32,7 +32,7 @@
       <dl class="pstats pstats--4">
         <div><dt>السعر</dt><dd><span class="num">{{ stadium.price_per_hour|floatformat:"-2" }}</span> ر.س/ساعة</dd></div>
         <div><dt>مدة الحجز</dt><dd>{{ stadium.get_slot_minutes_display }}</dd></div>
-        <div><dt>اللاعبين</dt><dd><span class="num">{{ stadium.capacity }}</span> لاعب</dd></div>
+        <div><dt>اللاعبين</dt><dd><span class="num">{{ stadium.players }}</span> لاعب</dd></div>
         <div><dt>المدينة</dt><dd>{{ stadium.city }}</dd></div>
       </dl>
       {% if stadium.description %}<p class="s-desc">{{ stadium.description|linebreaksbr }}</p>{% endif %}
