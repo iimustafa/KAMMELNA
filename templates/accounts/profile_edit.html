@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}تعديل الملف | كملنا{% endblock %}
+
+{% block content %}
+<section class="sec--tight" style="padding-top:8rem">
+  <div class="container container--narrow">
+    <a class="link-back" href="{% url 'accounts:profile' %}">→ الرجوع للملف</a>
+    <h1 class="d page-title">تعديل الملف الشخصي</h1>
+
+    <form method="post" enctype="multipart/form-data" class="form" novalidate>
+      {% csrf_token %}
+
+      <fieldset class="card form-section">
+        <legend>البيانات الأساسية</legend>
+        <div class="form__row">
+          {% include "partials/field.html" with field=user_form.first_name %}
+          {% include "partials/field.html" with field=user_form.last_name %}
+        </div>
+        <div class="form__row">
+          {% include "partials/field.html" with field=user_form.email %}
+          {% include "partials/field.html" with field=user_form.phone %}
+        </div>
+      </fieldset>
+
+      <fieldset class="card form-section">
+        <legend>الملف الرياضي</legend>
+        {% include "partials/field.html" with field=profile_form.avatar %}
+        <div class="form__row">
+          {% include "partials/field.html" with field=profile_form.city %}
+          {% include "partials/field.html" with field=profile_form.date_of_birth %}
+        </div>
+        <div class="form__row">
+          {% include "partials/field.html" with field=profile_form.position %}
+          {% include "partials/field.html" with field=profile_form.preferred_foot %}
+        </div>
+        <div class="field field--range">
+          <label for="{{ profile_form.skill_level.id_for_label }}">المستوى <output data-range-output>{{ profile_form.skill_level.value|default:3 }}</output>/5</label>
+          {{ profile_form.skill_level }}
+          <small class="field__help">{{ profile_form.skill_level.help_text }}</small>
+          {% for error in profile_form.skill_level.errors %}<small class="field__error">{{ error }}</small>{% endfor %}
+        </div>
+        {% include "partials/field.html" with field=profile_form.bio %}
+      </fieldset>
+
+      <div class="form__actions">
+        <a class="btn btn--ghost" href="{% url 'accounts:profile' %}">إلغاء</a>
+        <button type="submit" class="btn">حفظ التعديلات</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

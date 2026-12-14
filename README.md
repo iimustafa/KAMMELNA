@@ -270,7 +270,15 @@ python manage.py migrate
 python manage.py createsuperuser
 ```
 
-### 8. Start the development server
+### 8. (Optional) Create demo accounts
+
+```bash
+python manage.py seed_demo
+```
+
+Creates `demo_player`, `demo_owner` and `demo_organizer`. The shared demo password is printed by the command. Development only.
+
+### 9. Start the development server
 
 ```bash
 python manage.py runserver
@@ -391,12 +399,12 @@ KAMMELNA is designed with essential security and business rules:
 Our roadmap outlines the development journey of **KAMMELNA**, from building the core sports platform to introducing AI-powered features and expanding the sports community.
 
 ### 🏗️ Phase 1 — Foundation & User Management
-- [ ] Initialize Django project and application structure.
-- [ ] Configure database and environment variables.
-- [ ] Implement user registration and authentication.
-- [ ] Build player profiles and profile management.
-- [ ] Implement user roles and permissions.
-- [ ] Design the main responsive interface.
+- [x] Initialize Django project and application structure.
+- [x] Configure database and environment variables.
+- [x] Implement user registration and authentication.
+- [x] Build player profiles and profile management.
+- [x] Implement user roles and permissions.
+- [x] Design the main responsive interface.
 
 ### 🏟️ Phase 2 — Stadium Marketplace & Bookings
 - [ ] Create stadium management system.

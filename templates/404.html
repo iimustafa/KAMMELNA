@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}الصفحة غير موجودة | كملنا{% endblock %}
+
+{% block content %}
+<section class="sec" style="padding-top:8rem">
+  <div class="container empty">
+    <span class="empty__code">404</span>
+    <h1>الكرة طلعت برّا الملعب</h1>
+    <p class="muted">الصفحة اللي تدورها غير موجودة.</p>
+    <a class="btn" href="{% url 'home' %}">الرجوع للرئيسية</a>
+  </div>
+</section>
+{% endblock %}
