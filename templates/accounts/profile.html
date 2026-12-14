@@ -15,10 +15,10 @@
     <div class="p-hero__id">
       <span class="tag tag--mint">{{ person.get_role_display }}</span>
       <h1 class="d">{{ person.get_full_name|default:person.username }}</h1>
-      <p><bdi dir="ltr">@{{ person.username }}</bdi>{% if p.city %} · {{ p.city }}{% endif %}</p>
+      {% if p.city %}<p>{{ p.city }}</p>{% endif %}
     </div>
     {% if is_owner %}
-      <a class="btn btn--vio" href="{% url 'accounts:profile_edit' %}">تعديل الملف</a>
+      <a class="btn btn--vio" href="{% url 'accounts:profile_edit' %}">عدّل ملفك</a>
     {% endif %}
   </div>
 </section>
@@ -32,9 +32,9 @@
       </header>
       <dl class="pstats">
         <div><dt>المركز</dt><dd>{{ p.get_position_display|default:"—" }}</dd></div>
-        <div><dt>القدم المفضلة</dt><dd>{{ p.get_preferred_foot_display|default:"—" }}</dd></div>
+        <div><dt>الرجل القوية</dt><dd>{{ p.get_preferred_foot_display|default:"—" }}</dd></div>
         <div><dt>المدينة</dt><dd>{{ p.city|default:"—" }}</dd></div>
-        <div><dt>عضو منذ</dt><dd>{{ person.date_joined|date:"F Y" }}</dd></div>
+        <div><dt>معنا من</dt><dd>{{ person.date_joined|date:"F Y" }}</dd></div>
       </dl>
       <div class="level">
         <span class="level__label">المستوى</span>
@@ -48,15 +48,15 @@
     <div class="p-side">
       {% if is_owner %}
         <article class="card" data-r style="--d:.08s">
-          <h3>اكتمال الملف</h3>
+          <h3>ملفك كم كامل؟</h3>
           <div class="progress"><span style="width: {{ p.completion }}%"></span></div>
           <p class="muted"><span class="num">{{ p.completion }}%</span> مكتمل.{% if p.completion < 100 %} كمّل بياناتك عشان يلقونك الفرق بسهولة.{% endif %}</p>
-          {% if p.completion < 100 %}<a class="link-arrow" href="{% url 'accounts:profile_edit' %}">كمّل الملف ←</a>{% endif %}
+          {% if p.completion < 100 %}<a class="link-arrow" href="{% url 'accounts:profile_edit' %}">كمّل ملفك ←</a>{% endif %}
         </article>
       {% endif %}
       <article class="card" data-r style="--d:.16s">
-        <h3>نبذة</h3>
-        <p class="bio">{{ p.bio|default:"لا توجد نبذة بعد."|linebreaksbr }}</p>
+        <h3>عنّي</h3>
+        <p class="bio">{{ p.bio|default:"ما كتب شي عن نفسه للحين."|linebreaksbr }}</p>
       </article>
     </div>
   </div>
@@ -64,7 +64,7 @@
   <div class="container">
     <div class="soon">
       <span class="tag">قريبًا</span>
-      <p>الإحصائيات، سجل المباريات، التقييمات، وجوائز أفضل لاعب (MVP) بتظهر هنا مع المراحل الجاية.</p>
+      <p>أرقامك ومبارياتك وتقييماتك وجوائز أفضل لاعب بتطلع هنا قريب.</p>
     </div>
   </div>
 </section>

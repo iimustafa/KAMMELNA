@@ -13,15 +13,15 @@ class ProfileInline(admin.StackedInline):
 @admin.register(User)
 class KammelnaUserAdmin(UserAdmin):
     inlines = [ProfileInline]
-    list_display = ("username", "email", "first_name", "last_name", "role", "is_active", "date_joined")
+    list_display = ("phone", "email", "first_name", "last_name", "role", "is_active", "date_joined")
     list_filter = ("role", "is_active", "is_staff")
     search_fields = ("username", "email", "first_name", "last_name", "phone")
     fieldsets = UserAdmin.fieldsets + (("بيانات كملنا", {"fields": ("role", "phone")}),)
-    add_fieldsets = UserAdmin.add_fieldsets + (("بيانات كملنا", {"fields": ("email", "role", "phone")}),)
+    add_fieldsets = UserAdmin.add_fieldsets + (("بيانات كملنا", {"fields": ("phone", "email", "role")}),)
 
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "city", "position", "skill_level", "updated_at")
     list_filter = ("position", "city")
-    search_fields = ("user__username", "user__email", "city")
+    search_fields = ("user__phone", "user__email", "city")

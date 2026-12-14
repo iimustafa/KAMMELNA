@@ -1,13 +1,38 @@
+import re
+import secrets
+
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.urls import reverse
 
+COUNTRY_CODE = "+966"
 
 phone_validator = RegexValidator(
-    regex=r"^\+?\d{9,15}$",
-    message="رقم الجوال يجب أن يتكون من 9 إلى 15 رقمًا، ويمكن أن يبدأ بـ +.",
+    regex=r"^\+9665\d{8}$",
+    message="الرقم غلط، اكتبه يبدأ بـ 5 مثل 5XXXXXXXX.",
 )
+
+
+def normalize_phone(value):
+    """Return a Saudi mobile number as +9665XXXXXXXX, accepting 05…, 5…, 966…, 00966… and Arabic digits."""
+    if not value:
+        return ""
+    digits = re.sub(r"\D", "", value.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
+    for prefix in ("00966", "966"):
+        if digits.startswith(prefix):
+            digits = digits[len(prefix):]
+            break
+    if len(digits) == 10 and digits.startswith("05"):
+        digits = digits[1:]
+    return COUNTRY_CODE + digits if len(digits) == 9 and digits.startswith("5") else digits
+
+
+def generate_username():
+    while True:
+        username = f"k{secrets.token_hex(4)}"
+        if not User.objects.filter(username=username).exists():
+            return username
 
 
 class User(AbstractUser):
@@ -18,8 +43,11 @@ class User(AbstractUser):
         PROVIDER = "provider", "مقدم خدمة رياضية"
 
     email = models.EmailField("البريد الإلكتروني", unique=True)
-    role = models.CharField("نوع الحساب", max_length=20, choices=Role.choices, default=Role.PLAYER)
-    phone = models.CharField("رقم الجوال", max_length=16, blank=True, validators=[phone_validator])
+    role = models.CharField("وش تبي تكون؟", max_length=20, choices=Role.choices, default=Role.PLAYER)
+    phone = models.CharField(
+        "رقم الجوال", max_length=13, unique=True, null=True, blank=True, validators=[phone_validator],
+        error_messages={"unique": "هالرقم مسجّل قبل."},
+    )
 
     class Meta:
         verbose_name = "مستخدم"
@@ -27,6 +55,12 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.get_full_name() or self.username
+
+    def save(self, *args, **kwargs):
+        self.phone = normalize_phone(self.phone) or None
+        if not self.username:
+            self.username = generate_username()
+        super().save(*args, **kwargs)
 
     def has_role(self, *roles):
         return self.is_superuser or self.is_staff or self.role in roles
@@ -49,8 +83,16 @@ class User(AbstractUser):
 
     @property
     def initials(self):
-        parts = [self.first_name, self.last_name] if self.first_name else [self.username]
+        parts = [self.first_name, self.last_name] if self.first_name else ["ك"]
         return "".join(p[0] for p in parts if p)[:2].upper()
+
+
+SAUDI_CITIES = [
+    "الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء",
+    "القطيف", "الجبيل", "الطائف", "تبوك", "بريدة", "عنيزة", "الرس", "حائل", "أبها", "خميس مشيط",
+    "جازان", "نجران", "الباحة", "ينبع", "رابغ", "القنفذة", "بيشة", "عرعر", "سكاكا", "القريات",
+    "حفر الباطن", "الخرج", "المجمعة", "الزلفي", "الدوادمي", "وادي الدواسر", "شرورة", "الوجه", "العلا",
+]
 
 
 class Profile(models.Model):
@@ -61,14 +103,14 @@ class Profile(models.Model):
         FORWARD = "fwd", "مهاجم"
 
     class Foot(models.TextChoices):
-        RIGHT = "right", "اليمنى"
-        LEFT = "left", "اليسرى"
-        BOTH = "both", "الاثنتان"
+        RIGHT = "right", "اليمين"
+        LEFT = "left", "اليسار"
+        BOTH = "both", "الثنتين"
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
     avatar = models.ImageField("الصورة الشخصية", upload_to="avatars/", blank=True)
     bio = models.TextField("نبذة", max_length=500, blank=True)
-    city = models.CharField("المدينة", max_length=60, blank=True)
+    city = models.CharField("المدينة", max_length=60, blank=True, choices=[(c, c) for c in SAUDI_CITIES])
     date_of_birth = models.DateField("تاريخ الميلاد", null=True, blank=True)
     position = models.CharField("المركز", max_length=3, choices=Position.choices, blank=True)
     preferred_foot = models.CharField("القدم المفضلة", max_length=5, choices=Foot.choices, blank=True)
@@ -76,7 +118,7 @@ class Profile(models.Model):
         "المستوى",
         default=3,
         validators=[MinValueValidator(1), MaxValueValidator(5)],
-        help_text="من 1 (مبتدئ) إلى 5 (محترف)",
+        help_text="١ يعني مبتدئ، و٥ يعني محترف",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -23,8 +23,8 @@ class SignUpView(CreateView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        login(self.request, self.object, backend="accounts.backends.UsernameOrEmailBackend")
-        messages.success(self.request, f"أهلًا {self.object.first_name}! كمّل ملفك الشخصي عشان تبدأ.")
+        login(self.request, self.object, backend="accounts.backends.PhoneOrEmailBackend")
+        messages.success(self.request, f"هلا {self.object.first_name}! كمّل ملفك عشان تبدأ.")
         return response
 
 
@@ -34,13 +34,13 @@ class KammelnaLoginView(LoginView):
     redirect_authenticated_user = True
 
     def form_valid(self, form):
-        messages.success(self.request, "تم تسجيل الدخول بنجاح.")
+        messages.success(self.request, "هلا والله، دخلت.")
         return super().form_valid(form)
 
 
 class KammelnaLogoutView(LogoutView):
     def post(self, request, *args, **kwargs):
-        messages.info(request, "تم تسجيل الخروج. نشوفك في الملعب!")
+        messages.info(request, "طلعت من حسابك. نشوفك بالملعب!")
         return super().post(request, *args, **kwargs)
 
 
@@ -75,7 +75,7 @@ def profile_edit(request):
             with transaction.atomic():
                 user_form.save()
                 profile_form.save()
-            messages.success(request, "تم حفظ التعديلات.")
+            messages.success(request, "تمام، انحفظت تعديلاتك.")
             return redirect("accounts:profile")
     else:
         user_form = UserUpdateForm(instance=request.user)

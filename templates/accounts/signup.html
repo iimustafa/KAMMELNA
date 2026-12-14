@@ -1,10 +1,10 @@
 {% extends "accounts/auth_base.html" %}
 
-{% block title %}إنشاء حساب | كملنا{% endblock %}
+{% block title %}سجّل معنا | كملنا{% endblock %}
 
 {% block form %}
 <span class="tag">حساب جديد</span>
-<h1>انضم لكملنا</h1>
+<h1>حيّاك في كملنا</h1>
 <p class="muted">دقيقة وحدة وتكون جاهز للمباراة الجاية.</p>
 
 <form method="post" class="form" novalidate>
@@ -12,7 +12,7 @@
   {% for error in form.non_field_errors %}<div class="alert alert--error">{{ error }}</div>{% endfor %}
 
   <fieldset class="role-picker">
-    <legend>نوع الحساب</legend>
+    <legend>{{ form.role.label }}</legend>
     <div class="role-picker__grid">
       {% for radio in form.role %}
         <label class="role-option">
@@ -30,18 +30,17 @@
     {% include "partials/field.html" with field=form.first_name %}
     {% include "partials/field.html" with field=form.last_name %}
   </div>
-  {% include "partials/field.html" with field=form.username %}
   <div class="form__row">
-    {% include "partials/field.html" with field=form.email %}
     {% include "partials/field.html" with field=form.phone %}
+    {% include "partials/field.html" with field=form.email %}
   </div>
   <div class="form__row">
     {% include "partials/field.html" with field=form.password1 %}
     {% include "partials/field.html" with field=form.password2 %}
   </div>
 
-  <button type="submit" class="btn btn--block btn--lg">إنشاء الحساب</button>
+  <button type="submit" class="btn btn--block btn--lg">يلا نبدأ</button>
 </form>
 
-<p class="auth__switch">عندك حساب؟ <a href="{% url 'accounts:login' %}">سجّل دخولك</a></p>
+<p class="auth__switch">عندك حساب؟ <a href="{% url 'accounts:login' %}">ادخل من هنا</a></p>
 {% endblock %}

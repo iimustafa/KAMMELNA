@@ -1,22 +1,22 @@
 {% extends "accounts/auth_base.html" %}
 
-{% block title %}تسجيل الدخول | كملنا{% endblock %}
+{% block title %}دخول | كملنا{% endblock %}
 
 {% block form %}
 <span class="tag">تسجيل الدخول</span>
-<h1>أهلًا بعودتك</h1>
-<p class="muted">سجّل دخولك وكمّل من حيث وقفت.</p>
+<h1>هلا والله، رجعت!</h1>
+<p class="muted">ادخل وكمّل من وين ما وقفت.</p>
 
 <form method="post" class="form" novalidate>
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
   {% if form.non_field_errors %}
-    <div class="alert alert--error">اسم المستخدم أو كلمة المرور غير صحيحة.</div>
+    <div class="alert alert--error">الرقم أو كلمة السر غلط، جرّب مرة ثانية.</div>
   {% endif %}
   {% include "partials/field.html" with field=form.username %}
   {% include "partials/field.html" with field=form.password %}
-  <button type="submit" class="btn btn--block btn--lg">تسجيل الدخول</button>
+  <button type="submit" class="btn btn--block btn--lg">دخول</button>
 </form>
 
-<p class="auth__switch">ما عندك حساب؟ <a href="{% url 'accounts:signup' %}">أنشئ حسابك</a></p>
+<p class="auth__switch">ما عندك حساب؟ <a href="{% url 'accounts:signup' %}">سوّ لك حساب</a></p>
 {% endblock %}
