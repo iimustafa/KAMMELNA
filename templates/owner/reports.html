@@ -1,0 +1,114 @@
+{% extends "owner/base.html" %}
+{% load money %}
+
+{% block title %}التقارير المالية | كملنا{% endblock %}
+
+{% block owner %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">التقارير المالية</h1>
+    <p class="muted">{{ first|date:"j F Y" }} – {{ last|date:"j F Y" }}{% if stadium %} · {{ stadium.name }}{% else %} · كل ملاعبي{% endif %}</p>
+  </div>
+  <div class="head-row__actions no-print">
+    <a class="btn btn--ghost" href="?{% if export_query %}{{ export_query }}&{% endif %}export=csv">تصدير Excel (CSV)</a>
+    <button class="btn btn--ghost" type="button" data-print>طباعة / PDF</button>
+  </div>
+</div>
+
+<form method="get" class="o-filters no-print">
+  {% for field in form %}<label class="o-filters__f"><span>{{ field.label }}</span>{{ field }}</label>{% endfor %}
+  <button class="btn btn--sm" type="submit">اعرض</button>
+</form>
+{% if form.non_field_errors %}<p class="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+
+<div class="strip strip--sm kpis">
+  <div>
+    <b class="num">{{ totals.collected|riyals }}</b><small>ر.س محصّلة</small>
+    <span class="delta">من <span class="num">{{ totals.completed }}</span> حجز مكتمل</span>
+  </div>
+  <div>
+    <b class="num">{{ totals.value|riyals }}</b><small>ر.س قيمة الحجوزات المؤكدة</small>
+    <span class="delta">مو كلها دخل: يشمل الجاي والمستحق</span>
+  </div>
+  <div>
+    <b class="num">{{ totals.due|riyals }}</b><small>ر.س مستحقة</small>
+    <a class="delta delta--warn" href="{% url 'owner:bookings' %}?show=due"><span class="num">{{ totals.due_count }}</span> حجز انلعب وما سجلت دفعه</a>
+  </div>
+  <div>
+    <b class="num">{{ occupancy }}%</b><small>نسبة الإشغال</small>
+    <span class="meter" style="--w: {{ occupancy }}%" aria-hidden="true"></span>
+  </div>
+</div>
+
+<div class="r-facts card">
+  <div><small>مؤكدة جاية</small><b class="num">{{ totals.upcoming }}</b><span class="muted"><span class="num">{{ totals.upcoming_value|riyals }}</span> ر.س</span></div>
+  <div><small>بانتظار موافقتك</small><b class="num">{{ totals.pending }}</b></div>
+  <div><small>ما حضروا</small><b class="num">{{ totals.no_show }}</b><span class="muted">فاقد <span class="num">{{ totals.lost|riyals }}</span> ر.س</span></div>
+  <div><small>ملغية</small><b class="num">{{ totals.cancelled }}</b><span class="muted"><span class="num">{{ totals.cancel_rate }}%</span> من الحجوزات</span></div>
+  <div><small>مرفوضة</small><b class="num">{{ totals.rejected }}</b></div>
+  <div><small>ساعات محجوزة</small><b class="num">{{ totals.hours|floatformat:"-1" }}</b></div>
+</div>
+
+<div class="o-grid">
+  <article class="card">
+    <div class="card__head">
+      <h2 class="card__title">{% if day_bars %}الإيرادات اليومية{% else %}الإيرادات الشهرية{% endif %}</h2>
+      <span class="muted">المحصّل بس</span>
+    </div>
+    {% if day_bars %}
+      {% include "owner/_bars.html" with bars=day_bars money=True dense=True caption="الإيرادات المحصلة لكل يوم" %}
+    {% else %}
+      {% include "owner/_bars.html" with bars=month_bars money=True caption="الإيرادات المحصلة لكل شهر" %}
+    {% endif %}
+  </article>
+  <article class="card">
+    <div class="card__head">
+      <h2 class="card__title">أكثر الأوقات دخلًا</h2>
+      <span class="muted">حسب ساعة بداية الحجز</span>
+    </div>
+    {% if hours %}
+      <ol class="h-bars">
+        {% for h in hours %}
+          <li>
+            <span class="num">{{ h.hour|time:"g A" }}</span>
+            <span class="h-bars__bar" style="--w: {{ h.height }}%"></span>
+            <span><b class="num">{{ h.value|riyals }}</b> ر.س <small class="muted">· <span class="num">{{ h.count }}</span> حجز</small></span>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="muted">ما فيه دخل محصّل في هالفترة.</p>
+    {% endif %}
+  </article>
+</div>
+
+{% if day_bars %}
+<article class="card">
+  <div class="card__head"><h2 class="card__title">الإيرادات الشهرية</h2><span class="muted">آخر ١٢ شهر · المحصّل بس</span></div>
+  {% include "owner/_bars.html" with bars=month_bars money=True caption="الإيرادات المحصلة لكل شهر" %}
+</article>
+{% endif %}
+
+<article class="card">
+  <div class="card__head"><h2 class="card__title">حسب الملعب</h2></div>
+  <div class="d-table-wrap">
+    <table class="d-table">
+      <thead><tr><th scope="col">الملعب</th><th scope="col">مكتملة</th><th scope="col">المحصّل</th><th scope="col">من الإجمالي</th><th scope="col">المستحق</th><th scope="col">ما حضر</th><th scope="col">ملغية</th></tr></thead>
+      <tbody>
+        {% for r in by_stadium %}
+          <tr>
+            <th scope="row">{{ r.stadium.name }}</th>
+            <td><span class="num">{{ r.completed }}</span></td>
+            <td><span class="num"><b>{{ r.collected|riyals }}</b></span></td>
+            <td><span class="share" style="--w: {{ r.share }}%"><span class="num">{{ r.share }}%</span></span></td>
+            <td><span class="num">{{ r.due|riyals }}</span></td>
+            <td><span class="num">{{ r.no_show }}</span></td>
+            <td><span class="num">{{ r.cancelled }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</article>
+<p class="fine">المحصّل = الحجوزات اللي سجلت إن صاحبها حضر ودفع. قيمة الحجوزات تشمل الجاية والمستحقة، فما نعتبرها دخل لين تسجل الدفع.</p>
+{% endblock %}

@@ -44,4 +44,11 @@ class Command(BaseCommand):
                 user.phone = data["phone"]
                 user.save(update_fields=["phone"])
             self.stdout.write(f"{'created' if created else 'exists '}  {user.phone}  ({user.get_role_display()})")
+        from stadiums.demo import seed_stadiums
+
+        seed_stadiums(
+            owner=User.objects.get(username="demo_owner"),
+            player=User.objects.get(username="demo_player"),
+            stdout=self.stdout,
+        )
         self.stdout.write(self.style.SUCCESS(f"Demo password: {DEMO_PASSWORD}"))

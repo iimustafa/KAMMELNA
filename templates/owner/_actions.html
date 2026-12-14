@@ -1,0 +1,17 @@
+{# Quick actions on a booking row. Needs: b (booking). #}
+{% with next=request.get_full_path %}
+<div class="row-actions">
+  {% if b.state == "pending" %}
+    <form method="post" action="{% url 'owner:booking_action' b.reference 'accept' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn--sm" type="submit">اقبل</button></form>
+    <form method="post" action="{% url 'owner:booking_action' b.reference 'reject' %}" data-confirm="ترفض طلب {{ b.player }}؟">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn--sm btn--ghost" type="submit">ارفض</button></form>
+  {% elif b.state == "awaiting" %}
+    <form method="post" action="{% url 'owner:booking_action' b.reference 'paid' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn--sm" type="submit">دفع</button></form>
+    <form method="post" action="{% url 'owner:booking_action' b.reference 'no_show' %}" data-confirm="تسجل {{ b.player }} ما حضر؟">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn--sm btn--ghost" type="submit">ما حضر</button></form>
+  {% endif %}
+  <a class="btn btn--sm btn--ghost" href="{{ b.get_absolute_url }}">التفاصيل</a>
+</div>
+{% endwith %}

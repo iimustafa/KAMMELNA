@@ -1,0 +1,51 @@
+{% extends "owner/base.html" %}
+{% load money %}
+
+{% block title %}العملاء | كملنا{% endblock %}
+
+{% block owner %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">العملاء</h1>
+    <p class="muted"><span class="num">{{ total }}</span> لاعب حجزوا عندك. رقم الجوال يظهر لك لأنهم حجزوا في ملاعبك، استخدمه للتنسيق بخصوص الحجز بس.</p>
+  </div>
+</div>
+
+<form method="get" class="o-filters" role="search">
+  <label class="o-filters__f"><span>بحث</span><input type="search" name="q" value="{{ q }}" placeholder="اسم، جوال أو إيميل"></label>
+  <label class="o-filters__f"><span>الترتيب</span>
+    <select name="sort" data-autosubmit>
+      <option value="spent"{% if sort == "spent" %} selected{% endif %}>الأكثر إنفاقًا</option>
+      <option value="bookings"{% if sort == "bookings" %} selected{% endif %}>الأكثر حجوزات</option>
+      <option value="recent"{% if sort == "recent" %} selected{% endif %}>آخر حجز</option>
+    </select>
+  </label>
+  <button class="btn btn--sm" type="submit">ابحث</button>
+</form>
+
+{% if page.object_list %}
+  <div class="card card--flush">
+    <div class="d-table-wrap">
+      <table class="d-table d-table--rows">
+        <thead><tr><th scope="col">العميل</th><th scope="col">الجوال</th><th scope="col">الحجوزات</th><th scope="col">مكتملة</th><th scope="col">إجمالي الإنفاق</th><th scope="col">ما حضر</th><th scope="col">آخر حجز</th></tr></thead>
+        <tbody>
+          {% for r in page.object_list %}
+            <tr>
+              <th scope="row"><a href="{% url 'owner:customer' r.player %}">{{ r.user }}</a></th>
+              <td><span class="num">{{ r.user.phone|default:"—" }}</span></td>
+              <td><span class="num">{{ r.bookings }}</span></td>
+              <td><span class="num">{{ r.completed }}</span></td>
+              <td><span class="num">{{ r.spent|riyals }}</span> ر.س</td>
+              <td>{% if r.no_shows %}<span class="tag status status--no_show"><span class="num">{{ r.no_shows }}</span></span>{% else %}<span class="muted">—</span>{% endif %}</td>
+              <td><span class="num">{{ r.last|date:"j/n/Y" }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="empty-box"><h2>{% if q %}ما لقينا أحد بهالبحث{% else %}ما فيه عملاء للحين{% endif %}</h2><p class="muted">أول ما أحد يحجز عندك بيطلع هنا.</p></div>
+{% endif %}
+{% endblock %}

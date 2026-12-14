@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load money owner_tags %}
+
+{% block title %}حجز {{ booking.reference }} | كملنا{% endblock %}
+
+{% block content %}
+{% with stadium=booking.stadium %}
+<section class="sec--tight page-top">
+  <div class="container container--narrow">
+    {% if is_owner_view %}
+      <a class="link-back" href="{% url 'owner:bookings' %}">→ الحجوزات</a>
+    {% else %}
+      <a class="link-back" href="{% url 'bookings:mine' %}">→ حجوزاتي</a>
+    {% endif %}
+    <div class="head-row">
+      <h1 class="d page-title">حجز <span class="num">{{ booking.reference }}</span></h1>
+      {% include "bookings/_status.html" %}
+    </div>
+
+    <article class="card ticket">
+      <div class="ticket__head cover">
+        {% include "stadiums/_cover.html" %}
+        <div>
+          <span class="tag tag--mint">{{ stadium.get_size_display }}</span>
+          <h2><a href="{{ stadium.get_absolute_url }}">{{ stadium.name }}</a></h2>
+          <p class="muted">{{ stadium.city }} · {{ stadium.district }}{% if stadium.address %} · {{ stadium.address }}{% endif %}</p>
+        </div>
+      </div>
+      <dl class="pstats">
+        <div><dt>اليوم</dt><dd>{{ booking.start|date:"l j F Y" }}</dd></div>
+        <div><dt>الوقت</dt><dd><span class="num">{{ booking.start|time:"g:i A" }}</span> – <span class="num">{{ booking.end|time:"g:i A" }}</span></dd></div>
+        <div><dt>المبلغ</dt><dd><span class="num">{{ booking.total_price|floatformat:"-2" }}</span> ر.س <small class="muted">{% if booking.is_paid %}اندفع{% else %}يندفع بالملعب{% endif %}</small></dd></div>
+        <div><dt>{% if is_owner_view %}صاحب الحجز{% else %}انحجز في{% endif %}</dt><dd>{% if is_owner_view %}<a href="{% url 'owner:customer' booking.player_id %}">{{ booking.player }}</a>{% if booking.player.phone %} <small class="num muted">{{ booking.player.phone }}</small>{% endif %}{% else %}{{ booking.created_at|date:"j F، g:i A" }}{% endif %}</dd></div>
+      </dl>
+      {% if booking.note %}<p class="note"><b>ملاحظة:</b> {{ booking.note }}</p>{% endif %}
+      {% if booking.state == "pending" %}
+        <p class="note">{% if is_owner_view %}هالطلب ينتظر موافقتك. الوقت محجوز له لين ترد.{% else %}طلبك وصل للملعب وينتظر موافقته. الوقت محجوز لك لين يرد، وبنرسل لك إيميل.{% endif %}</p>
+      {% elif booking.state == "expired" %}
+        <p class="note">بدأ الوقت قبل ما يرد الملعب على الطلب.</p>
+      {% elif booking.attendance %}
+        <p class="note">{{ booking.get_attendance_display }}{% if booking.recorded_at %} · سجّله الملعب {{ booking.recorded_at|date:"j F، g:i A" }}{% endif %}</p>
+      {% endif %}
+      {% if booking.is_cancelled %}
+        <p class="alert">{% if booking.status == "rejected" %}الملعب ما قبل الطلب{% else %}انلغى{% endif %} {{ booking.cancelled_at|date:"j F، g:i A" }}{% if booking.status == "cancelled" and booking.cancelled_by and booking.cancelled_by != booking.player %} من إدارة الملعب{% endif %}{% if booking.cancel_reason %}: {{ booking.cancel_reason }}{% endif %}</p>
+      {% endif %}
+      {% if stadium.map_url and booking.is_upcoming %}<a class="link-arrow" href="{{ stadium.map_url }}" target="_blank" rel="noopener">الاتجاهات للملعب ←</a>{% endif %}
+    </article>
+
+    {% if can_answer %}
+      <article class="card cancel-box">
+        <h2 class="card__title">ترد على الطلب</h2>
+        <div class="o-card__actions">
+          <form method="post" action="{% url 'owner:booking_action' booking.reference 'accept' %}">{% csrf_token %}<button class="btn" type="submit">اقبل الحجز</button></form>
+        </div>
+        <form method="post" action="{% url 'owner:booking_action' booking.reference 'reject' %}" class="form form--tight" data-confirm="ترفض هالطلب؟">
+          {% csrf_token %}
+          <div class="field"><label for="reject-reason">سبب الرفض <span class="field__optional">(لو تبي)</span></label>
+            <input id="reject-reason" name="reason" maxlength="250" placeholder="مثلاً: الملعب محجوز لفعالية"></div>
+          <div class="form__actions"><button class="btn btn--ghost" type="submit">ارفض</button></div>
+        </form>
+      </article>
+    {% endif %}
+
+    {% if can_record %}
+      <article class="card cancel-box">
+        <h2 class="card__title">{% if booking.attendance %}عدّل الحضور والدفع{% else %}سجّل الحضور والدفع{% endif %}</h2>
+        <p class="muted">الدخل يحتسب بس بعد ما تسجل إن اللاعب حضر ودفع.</p>
+        <div class="o-card__actions">
+          <form method="post" action="{% url 'owner:booking_action' booking.reference 'paid' %}">{% csrf_token %}<button class="btn{% if booking.attendance == 'paid' %} btn--ghost{% endif %}" type="submit">حضر ودفع <span class="num">{{ booking.total_price|riyals }}</span> ر.س</button></form>
+          <form method="post" action="{% url 'owner:booking_action' booking.reference 'no_show' %}" data-confirm="تسجل إن اللاعب ما حضر؟">{% csrf_token %}<button class="btn btn--ghost" type="submit">ما حضر</button></form>
+        </div>
+      </article>
+    {% endif %}
+
+    {% if review %}
+      <article class="card cancel-box">
+        <div class="rv__head"><h2 class="card__title">{% if is_owner_view %}تقييم اللاعب{% else %}تقييمك{% endif %}</h2><span class="stars">{{ review.overall|stars }}</span></div>
+        <p class="rv__aspects muted">النظافة <b class="num">{{ review.cleanliness }}</b> · الأرضية <b class="num">{{ review.pitch }}</b> · الإضاءة والمرافق <b class="num">{{ review.facilities }}</b></p>
+        {% if review.comment %}<p>{{ review.comment|linebreaksbr }}</p>{% endif %}
+        {% if review.reply %}<p class="note"><b>رد الملعب:</b> {{ review.reply }}</p>{% endif %}
+        {% if is_owner_view %}<a class="link-arrow" href="{% url 'owner:reviews' %}">رد من صفحة التقييمات ←</a>{% endif %}
+      </article>
+    {% elif review_form %}
+      <article class="card cancel-box">
+        <h2 class="card__title">كيف كان الملعب؟</h2>
+        <form method="post" action="{% url 'bookings:review' booking.reference %}" class="form" novalidate>
+          {% csrf_token %}
+          {% for field in review_form %}
+            {% if field.name == "comment" %}
+              {% include "partials/field.html" %}
+            {% else %}
+              <fieldset class="rate{% if field.errors %} field--error{% endif %}">
+                <legend>{{ field.label }}</legend>
+                <div class="rate__stars">{% for radio in field %}<label class="rate__star">{{ radio.tag }}<span>{{ radio.choice_label }}★</span></label>{% endfor %}</div>
+                {% for error in field.errors %}<small class="field__error">{{ error }}</small>{% endfor %}
+              </fieldset>
+            {% endif %}
+          {% endfor %}
+          <div class="form__actions"><button type="submit" class="btn">أرسل التقييم</button></div>
+        </form>
+      </article>
+    {% endif %}
+
+    {% if booking.is_upcoming %}
+      <article class="card cancel-box">
+        {% if can_cancel %}
+          <h2 class="card__title">تبي تلغي؟</h2>
+          <form method="post" action="{% if is_owner_view %}{% url 'owner:booking_action' booking.reference 'cancel' %}{% else %}{% url 'bookings:cancel' booking.reference %}{% endif %}" class="form" data-confirm="أكيد تبي تلغي الحجز؟">
+            {% csrf_token %}
+            <div class="field">
+              <label for="reason">سبب الإلغاء{% if not is_owner_view %} <span class="field__optional">(لو تبي)</span>{% endif %}</label>
+              <input id="reason" name="reason" maxlength="250" {% if is_owner_view %}required{% endif %} placeholder="{% if is_owner_view %}مثلاً: صيانة طارئة للإضاءة{% else %}مثلاً: ما اكتمل الفريق{% endif %}">
+            </div>
+            <div class="form__actions"><button type="submit" class="btn btn--danger">ألغِ الحجز</button></div>
+          </form>
+          {% if not is_owner_view %}<p class="fine">آخر وقت للإلغاء: {{ booking.cancel_deadline|date:"l j F، g:i A" }}</p>{% endif %}
+        {% else %}
+          <p class="muted">فات وقت الإلغاء (قبل الموعد بـ <span class="num">{{ cancel_hours }}</span> ساعات). لو صار ظرف، تواصل مع الملعب.</p>
+        {% endif %}
+      </article>
+    {% endif %}
+  </div>
+</section>
+{% endwith %}
+{% endblock %}

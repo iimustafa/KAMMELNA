@@ -15,17 +15,17 @@
     <h1 class="d" data-split>ناقصكم لاعب؟<br><span class="mint">كملنا.</span></h1>
     <p class="hero__lead" data-r style="--d:.3s">منصة وحدة تجمع اللاعبين والملاعب والبطولات والخدمات الرياضية. دوّر مباراتك، احجز ملعبك، وتابع نتايجك وترتيب فريقك مثل نجوم الدوري.</p>
 
-    <form class="finder" data-r style="--d:.4s" action="{% url 'accounts:signup' %}" method="get" role="search" aria-label="ابحث عن مباراة">
-      <label><span>الرياضة</span>
-        <select name="sport"><option>كرة قدم</option><option>كرة سلة</option><option>بادل</option><option>طائرة</option></select>
+    <form class="finder" data-r style="--d:.4s" action="{% url 'stadiums:list' %}" method="get" role="search" aria-label="ابحث عن ملعب">
+      <label><span>نوع الملعب</span>
+        <select name="size"><option value="">كل الأنواع</option>{% for value, label in sizes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
       </label>
       <label><span>المدينة</span>
-        <select name="city"><option>الرياض</option><option>جدة</option><option>الدمام</option><option>مكة</option><option>المدينة</option></select>
+        <select name="city"><option value="">كل المدن</option>{% for city in cities %}<option>{{ city }}</option>{% endfor %}</select>
       </label>
-      <label><span>الوقت</span>
-        <select name="when"><option>الليلة</option><option>بكرة</option><option>نهاية الأسبوع</option></select>
+      <label><span>اليوم</span>
+        <select name="date">{% for d, label in finder_days %}<option value="{{ d|date:'Y-m-d' }}">{{ label|default:"" }}{% if label %} · {% endif %}{{ d|date:"l j/n" }}</option>{% endfor %}</select>
       </label>
-      <button type="submit" class="btn">دوّر لي مباراة ←</button>
+      <button type="submit" class="btn">دوّر لي ملعب ←</button>
     </form>
   </div>
 
@@ -39,7 +39,7 @@
 
 <section class="container sec--tight">
   <div class="strip" data-r>
-    <div><b class="num">+<span data-count="8">8</span></b><small>رياضات</small></div>
+    <div><b class="num" data-count="5">5</b><small>مقاسات ملاعب</small></div>
     <div><b class="num" data-count="4">4</b><small>أنواع حسابات</small></div>
     <div><b class="num">24/7</b><small>حجز الملاعب</small></div>
     <div><b class="num">AI</b><small>موازنة الفرق</small></div>
@@ -88,6 +88,18 @@
     </article>
   </div>
 </section>
+
+{% if featured %}
+<section class="container sec" style="padding-top:2rem" id="stadiums">
+  <div class="sec__head">
+    <div><span class="tag" data-r>ملاعب جديدة</span><h2 class="d h-sec" data-split>احجز <span class="mint">الليلة.</span></h2></div>
+    <p data-r>ملاعب معتمدة، أوقاتها قدامك، والتأكيد فوري. <a class="link-arrow" href="{% url 'stadiums:list' %}">كل الملاعب ←</a></p>
+  </div>
+  <div class="s-grid s-grid--3">
+    {% for stadium in featured %}{% include "stadiums/_card.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
 
 <section class="container sec" id="how" style="padding-top:2rem">
   <div class="sec__head">

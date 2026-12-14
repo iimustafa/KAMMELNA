@@ -1,0 +1,17 @@
+<a class="s-card" href="{{ stadium.get_absolute_url }}{% if day %}?date={{ day|date:'Y-m-d' }}{% endif %}">
+  <div class="s-card__cover cover">
+    {% include "stadiums/_cover.html" %}
+    <span class="tag tag--dark s-card__size">{{ stadium.get_size_display }}</span>
+    <span class="s-card__price"><b class="num">{{ stadium.price_per_hour|floatformat:"-2" }}</b> ر.س <small>/ساعة</small></span>
+  </div>
+  <div class="s-card__body">
+    <h3>{{ stadium.name }}</h3>
+    <p class="muted">{{ stadium.city }} · {{ stadium.district }}</p>
+    <ul class="chips">
+      <li>{{ stadium.get_surface_display }}</li>
+      <li><span class="num">{{ stadium.players }}</span> لاعب</li>
+      {% if stadium.has_lighting %}<li>إضاءة</li>{% endif %}
+      {% if stadium.has_parking %}<li>مواقف</li>{% endif %}
+    </ul>
+  </div>
+</a>

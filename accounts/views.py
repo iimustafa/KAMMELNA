@@ -18,13 +18,19 @@ class SignUpView(CreateView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            return redirect("accounts:profile")
+            return redirect(request.user.home_url)
         return super().dispatch(request, *args, **kwargs)
+
+    def get_success_url(self):
+        return self.object.home_url if self.object.is_stadium_owner else str(self.success_url)
 
     def form_valid(self, form):
         response = super().form_valid(form)
         login(self.request, self.object, backend="accounts.backends.PhoneOrEmailBackend")
-        messages.success(self.request, f"هلا {self.object.first_name}! كمّل ملفك عشان تبدأ.")
+        if self.object.is_stadium_owner:
+            messages.success(self.request, f"هلا {self.object.first_name}! أضف ملعبك الأول وخل اللاعبين يحجزون.")
+        else:
+            messages.success(self.request, f"هلا {self.object.first_name}! كمّل ملفك عشان تبدأ.")
         return response
 
 
@@ -32,6 +38,10 @@ class KammelnaLoginView(LoginView):
     form_class = LoginForm
     template_name = "accounts/login.html"
     redirect_authenticated_user = True
+
+    def get_default_redirect_url(self):
+        # A ?next= link still wins; without one, each role goes to its own home.
+        return self.request.user.home_url
 
     def form_valid(self, form):
         messages.success(self.request, "هلا والله، دخلت.")
@@ -44,9 +54,15 @@ class KammelnaLogoutView(LogoutView):
         return super().post(request, *args, **kwargs)
 
 
+def profile_context(person):
+    if not person.is_stadium_owner:
+        return {}
+    return {"owner_stadiums": person.stadiums.public().order_by("name")}
+
+
 @login_required
 def my_profile(request):
-    return render(request, "accounts/profile.html", {"person": request.user, "is_owner": True})
+    return render(request, "accounts/profile.html", {"person": request.user, "is_owner": True, **profile_context(request.user)})
 
 
 class PublicProfileView(DetailView):
@@ -62,15 +78,19 @@ class PublicProfileView(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["is_owner"] = self.request.user == self.object
+        context.update(profile_context(self.object))
         return context
 
 
 @login_required
 def profile_edit(request):
+    if request.user.is_stadium_owner:
+        return redirect("owner:settings")  # owners edit their details with the rest of their settings
     profile = request.user.profile
+    player = True
     if request.method == "POST":
         user_form = UserUpdateForm(request.POST, instance=request.user)
-        profile_form = ProfileUpdateForm(request.POST, request.FILES, instance=profile)
+        profile_form = ProfileUpdateForm(request.POST, request.FILES, instance=profile, player=player)
         if user_form.is_valid() and profile_form.is_valid():
             with transaction.atomic():
                 user_form.save()
@@ -79,5 +99,5 @@ def profile_edit(request):
             return redirect("accounts:profile")
     else:
         user_form = UserUpdateForm(instance=request.user)
-        profile_form = ProfileUpdateForm(instance=profile)
-    return render(request, "accounts/profile_edit.html", {"user_form": user_form, "profile_form": profile_form})
+        profile_form = ProfileUpdateForm(instance=profile, player=player)
+    return render(request, "accounts/profile_edit.html", {"user_form": user_form, "profile_form": profile_form, "player": player})

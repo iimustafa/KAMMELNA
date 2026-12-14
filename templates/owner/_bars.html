@@ -1,0 +1,23 @@
+{% load money %}
+{# Vertical bars for one series. bars: dicts with label, title, value, height, count, current; money: format values as riyals. #}
+<div class="bars{% if dense %} bars--dense{% endif %}" role="group" aria-label="{{ caption }}">
+  {% for b in bars %}
+    <div class="bar{% if b.current or b.top %} is-current{% endif %}" tabindex="0" style="--h: {{ b.height }}%"
+         aria-label="{{ b.title }}: {% if money %}{{ b.value|riyals }} ر.س{% else %}{{ b.value }} {{ unit }}{% endif %}">
+      <div class="bar__track">
+        {% if b.current or b.top %}{% if b.value %}<span class="bar__value num">{% if money %}{{ b.value|riyals }}{% else %}{{ b.value }}{% endif %}</span>{% endif %}{% endif %}
+        <span class="bar__fill"></span>
+        <span class="bar__tip" role="tooltip">
+          <b>{{ b.title }}</b>
+          <span>{% if money %}<span class="num">{{ b.value|riyals }}</span> ر.س{% else %}<span class="num">{{ b.value }}</span> {{ unit }}{% endif %}</span>
+          {% if b.count is not None and money %}<small><span class="num">{{ b.count }}</span> حجز</small>{% endif %}
+        </span>
+      </div>
+      <small class="bar__label">{{ b.label }}</small>
+    </div>
+  {% endfor %}
+</div>
+<table class="sr-only">
+  <caption>{{ caption }}</caption>
+  <tbody>{% for b in bars %}<tr><th scope="row">{{ b.title }}</th><td>{% if money %}{{ b.value|riyals }} ر.س{% else %}{{ b.value }} {{ unit }}{% endif %}</td></tr>{% endfor %}</tbody>
+</table>

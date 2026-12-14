@@ -226,3 +226,6 @@ __marimo__/
 /media/
 /staticfiles/
 /.claude/
+
+# macOS
+.DS_Store

@@ -276,7 +276,7 @@ python manage.py createsuperuser
 python manage.py seed_demo
 ```
 
-Creates `demo_player`, `demo_owner` and `demo_organizer`. The shared demo password is printed by the command. Development only.
+Creates `demo_player`, `demo_owner` and `demo_organizer`, plus five approved demo stadiums owned by `demo_owner` with a few bookings. The shared demo password is printed by the command. Development only.
 
 ### 9. Start the development server
 
@@ -287,6 +287,31 @@ python manage.py runserver
 Open your browser:
 
 **http://127.0.0.1:8000/**
+
+---
+
+## 🏟️ Stadiums & Bookings (Phase 2)
+
+| Page | URL | Who |
+|---|---|---|
+| Stadium search & filters | `/stadiums/` | Everyone |
+| Stadium details, day picker & free slots | `/stadiums/<id>/` | Everyone |
+| Confirm a booking | `/bookings/new/<stadium-id>/` | Signed-in users |
+| My bookings (upcoming / played / cancelled) | `/bookings/` | Signed-in users |
+| Booking details & cancellation | `/bookings/<reference>/` | Booker, stadium owner, staff |
+| Owner dashboard | `/stadiums/mine/` | Stadium owners |
+| Add / edit stadium, working hours, photos, bookings | `/stadiums/new/`, `/stadiums/<id>/edit/`, `/hours/`, `/photos/`, `/bookings/` | Stadium owners |
+
+**Booking rules**
+
+- New stadiums start as *pending*; an admin approves them from Django Admin before players can see or book them. Owners can pause bookings at any time.
+- Slots come from each day's working hours and the stadium's slot length (60, 90 or 120 minutes). Closing at or before the opening time means after midnight (e.g. 4 PM – 2 AM).
+- A booking is 1 to `BOOKING_MAX_SLOTS` consecutive free slots, no further ahead than `BOOKING_WINDOW_DAYS`, and never in the past.
+- Overlaps are blocked three ways: the stadium row is locked while booking, overlapping confirmed bookings are rejected, and a database constraint stops two confirmed bookings starting on the same slot. A player also can't hold two bookings at the same time.
+- Players can cancel up to `BOOKING_CANCEL_HOURS` before the start. Owners and staff can cancel any upcoming booking, with a reason the player sees.
+- Payment is collected at the stadium; online payment is a future enhancement.
+
+The three rule values are set in `.env` (see `.env.example`).
 
 ---
 
@@ -407,13 +432,13 @@ Our roadmap outlines the development journey of **KAMMELNA**, from building the 
 - [x] Design the main responsive interface.
 
 ### 🏟️ Phase 2 — Stadium Marketplace & Bookings
-- [ ] Create stadium management system.
-- [ ] Build stadium listings and details pages.
-- [ ] Implement stadium search and filtering.
-- [ ] Allow stadium owners to manage their facilities.
-- [ ] Implement stadium availability and working hours.
-- [ ] Build booking and cancellation functionality.
-- [ ] Prevent overlapping reservations.
+- [x] Create stadium management system.
+- [x] Build stadium listings and details pages.
+- [x] Implement stadium search and filtering.
+- [x] Allow stadium owners to manage their facilities.
+- [x] Implement stadium availability and working hours.
+- [x] Build booking and cancellation functionality.
+- [x] Prevent overlapping reservations.
 
 ### ⚽ Phase 3 — Matches & Sports Community
 - [ ] Create and manage open matches.

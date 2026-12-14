@@ -120,3 +120,86 @@
     if (out) r.addEventListener("input", function () { out.textContent = r.value; });
   });
 })();
+
+// Phase 2: stadiums & bookings
+(function () {
+  "use strict";
+  document.querySelectorAll("[data-autosubmit]").forEach(function (el) {
+    el.addEventListener("change", function () { el.form.submit(); });
+  });
+
+  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      if (!confirm(form.dataset.confirm)) e.preventDefault();
+    });
+  });
+
+  // Send each POST form once. A double-click would otherwise post twice: after a login the second
+  // request carries a rotated CSRF token (403), and a second booking request hits the slot just taken.
+  // Listens on document so it runs after data-confirm, and skips submits that were cancelled.
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (e.defaultPrevented || form.method.toLowerCase() !== "post") return;
+    if (form.dataset.sending) { e.preventDefault(); return; }
+    form.dataset.sending = "1";
+    form.setAttribute("aria-busy", "true");
+  });
+  // Coming back with the Back button restores the page from cache: let its forms be sent again.
+  addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    document.querySelectorAll("form[data-sending]").forEach(function (form) {
+      delete form.dataset.sending;
+      form.removeAttribute("aria-busy");
+    });
+  });
+
+  document.querySelectorAll("[data-hours-row]").forEach(function (row) {
+    var box = row.querySelector("input[type=checkbox]");
+    function sync() { row.classList.toggle("is-closed", box.checked); }
+    if (box) { box.addEventListener("change", sync); sync(); }
+  });
+
+  document.querySelectorAll("[data-slot-form]").forEach(function (form) {
+    var radios = Array.from(form.querySelectorAll("input[name=start]"));
+    var count = form.querySelector("[data-slots]");
+    var total = form.querySelector("[data-total]");
+    var error = form.querySelector("[data-slot-error]");
+    var submit = form.querySelector("button[type=submit]");
+
+    // Each slot carries its own price (peak and weekend prices differ), so the total is a sum.
+    function update() {
+      var n = parseInt(count.value, 10) || 1;
+      var picked = radios.findIndex(function (r) { return r.checked; });
+      radios.forEach(function (r) { r.parentNode.classList.remove("is-picked"); });
+      var ok = true, amount = 0;
+      if (picked > -1) {
+        for (var i = picked; i < picked + n; i++) {
+          if (!radios[i] || radios[i].disabled) { ok = false; break; }
+          radios[i].parentNode.classList.add("is-picked");
+          amount += parseFloat(radios[i].dataset.price) || 0;
+        }
+      }
+      total.textContent = picked < 0 || !ok ? "—" : (amount % 1 ? amount.toFixed(2) : String(amount));
+      error.hidden = ok;
+      error.textContent = ok ? "" : "المدة اللي اخترتها تدخل في وقت محجوز أو مقفل أو بعد القفل. قلّل المدة أو اختر وقت ثاني.";
+      if (submit) submit.disabled = !ok;
+    }
+    radios.forEach(function (r) { r.addEventListener("change", update); });
+    count.addEventListener("change", update);
+    update();
+  });
+
+  document.querySelectorAll("[data-print]").forEach(function (b) {
+    b.addEventListener("click", function () { print(); });
+  });
+
+  // Closure form: hours only matter when the closure isn't for whole days.
+  document.querySelectorAll("[data-closure-form]").forEach(function (form) {
+    var allDay = form.querySelector("input[name=all_day]");
+    var times = form.querySelector("[data-closure-times]");
+    if (!allDay || !times) return;
+    function sync() { times.hidden = allDay.checked; }
+    allDay.addEventListener("change", sync);
+    sync();
+  });
+})();

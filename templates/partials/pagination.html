@@ -1,0 +1,7 @@
+{% if page.has_other_pages %}
+<nav class="pager" aria-label="الصفحات">
+  {% if page.has_previous %}<a class="pager__btn" href="?{% if query %}{{ query }}&{% endif %}page={{ page.previous_page_number }}{% if show %}&show={{ show }}{% endif %}">→ السابق</a>{% else %}<span class="pager__btn is-off">→ السابق</span>{% endif %}
+  <span class="pager__info">صفحة <b class="num">{{ page.number }}</b> من <b class="num">{{ page.paginator.num_pages }}</b></span>
+  {% if page.has_next %}<a class="pager__btn" href="?{% if query %}{{ query }}&{% endif %}page={{ page.next_page_number }}{% if show %}&show={{ show }}{% endif %}">التالي ←</a>{% else %}<span class="pager__btn is-off">التالي ←</span>{% endif %}
+</nav>
+{% endif %}

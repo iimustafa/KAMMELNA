@@ -24,8 +24,11 @@
       </fieldset>
 
       <fieldset class="card form-section">
-        <legend>وش تلعب؟</legend>
+        <legend>{% if player %}وش تلعب؟{% else %}عنك كمالك ملعب{% endif %}</legend>
         {% include "partials/field.html" with field=profile_form.avatar %}
+        {% if not player %}
+          {% include "partials/field.html" with field=profile_form.city %}
+        {% else %}
         <div class="form__row">
           {% include "partials/field.html" with field=profile_form.city %}
           {% include "partials/field.html" with field=profile_form.date_of_birth %}
@@ -40,6 +43,7 @@
           <small class="field__help">{{ profile_form.skill_level.help_text }}</small>
           {% for error in profile_form.skill_level.errors %}<small class="field__error">{{ error }}</small>{% endfor %}
         </div>
+        {% endif %}
         {% include "partials/field.html" with field=profile_form.bio %}
       </fieldset>
 

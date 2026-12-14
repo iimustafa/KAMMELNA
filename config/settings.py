@@ -37,6 +37,9 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "accounts",
+    "stadiums",
+    "bookings",
+    "owner",
 ]
 
 MIDDLEWARE = [
@@ -125,3 +128,20 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 AI_API_KEY = os.getenv("AI_API_KEY", "")
+
+
+def env_int(name, default):
+    try:
+        return int(os.getenv(name, default))
+    except ValueError:
+        return default
+
+
+# Booking rules (Phase 2)
+BOOKING_WINDOW_DAYS = env_int("BOOKING_WINDOW_DAYS", 30)  # how far ahead players can book
+BOOKING_CANCEL_HOURS = env_int("BOOKING_CANCEL_HOURS", 3)  # default for new stadiums; each owner can change theirs
+BOOKING_MAX_SLOTS = env_int("BOOKING_MAX_SLOTS", 4)  # most consecutive slots in one booking
+
+# Email: printed to the console unless a real backend is configured.
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "KAMMELNA <no-reply@kammelna.local>")

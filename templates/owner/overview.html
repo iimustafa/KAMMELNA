@@ -1,0 +1,135 @@
+{% extends "owner/base.html" %}
+{% load money %}
+
+{% block title %}لوحة التحكم | كملنا{% endblock %}
+
+{% block owner %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">هلا {{ user.first_name|default:user.username }}</h1>
+    <p class="muted">{{ today|date:"l j F Y" }} · ملخص {{ today|date:"F" }}</p>
+  </div>
+  <div class="head-row__actions">
+    <a class="btn btn--ghost" href="{% url 'owner:calendar' %}">التقويم</a>
+    <a class="btn" href="{% url 'stadiums:create' %}">+ أضف ملعب</a>
+  </div>
+</div>
+
+{% if not counts.stadiums %}
+  <div class="empty-box">
+    <span class="empty-box__icon">0</span>
+    <h2>ما أضفت ملاعب للحين</h2>
+    <p class="muted">أضف ملعبك، حدد أوقاته وسعره، وهنا بتشوف حجوزاته ودخله أول بأول.</p>
+    <a class="btn" href="{% url 'stadiums:create' %}">أضف أول ملعب</a>
+  </div>
+{% else %}
+
+<div class="strip strip--sm kpis">
+  <div>
+    <b class="num">{{ stats.bookings }}</b>
+    <small>حجز هالشهر</small>
+    <span class="delta"><span class="num">{{ stats.hours|floatformat:"-1" }}</span> ساعة · قيمتها <span class="num">{{ stats.value|riyals }}</span> ر.س</span>
+  </div>
+  <div>
+    <b class="num">{{ stats.collected|riyals }}</b>
+    <small>ر.س محصّلة هالشهر</small>
+    {% if stats.collected_change is not None %}
+      <span class="delta {% if stats.collected_change >= 0 %}delta--up{% else %}delta--down{% endif %}">
+        {% if stats.collected_change >= 0 %}▲ +{% else %}▼ {% endif %}<span class="num">{{ stats.collected_change }}%</span> عن نفس الفترة الشهر اللي فات
+      </span>
+    {% else %}
+      <span class="delta">بس الحجوزات اللي سجلت دفعها</span>
+    {% endif %}
+  </div>
+  <div>
+    <b class="num">{{ stats.upcoming_all }}</b>
+    <small>حجز جاي</small>
+    {% if stats.pending %}<a class="delta delta--warn" href="{% url 'owner:bookings' %}?show=pending">⏳ <span class="num">{{ stats.pending }}</span> تنتظر موافقتك</a>{% else %}<span class="delta">ما فيه طلبات تنتظر ردك</span>{% endif %}
+  </div>
+  <div>
+    <b class="num">{{ stats.occupancy }}%</b>
+    <small>نسبة الإشغال</small>
+    <span class="meter" style="--w: {{ stats.occupancy }}%" aria-hidden="true"></span>
+    <span class="delta">من أوقات العمل هالشهر</span>
+  </div>
+</div>
+
+{% if pending or due %}
+<article class="card attention">
+  <div class="card__head">
+    <h2 class="card__title">تحتاج إجراء منك</h2>
+    {% if stats.due_all.n %}<span class="muted">مستحق: <span class="num">{{ stats.due_all.t|riyals }}</span> ر.س من <span class="num">{{ stats.due_all.n }}</span> حجز انلعب</span>{% endif %}
+  </div>
+  {% if pending %}
+    <h3 class="sub">طلبات حجز تنتظر موافقتك</h3>
+    <div class="a-list">
+      {% for b in pending %}
+        <div class="a-row">
+          <span class="a-row__when"><b class="num">{{ b.start|date:"j/n" }}</b> <span class="num">{{ b.start|time:"g:i A" }}</span></span>
+          <span class="a-row__who"><b>{{ b.player }}</b><small class="muted">{{ b.stadium.name }} · <span class="num">{{ b.total_price|riyals }}</span> ر.س</small></span>
+          {% include "owner/_actions.html" %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% if due %}
+    <h3 class="sub">انلعبت وما سجلت الدفع</h3>
+    <div class="a-list">
+      {% for b in due %}
+        <div class="a-row">
+          <span class="a-row__when"><b class="num">{{ b.start|date:"j/n" }}</b> <span class="num">{{ b.start|time:"g:i A" }}</span></span>
+          <span class="a-row__who"><b>{{ b.player }}</b><small class="muted">{{ b.stadium.name }} · <span class="num">{{ b.total_price|riyals }}</span> ر.س</small></span>
+          {% include "owner/_actions.html" %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</article>
+{% endif %}
+
+<div class="o-grid">
+  <article class="card">
+    <div class="card__head">
+      <h2 class="card__title">الإيرادات اليومية</h2>
+      <span class="muted">{{ today|date:"F" }} · المحصّل بس</span>
+    </div>
+    {% include "owner/_bars.html" with bars=day_bars money=True dense=True caption="الإيرادات المحصلة لكل يوم" %}
+    <a class="link-arrow" href="{% url 'owner:reports' %}">التقرير المالي الكامل ←</a>
+  </article>
+
+  <article class="card">
+    <div class="card__head">
+      <h2 class="card__title">أكثر الأيام حجزًا</h2>
+      <span class="muted">آخر ٩٠ يوم</span>
+    </div>
+    {% include "owner/_bars.html" with bars=weekday_bars unit="حجز" caption="عدد الحجوزات لكل يوم في الأسبوع" %}
+  </article>
+</div>
+
+<article class="card">
+  <div class="card__head">
+    <h2 class="card__title">آخر الحجوزات</h2>
+    <a class="link-arrow" href="{% url 'owner:bookings' %}">كل الحجوزات ←</a>
+  </div>
+  <div class="d-table-wrap">
+    <table class="d-table">
+      <thead><tr><th scope="col">رقم الحجز</th><th scope="col">العميل</th><th scope="col">الملعب</th><th scope="col">الموعد</th><th scope="col">المبلغ</th><th scope="col">الحالة</th></tr></thead>
+      <tbody>
+        {% for booking in latest %}
+          <tr>
+            <th scope="row"><a class="num" href="{{ booking.get_absolute_url }}">{{ booking.reference }}</a></th>
+            <td>{{ booking.player }}</td>
+            <td>{{ booking.stadium.name }}</td>
+            <td><span class="num">{{ booking.start|date:"j/n" }}</span> · <span class="num">{{ booking.start|time:"g:i A" }}</span></td>
+            <td><span class="num">{{ booking.total_price|riyals }}</span> ر.س</td>
+            <td>{% include "bookings/_status.html" %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="muted">ما فيه حجوزات للحين.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</article>
+{% endif %}
+{% endblock %}

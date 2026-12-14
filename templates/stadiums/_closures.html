@@ -1,0 +1,12 @@
+<ul class="closures">
+  {% for c in closures %}
+    <li>
+      <span class="tag status status--{% if c.kind == 'maintenance' %}pending{% else %}cancelled{% endif %}">{{ c.get_kind_display }}</span>
+      <span><span class="num">{{ c.start|date:"j/n" }} {{ c.start|time:"g:i A" }}</span> ← <span class="num">{{ c.end|date:"j/n" }} {{ c.end|time:"g:i A" }}</span>{% if c.note %}<small class="muted d-sub">{{ c.note }}</small>{% endif %}</span>
+      <form method="post" action="{% url 'stadiums:closure_delete' c.stadium_id c.pk %}" data-confirm="تشيل هالإغلاق وترجع الأوقات متاحة؟">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="btn btn--sm btn--ghost" type="submit">شيله</button>
+      </form>
+    </li>
+  {% endfor %}
+</ul>
