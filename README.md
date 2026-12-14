@@ -139,11 +139,11 @@ Our mission is simple:
 
 <div align="center">
 
-| Color | Brand Role | Hex |
+| Color | Brand Role | Hex Code |
 |:---:|---|:---:|
-| <img src="https://placehold.co/35x35/101D3A/101D3A.png" alt="Navy"/> | Navy Blue | `#101D3A` |
-| <img src="https://placehold.co/35x35/1677FF/1677FF.png" alt="Electric Blue"/> | Electric Blue | `#1677FF` |
-| <img src="https://placehold.co/35x35/FFFFFF/FFFFFF.png" alt="White"/> | White | `#FFFFFF` |
+| <img src="https://dummyimage.com/35x35/101D3A/101D3A.png" width="35" height="35" alt="Navy Blue"> | Navy Blue | `#101D3A` |
+| <img src="https://dummyimage.com/35x35/1677FF/1677FF.png" width="35" height="35" alt="Electric Blue"> | Electric Blue | `#1677FF` |
+| <img src="https://dummyimage.com/35x35/FFFFFF/FFFFFF.png" width="35" height="35" alt="White"> | White | `#FFFFFF` |
 
 **Design Direction:** Bold · Energetic · Modern · Sports Technology
 
