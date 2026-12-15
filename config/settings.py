@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "assistant",
     "posters",
     "scouting",
+    "wallet",
 ]
 
 MIDDLEWARE = [
@@ -203,6 +204,25 @@ SCOUT_REMINDER_HOURS = [int(h) for h in os.getenv("SCOUT_REMINDER_HOURS", "24,3"
 SCOUT_REQUESTS_PER_DAY = env_int("SCOUT_REQUESTS_PER_DAY", 10)  # contact requests + trial invitations per scout
 SCOUT_VIEWS_PER_HOUR = env_int("SCOUT_VIEWS_PER_HOUR", 200)  # discovery pages and player profiles per scout
 SCOUT_REQUEST_EXPIRY_DAYS = env_int("SCOUT_REQUEST_EXPIRY_DAYS", 14)
+
+# Digital Player Passport in Apple Wallet and Google Wallet (wallet app; setup in README).
+# Every secret is read from the environment or from files outside the repository; nothing is stored in code.
+WALLET_SPORT = os.getenv("WALLET_SPORT", "كرة القدم")
+WALLET_TIMEOUT = env_int("WALLET_TIMEOUT", 8)  # seconds for calls to Apple and Google
+# Apple Wallet (PassKit). The .p12 holds the Pass Type ID certificate and its private key.
+APPLE_WALLET_PASS_TYPE_ID = os.getenv("APPLE_WALLET_PASS_TYPE_ID", "")  # e.g. pass.com.example.kammelna
+APPLE_WALLET_TEAM_ID = os.getenv("APPLE_WALLET_TEAM_ID", "")
+APPLE_WALLET_CERT_PATH = os.getenv("APPLE_WALLET_CERT_PATH", "")
+APPLE_WALLET_CERT_PASSWORD = os.getenv("APPLE_WALLET_CERT_PASSWORD", "")
+APPLE_WALLET_WWDR_PATH = os.getenv("APPLE_WALLET_WWDR_PATH", "")  # Apple WWDR intermediate (G4), PEM or DER
+# Where Wallet asks for updates. Apple requires HTTPS; defaults to SITE_URL/wallet/apple when SITE_URL is https.
+APPLE_WALLET_WEB_SERVICE_URL = os.getenv("APPLE_WALLET_WEB_SERVICE_URL", "")
+APPLE_WALLET_APNS_HOST = os.getenv("APPLE_WALLET_APNS_HOST", "https://api.push.apple.com")
+# Google Wallet (Generic pass). The service account JSON key file must stay on the server.
+GOOGLE_WALLET_ISSUER_ID = os.getenv("GOOGLE_WALLET_ISSUER_ID", "")
+GOOGLE_WALLET_SERVICE_ACCOUNT_FILE = os.getenv("GOOGLE_WALLET_SERVICE_ACCOUNT_FILE", "")
+GOOGLE_WALLET_CLASS_SUFFIX = os.getenv("GOOGLE_WALLET_CLASS_SUFFIX", "kammelna_player_passport")
+GOOGLE_WALLET_ORIGINS = env_list("GOOGLE_WALLET_ORIGINS", "") or [SITE_URL]
 
 # Matches
 MATCH_VOTE_HOURS = env_int("MATCH_VOTE_HOURS", 48)  # ratings and MVP voting stay open this long after a match

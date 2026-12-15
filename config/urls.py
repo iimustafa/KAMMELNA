@@ -17,6 +17,8 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("owner/", include("owner.urls")),
     path("me/scouts/", include("scouting.player_urls")),
+    path("me/wallet/", include("wallet.urls")),
+    path("wallet/", include("wallet.public_urls")),
     path("me/", include("player.urls")),
     path("p/<str:username>/", passport, name="passport"),
     path("matches/", include("matches.urls")),
