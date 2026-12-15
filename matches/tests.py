@@ -276,6 +276,12 @@ class OrganizerToolsTests(MatchSetup):
         self.match.refresh_from_db()
         self.assertEqual((self.match.status, self.match.cancel_reason), (Match.Status.CANCELLED, "مطر"))
 
+    def test_qr_is_a_standalone_svg(self):
+        self.client.force_login(self.p2)
+        response = self.client.get(reverse("matches:qr", args=[self.match.pk]))
+        self.assertEqual(response["Content-Type"], "image/svg+xml")
+        self.assertIn(b'xmlns="http://www.w3.org/2000/svg"', response.content)
+
     def test_views_reject_other_players(self):
         self.client.force_login(self.p2)
         self.assertEqual(self.client.get(reverse("matches:edit", args=[self.match.pk])).status_code, 403)

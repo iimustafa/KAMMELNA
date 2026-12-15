@@ -1,3 +1,4 @@
+import io
 from datetime import datetime, time, timedelta
 
 import segno
@@ -100,8 +101,9 @@ def match_qr(request, pk):
     match = get_object_or_404(Match, pk=pk)
     entry = get_object_or_404(Participant, match=match, player=request.user, status=Participant.Status.JOINED)
     url = absolute(f"/matches/{match.pk}/checkin/{entry.checkin_code}/")
-    svg = segno.make(url, error="m").svg_inline(scale=6, dark="#07060B", light="#FFFFFF", border=2)
-    return HttpResponse(svg, content_type="image/svg+xml")
+    buffer = io.BytesIO()
+    segno.make(url, error="m").save(buffer, kind="svg", scale=6, dark="#07060B", light="#FFFFFF", border=2)
+    return HttpResponse(buffer.getvalue(), content_type="image/svg+xml")
 
 
 @login_required
