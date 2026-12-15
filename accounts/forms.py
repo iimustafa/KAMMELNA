@@ -2,8 +2,9 @@ from datetime import date
 
 from django import forms
 from django.contrib.auth import authenticate
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm, UserCreationForm
 from django.core.validators import RegexValidator
+from django.urls import reverse
 
 from .models import COUNTRY_CODE, Profile, User, normalize_phone, phone_validator
 
@@ -256,3 +257,61 @@ class ProfileUpdateForm(forms.ModelForm):
             self.fields["date_of_birth"].error_messages["invalid"] = "التاريخ غلط، تأكد من اليوم والشهر."
             with_placeholder(self.fields["position"], "اختر مركزك")
             with_placeholder(self.fields["preferred_foot"], "اختر")
+
+
+# ---- Forgotten password ----
+
+def _reset_minutes():
+    from django.conf import settings
+
+    return settings.PASSWORD_RESET_TIMEOUT // 60
+
+
+class ResetRequestForm(PasswordResetForm):
+    """Ask for the account's email and send a one-time reset link, in the site's Arabic email style.
+
+    Like Django's form, it never says whether the email has an account, so nobody can use it to find users.
+    """
+
+    email = forms.EmailField(
+        label="إيميلك", max_length=254,
+        widget=forms.EmailInput(attrs={"autocomplete": "email", "dir": "ltr", "placeholder": "name@example.com"}),
+        error_messages={"required": "اكتب إيميلك.", "invalid": "اكتب إيميل صحيح، مثل name@example.com"},
+    )
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email, html_email_template_name=None):
+        from notifications.services import send_email
+
+        user = context["user"]
+        link = reverse("accounts:password_reset_confirm", kwargs={"uidb64": context["uid"], "token": context["token"]})
+        send_email(user, "رابط تغيير كلمة السر", [
+            "وصلنا طلب لتغيير كلمة السر حقت حسابك في كملنا.",
+            "اضغط الزر تحت واختر كلمة سر جديدة.",
+            f"الرابط يشتغل مرة وحدة بس، وينتهي بعد {_reset_minutes()} دقيقة.",
+            "ما طلبت هالشي؟ تجاهل الإيميل، وكلمة السر حقتك ما بتتغير.",
+        ], link, "غيّر كلمة السر", always=True)
+
+
+class NewPasswordForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["new_password1"].label = "كلمة السر الجديدة"
+        self.fields["new_password1"].help_text = PASSWORD_HELP
+        self.fields["new_password2"].label = "أكّد كلمة السر الجديدة"
+        self.fields["new_password2"].help_text = ""
+        self.fields["new_password1"].error_messages["required"] = "اكتب كلمة السر الجديدة."
+        self.fields["new_password2"].error_messages["required"] = "أكّد كلمة السر الجديدة."
+        self.error_messages["password_mismatch"] = "كلمتين السر مو نفس بعض."
+
+    def save(self, commit=True):
+        from notifications.services import send_email
+
+        user = super().save(commit)
+        if commit:
+            # Tell the owner, in case it wasn't them.
+            send_email(user, "تغيّرت كلمة السر", [
+                "تم تغيير كلمة السر حقت حسابك في كملنا.",
+                "لو أنت اللي غيّرتها فما عليك شي.",
+                "ما غيّرتها أنت؟ غيّرها الحين من «نسيت كلمة السر» وتواصل معنا.",
+            ], reverse("accounts:login"), "سجّل دخول", always=True)
+        return user

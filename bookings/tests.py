@@ -443,6 +443,7 @@ class ReviewAndNotificationTests(TestCase):
         self.assertEqual(review.reply, "شكرًا")
         self.assertIsNotNone(review.replied_at)
 
+    @override_settings(NOTIFY_BY_EMAIL=True, NOTIFY_BY_SMS=True)
     def test_emails(self):
         from django.core import mail
 

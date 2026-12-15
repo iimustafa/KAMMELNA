@@ -5,7 +5,7 @@
 - unifonic : Unifonic REST API — needs SMS_UNIFONIC_APP_SID and SMS_SENDER
 - taqnyat  : Taqnyat API — needs SMS_TAQNYAT_TOKEN and SMS_SENDER
 
-Sending never raises: a failed SMS must not break a booking.
+Nothing is sent while NOTIFY_BY_SMS is off. Sending never raises: a failed SMS must not break a booking.
 """
 import json
 import logging
@@ -47,7 +47,7 @@ def _taqnyat(phone, text):
 
 
 def send_sms(phone, text):
-    if not phone:
+    if not phone or not settings.NOTIFY_BY_SMS:
         return False
     backend = settings.SMS_BACKEND
     try:

@@ -75,10 +75,15 @@ def ask(conversation, question, client=None):
     On success, the conversation's history and transcript gain this turn (the caller saves it).
     On failure, nothing is added and AssistantUnavailable is raised with an Arabic message.
     """
-    import anthropic
-
     if not settings.ASSISTANT_ENABLED:
         raise AssistantUnavailable("المساعد موقف حاليًا.")
+    if settings.ASSISTANT_PROVIDER != "claude":
+        from . import free
+
+        return free.ask(conversation, question)
+
+    import anthropic
+
     client = client or _client()
     user = conversation.user
     messages = list(conversation.history)

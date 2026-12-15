@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
@@ -84,7 +85,10 @@ def settings_view(request):
         password.fields[name].help_text = ""
     password.error_messages["password_incorrect"] = "كلمة السر الحالية غلط."
     password.error_messages["password_mismatch"] = "كلمتين السر الجديدة مو نفس بعض."
-    return render(request, "player/settings.html", {"section": "settings", "prefs": prefs, "password": password})
+    return render(request, "player/settings.html", {
+        "section": "settings", "prefs": prefs, "password": password,
+        "outside_channels": settings.NOTIFY_BY_EMAIL or settings.NOTIFY_BY_SMS,
+    })
 
 
 @_not_owner

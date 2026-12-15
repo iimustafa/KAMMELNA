@@ -26,6 +26,10 @@
 
   <article class="card">
     <h2 class="card__title">الإشعارات</h2>
+    {% if not outside_channels %}
+    <p class="muted">إشعارات التطبيق توصلك دائمًا 🔔</p>
+    <p class="field__help">التنبيهات بالإيميل والرسائل النصية بتتفعّل قريبًا.</p>
+    {% else %}
     <p class="muted">إشعارات التطبيق توصلك دائمًا. اختر وش يوصلك برّا كملنا:</p>
     <form method="post" class="form form--tight">
       {% csrf_token %}
@@ -35,6 +39,7 @@
       {% if not user.phone %}<p class="field__help">أضف رقم جوالك من «عدّل» عشان توصلك الرسائل النصية.</p>{% endif %}
       <div class="form__actions"><button class="btn" type="submit" name="save_prefs">احفظ</button></div>
     </form>
+    {% endif %}
   </article>
 
   <article class="card">

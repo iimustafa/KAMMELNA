@@ -82,6 +82,7 @@ class ToolTests(Data):
         self.assertTrue(tools.run(self.player, "drop_tables", {})[1])
 
 
+@override_settings(ASSISTANT_PROVIDER="claude", ASSISTANT_MODEL="claude-opus-5-5")
 class AskTests(Data):
     def test_tool_loop(self):
         client = FakeClient(
@@ -151,3 +152,92 @@ class ChatFormatTests(TestCase):
         html = self.render("<script>alert(1)</script> **مهم**")
         self.assertNotIn("<script>", html)
         self.assertIn("<b>مهم</b>", html)
+
+
+@override_settings(ASSISTANT_PROVIDER="gemini", ASSISTANT_API_KEY="test-key", ASSISTANT_FREE_MODEL="", ASSISTANT_BASE_URL="")
+class FreeProviderTests(Data):
+    def fake(self, *replies, error=None):
+        from unittest import mock
+
+        from . import free
+
+        calls = []
+
+        def post(url, payload, key):
+            calls.append((url, json.loads(json.dumps(payload)), key))
+            if error:
+                raise error
+            return replies[len(calls) - 1]
+
+        patcher = mock.patch.object(free, "_post", side_effect=post)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return calls
+
+    @staticmethod
+    def reply(content=None, tool_calls=None):
+        message = {"role": "assistant", "content": content}
+        if tool_calls:
+            message["tool_calls"] = tool_calls
+        return {"choices": [{"message": message, "finish_reason": "tool_calls" if tool_calls else "stop"}]}
+
+    def test_tool_loop(self):
+        calls = self.fake(
+            self.reply(tool_calls=[{"id": "c1", "type": "function", "extra_content": {"google": {"thought_signature": "sig"}},
+                                    "function": {"name": "search_matches", "arguments": '{"city": "الرياض"}'}}]),
+            self.reply("<think>أفكر</think>لقيت لك مباراة بكرة 👌"),
+        )
+        chat = Conversation.objects.create(user=self.player, provider="gemini")
+        answer = ask(chat, "فيه مباريات بكرة؟")
+        self.assertEqual(answer, "لقيت لك مباراة بكرة 👌")
+        url, payload, key = calls[0]
+        self.assertEqual(url, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
+        self.assertEqual(key, "test-key")
+        self.assertEqual(payload["model"], "gemini-3.5-flash-lite")
+        self.assertEqual(payload["messages"][0]["role"], "system")
+        self.assertIn("[سياق]", payload["messages"][-1]["content"])
+        self.assertNotIn("additionalProperties", json.dumps(payload["tools"]))
+        replayed = calls[1][1]["messages"][-2]["tool_calls"][0]
+        self.assertEqual(replayed["extra_content"], {"google": {"thought_signature": "sig"}})
+        tool_message = calls[1][1]["messages"][-1]
+        self.assertEqual(tool_message["role"], "tool")
+        self.assertIn(self.match.get_absolute_url(), tool_message["content"])
+        self.assertEqual(chat.turns, 1)
+
+    def test_bad_tool_arguments_go_back_as_errors(self):
+        calls = self.fake(
+            self.reply(tool_calls=[{"id": "c1", "type": "function", "function": {"name": "search_matches", "arguments": "{oops"}}]),
+            self.reply("تمام"),
+        )
+        ask(Conversation.objects.create(user=self.player, provider="gemini"), "x")
+        self.assertTrue(calls[1][1]["messages"][-1]["content"].startswith("ERROR:"))
+
+    def test_rate_limit_message(self):
+        import io
+        import urllib.error
+
+        error = urllib.error.HTTPError("u", 429, "Too Many Requests", {}, io.BytesIO(b"{}"))
+        self.fake(error=error)
+        with self.assertRaisesMessage(AssistantUnavailable, "المجاني"):
+            ask(Conversation.objects.create(user=self.player, provider="gemini"), "x")
+
+    @override_settings(ASSISTANT_API_KEY="")
+    def test_needs_key(self):
+        with self.assertRaisesMessage(AssistantUnavailable, "ASSISTANT_API_KEY"):
+            ask(Conversation.objects.create(user=self.player, provider="gemini"), "x")
+
+    @override_settings(ASSISTANT_PROVIDER="ollama", ASSISTANT_API_KEY="")
+    def test_ollama_needs_no_key(self):
+        calls = self.fake(self.reply("هلا"))
+        ask(Conversation.objects.create(user=self.player, provider="ollama"), "x")
+        self.assertEqual(calls[0][0], "http://localhost:11434/v1/chat/completions")
+        self.assertEqual(calls[0][2], "")
+
+    def test_chat_page_keeps_providers_apart(self):
+        Conversation.objects.create(user=self.player, provider="claude", turns=1,
+                                    transcript=[{"role": "user", "text": "سؤال كلود القديم"}])
+        self.fake(self.reply("جواب مجاني"))
+        self.client.force_login(self.player)
+        self.assertNotContains(self.client.get(reverse("assistant:chat")), "سؤال كلود القديم")
+        self.client.post(reverse("assistant:chat"), {"question": "هلا"})
+        self.assertContains(self.client.get(reverse("assistant:chat")), "جواب مجاني")

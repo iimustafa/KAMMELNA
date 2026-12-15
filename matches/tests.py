@@ -59,7 +59,7 @@ class OpenAndJoinTests(MatchSetup):
         third = join_match(match, p3)
         self.assertEqual(third.status, Participant.Status.WAITING)
         self.assertEqual(join_match(match, p4).waiting_position(), 2)
-        with override_settings(SMS_BACKEND="locmem"), self.captureOnCommitCallbacks(execute=True):
+        with override_settings(SMS_BACKEND="locmem", NOTIFY_BY_EMAIL=True, NOTIFY_BY_SMS=True), self.captureOnCommitCallbacks(execute=True):
             sms.outbox.clear()
             promoted = leave_match(match, p2)
         self.assertEqual(promoted.player, p3)

@@ -141,6 +141,8 @@ def env_int(name, default):
     except ValueError:
         return default
 
+PASSWORD_RESET_TIMEOUT = env_int("PASSWORD_RESET_TIMEOUT", 60 * 60)  # reset links work for one hour
+
 
 # Booking rules (Phase 2)
 BOOKING_WINDOW_DAYS = env_int("BOOKING_WINDOW_DAYS", 30)  # how far ahead players can book
@@ -160,15 +162,28 @@ EMAIL_TIMEOUT = 10
 # Full address of the site, used for links in emails and SMS and for QR check-in codes.
 SITE_URL = os.getenv("SITE_URL", "http://127.0.0.1:8000")
 
+# Booking and match messages outside the app. Off until email and SMS are set up; in-app notifications always work.
+# Password-reset emails are sent either way.
+NOTIFY_BY_EMAIL = env_bool("NOTIFY_BY_EMAIL", False)
+NOTIFY_BY_SMS = env_bool("NOTIFY_BY_SMS", False)
+
 # SMS for booking status: console (print only), unifonic or taqnyat. See notifications/sms.py.
 SMS_BACKEND = os.getenv("SMS_BACKEND", "console")
 SMS_SENDER = os.getenv("SMS_SENDER", "KAMMELNA")
 SMS_UNIFONIC_APP_SID = os.getenv("SMS_UNIFONIC_APP_SID", "")
 SMS_TAQNYAT_TOKEN = os.getenv("SMS_TAQNYAT_TOKEN", "")
 
-# Smart assistant (Claude API). The SDK reads ANTHROPIC_API_KEY from the environment (.env).
+# Smart assistant. ASSISTANT_PROVIDER picks the AI behind it:
+#   claude  : Claude API (paid). The SDK reads ANTHROPIC_API_KEY from the environment (.env).
+#   gemini, groq : free tiers of OpenAI-compatible APIs; need ASSISTANT_API_KEY.
+#   ollama  : a model running on this machine (free, no key).
+#   custom  : any OpenAI-compatible API; set ASSISTANT_BASE_URL and ASSISTANT_FREE_MODEL.
 ASSISTANT_ENABLED = env_bool("ASSISTANT_ENABLED", True)
-ASSISTANT_MODEL = os.getenv("ASSISTANT_MODEL", "claude-opus-5-5")
+ASSISTANT_PROVIDER = os.getenv("ASSISTANT_PROVIDER", "claude").strip().lower()
+ASSISTANT_MODEL = os.getenv("ASSISTANT_MODEL", "claude-opus-5-5")  # Claude model
+ASSISTANT_API_KEY = os.getenv("ASSISTANT_API_KEY", "")  # key for gemini, groq or custom
+ASSISTANT_BASE_URL = os.getenv("ASSISTANT_BASE_URL", "")  # override the provider's address
+ASSISTANT_FREE_MODEL = os.getenv("ASSISTANT_FREE_MODEL", "")  # override the provider's default model
 ASSISTANT_MAX_TURNS = env_int("ASSISTANT_MAX_TURNS", 20)  # questions per conversation before starting a new one
 
 # Matches

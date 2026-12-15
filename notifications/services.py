@@ -22,9 +22,14 @@ def absolute(url):
     return settings.SITE_URL.rstrip("/") + url
 
 
-def send_email(user, subject, lines, url="", action=""):
-    """A short Arabic RTL email with a plain-text twin. ``lines`` are paragraphs; ``url`` is the button link."""
+def send_email(user, subject, lines, url="", action="", *, always=False):
+    """A short Arabic RTL email with a plain-text twin. ``lines`` are paragraphs; ``url`` is the button link.
+
+    Skipped while NOTIFY_BY_EMAIL is off, unless ``always`` (account security emails such as password reset).
+    """
     if not user or not user.email:
+        return False
+    if not (always or settings.NOTIFY_BY_EMAIL):
         return False
     context = {
         "name": user.first_name or user.username, "subject": subject, "lines": lines,

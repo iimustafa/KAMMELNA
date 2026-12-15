@@ -243,6 +243,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .auth__card > .muted { margin-bottom: 2rem; }
 .auth__switch { margin-top: 1.6rem; color: var(--mute); text-align: center; }
 .auth__switch a { color: var(--mint); font-weight: 600; }
+.login-form__forgot { margin: -.5rem 0 0; font-size: .9rem; }
+.login-form__forgot a { color: var(--mint); }
+.auth__notes { margin: 1.2rem 0 1.6rem; padding-inline-start: 1.1rem; color: var(--mute); display: grid; gap: .4rem; }
 
 .form { display: grid; gap: 1.1rem; }
 .form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }

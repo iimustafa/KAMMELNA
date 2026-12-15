@@ -17,7 +17,8 @@ EXAMPLES = [
 
 
 def _current(user):
-    return Conversation.objects.filter(user=user).first()
+    """The latest chat, if it was made with the AI configured now (a chat can't switch providers midway)."""
+    return Conversation.objects.filter(user=user, provider=settings.ASSISTANT_PROVIDER).first()
 
 
 @login_required
@@ -31,7 +32,7 @@ def chat(request):
             messages.error(request, "اكتب سؤالك.")
             return redirect("assistant:chat")
         if conversation is None or conversation.turns >= settings.ASSISTANT_MAX_TURNS:
-            conversation = Conversation(user=request.user)
+            conversation = Conversation(user=request.user, provider=settings.ASSISTANT_PROVIDER)
         try:
             ask(conversation, question)
         except AssistantUnavailable as error:
@@ -52,5 +53,5 @@ def chat(request):
 @require_POST
 def reset(request):
     # A new chat starts fresh; old ones are kept for the record but no longer shown.
-    Conversation.objects.create(user=request.user)
+    Conversation.objects.create(user=request.user, provider=settings.ASSISTANT_PROVIDER)
     return redirect("assistant:chat")

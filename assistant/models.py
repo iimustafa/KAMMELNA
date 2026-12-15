@@ -7,6 +7,7 @@ class Conversation(models.Model):
     turns, tool calls and thinking blocks replay unchanged); ``transcript`` is what the player sees."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="assistant_chats")
+    provider = models.CharField(max_length=20, default="claude")  # history formats differ between providers
     history = models.JSONField(default=list)
     transcript = models.JSONField(default=list)
     turns = models.PositiveSmallIntegerField(default=0)

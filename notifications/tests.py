@@ -15,7 +15,7 @@ from .models import Notification
 from .services import mark_read, notify
 
 
-@override_settings(SMS_BACKEND="locmem")
+@override_settings(SMS_BACKEND="locmem", NOTIFY_BY_EMAIL=True, NOTIFY_BY_SMS=True)
 class NotifyTests(TestCase):
     def setUp(self):
         sms.outbox.clear()
@@ -58,7 +58,7 @@ class NotifyTests(TestCase):
         self.assertEqual(mark_read(self.user), 0)
 
 
-@override_settings(SMS_BACKEND="locmem")
+@override_settings(SMS_BACKEND="locmem", NOTIFY_BY_EMAIL=True, NOTIFY_BY_SMS=True)
 class BookingStatusMessageTests(TestCase):
     """Every booking status change reaches the player by email and SMS, in Saudi dialect."""
 
@@ -112,3 +112,31 @@ class BookingStatusMessageTests(TestCase):
         self.book()
         self.assertEqual(self.player_texts(), [])
         self.assertTrue(self.player_subjects())
+
+
+@override_settings(SMS_BACKEND="locmem", NOTIFY_BY_EMAIL=False, NOTIFY_BY_SMS=False)
+class SwitchedOffTests(TestCase):
+    """Until email and SMS are set up, only in-app notifications go out."""
+
+    def setUp(self):
+        sms.outbox.clear()
+        self.owner = make_user("owner", User.Role.STADIUM_OWNER)
+        self.player = make_user("player", phone="551112222")
+
+    def test_booking_sends_nothing_outside_the_app(self):
+        day = timezone.localdate() + timedelta(days=2)
+        stadium = make_stadium(self.owner, hours=(time(16), time(23)), price_per_hour=Decimal("200"))
+        with self.captureOnCommitCallbacks(execute=True):
+            create_booking(player=self.player, stadium=stadium, day=day, start=local(day, 18), slot_count=1)
+        self.assertEqual(mail.outbox, [])
+        self.assertEqual(sms.outbox, [])
+        self.assertTrue(Notification.objects.filter(user=self.player).exists())
+        self.assertTrue(Notification.objects.filter(user=self.owner).exists())
+
+    def test_password_reset_still_emails(self):
+        self.client.post(reverse("accounts:password_reset"), {"email": self.player.email})
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_settings_page_says_coming_soon(self):
+        self.client.force_login(self.player)
+        self.assertContains(self.client.get(reverse("player:settings")), "بتتفعّل قريبًا")

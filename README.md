@@ -324,7 +324,7 @@ The three rule values are set in `.env` (see `.env.example`).
 
 **Booking status messages**
 
-Every status change (request received, confirmed, accepted, rejected, cancelled, attendance recorded) reaches the player in the app, by email and by SMS, in Saudi dialect. Players turn email or SMS off from `/me/settings/`. Emails and SMS go out after the booking is saved, and a failed send never breaks a booking.
+Every status change (request received, confirmed, accepted, rejected, cancelled, attendance recorded) reaches the player in the app, and also by email and SMS, in Saudi dialect, once those are turned on with `NOTIFY_BY_EMAIL=True` and `NOTIFY_BY_SMS=True` in `.env` (both off for now; password-reset emails are sent either way). Players turn email or SMS off from `/me/settings/`. Emails and SMS go out after the booking is saved, and a failed send never breaks a booking.
 
 SMS uses `SMS_BACKEND`: `console` prints messages in the server terminal (the default, nothing is sent), `unifonic` needs `SMS_UNIFONIC_APP_SID` and `SMS_SENDER`, `taqnyat` needs `SMS_TAQNYAT_TOKEN` and `SMS_SENDER`.
 
@@ -332,7 +332,7 @@ SMS uses `SMS_BACKEND`: `console` prints messages in the server terminal (the de
 
 ## 👤 Player Area
 
-Players sign in with their phone number (the field starts with 🇸🇦 +966) or their email, and land on their dashboard.
+Players sign in with their phone number (the field starts with 🇸🇦 +966) or their email, and land on their dashboard. Forgot the password? «نسيت كلمة السر؟» on the login page emails a one-time reset link (valid for one hour).
 
 | Page | URL |
 |---|---|
@@ -357,7 +357,17 @@ Players sign in with their phone number (the field starts with 🇸🇦 +966) or
 
 **AI team balancer.** Splits players into two even sides from each player's level, position and the ratings other players gave them. It runs on the server and needs no API key.
 
-**AI assistant.** Uses the Claude API (`ASSISTANT_MODEL`, default `claude-opus-5-5`). It answers only from the platform's data (matches, stadiums, free slots, tournaments, services and the player's own stats) through tools, and never makes up matches, prices or times. Set `ANTHROPIC_API_KEY` in `.env` to turn it on.
+**AI assistant.** It answers only from the platform's data (matches, stadiums, free slots, tournaments, services and the player's own stats) through tools, and never makes up matches, prices or times. Pick the AI behind it with `ASSISTANT_PROVIDER` in `.env`:
+
+| Provider | Cost | Setup in `.env` |
+|---|---|---|
+| `claude` (default) | Paid | `ANTHROPIC_API_KEY` from https://console.anthropic.com (model: `ASSISTANT_MODEL`, default `claude-opus-5-5`) |
+| `gemini` | Free tier | `ASSISTANT_API_KEY` from https://aistudio.google.com/apikey |
+| `groq` | Free tier | `ASSISTANT_API_KEY` from https://console.groq.com/keys |
+| `ollama` | Free, runs on your computer | Install Ollama and run `ollama pull qwen3`; no key |
+| `custom` | Depends | Any OpenAI-compatible API: `ASSISTANT_BASE_URL`, `ASSISTANT_FREE_MODEL`, `ASSISTANT_API_KEY` |
+
+`ASSISTANT_FREE_MODEL` overrides the default model of `gemini`, `groq` or `ollama`. Free tiers have rate limits; when one is reached, players see a short "try again in a minute" message. Restart the server after changing `.env`.
 
 ---
 

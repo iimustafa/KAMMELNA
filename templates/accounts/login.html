@@ -27,6 +27,7 @@
   <div data-method="phone">{% include "partials/field.html" with field=form.phone hide_optional=True %}</div>
   <div data-method="email">{% include "partials/field.html" with field=form.email hide_optional=True %}</div>
   {% include "partials/field.html" with field=form.password %}
+  <p class="login-form__forgot"><a href="{% url 'accounts:password_reset' %}">نسيت كلمة السر؟</a></p>
   <button type="submit" class="btn btn--block btn--lg">دخول</button>
 </form>
 
