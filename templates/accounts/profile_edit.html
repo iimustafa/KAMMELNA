@@ -1,12 +1,11 @@
-{% extends "base.html" %}
+{% extends "player/base.html" %}
 
 {% block title %}عدّل ملفك | كملنا{% endblock %}
 
-{% block content %}
-<section class="sec--tight" style="padding-top:8rem">
-  <div class="container container--narrow">
+{% block panel %}
+  <div class="o-narrow">
     <a class="link-back" href="{% url 'accounts:profile' %}">→ ارجع لملفك</a>
-    <h1 class="d page-title">عدّل ملفك</h1>
+    <h1 class="d o-title">عدّل ملفك</h1>
 
     <form method="post" enctype="multipart/form-data" class="form" novalidate>
       {% csrf_token %}
@@ -17,6 +16,7 @@
           {% include "partials/field.html" with field=user_form.first_name %}
           {% include "partials/field.html" with field=user_form.last_name %}
         </div>
+        {% include "partials/field.html" with field=user_form.username %}
         <div class="form__row">
           {% include "partials/field.html" with field=user_form.email %}
           {% include "partials/field.html" with field=user_form.phone %}
@@ -53,5 +53,4 @@
       </div>
     </form>
   </div>
-</section>
 {% endblock %}

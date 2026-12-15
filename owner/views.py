@@ -339,7 +339,7 @@ def review_reply(request, pk):
 def settings_view(request):
     profile = request.user.profile
     if request.method == "POST":
-        user_form = UserUpdateForm(request.POST, instance=request.user)
+        user_form = UserUpdateForm(request.POST, instance=request.user, with_username=False)
         profile_form = ProfileUpdateForm(request.POST, request.FILES, instance=profile, player=False)
         notify_form = NotificationForm(request.POST, instance=profile)
         if user_form.is_valid() and profile_form.is_valid() and notify_form.is_valid():
@@ -350,7 +350,7 @@ def settings_view(request):
             messages.success(request, "انحفظت الإعدادات.")
             return redirect("owner:settings")
     else:
-        user_form = UserUpdateForm(instance=request.user)
+        user_form = UserUpdateForm(instance=request.user, with_username=False)
         profile_form = ProfileUpdateForm(instance=profile, player=False)
         notify_form = NotificationForm(instance=profile)
     return render(request, "owner/settings.html", {

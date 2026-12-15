@@ -7,13 +7,25 @@
 <h1>هلا والله، رجعت!</h1>
 <p class="muted">ادخل وكمّل من وين ما وقفت.</p>
 
-<form method="post" class="form" novalidate>
+<form method="post" class="form login-form" novalidate data-login-form>
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
-  {% if form.non_field_errors %}
-    <div class="alert alert--error">الرقم أو كلمة السر غلط، جرّب مرة ثانية.</div>
-  {% endif %}
-  {% include "partials/field.html" with field=form.username %}
+  {% for error in form.non_field_errors %}<div class="alert alert--error">{{ error }}</div>{% endfor %}
+
+  <fieldset class="method-pick">
+    <legend>{{ form.method.label }}</legend>
+    <div class="seg seg--block" role="radiogroup">
+      {% for radio in form.method %}
+        <label class="seg__opt">
+          <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" id="{{ radio.id_for_label }}"{% if radio.data.value == form.chosen_method %} checked{% endif %}>
+          <span>{{ radio.choice_label }}</span>
+        </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div data-method="phone">{% include "partials/field.html" with field=form.phone hide_optional=True %}</div>
+  <div data-method="email">{% include "partials/field.html" with field=form.email hide_optional=True %}</div>
   {% include "partials/field.html" with field=form.password %}
   <button type="submit" class="btn btn--block btn--lg">دخول</button>
 </form>

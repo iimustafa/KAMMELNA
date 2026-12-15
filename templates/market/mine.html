@@ -1,0 +1,20 @@
+{% extends "player/base.html" %}
+
+{% block title %}خدماتي | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div><h1 class="d o-title">خدماتي</h1><p class="muted">الخدمات اللي تعرضها في السوق الرياضي.</p></div>
+  <div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'market:requests' %}">الطلبات{% if pending %} <span class="count"><span class="num">{{ pending }}</span></span>{% endif %}</a><a class="btn" href="{% url 'market:create' %}">+ اعرض خدمة</a></div>
+</div>
+{% for s in services %}
+  <div class="b-row">
+    <span class="sv-card__icon" aria-hidden="true">{{ s.icon }}</span>
+    <span class="b-row__main"><b><a href="{{ s.get_absolute_url }}">{{ s.title }}</a></b><small class="muted">{{ s.get_category_display }} · {{ s.city }} · <span class="num">{{ s.price|floatformat:"-2" }}</span> ر.س {{ s.get_unit_display }}</small></span>
+    {% if s.is_active %}<span class="tag tag--mint">معروضة</span>{% else %}<span class="tag tag--dark">موقفة</span>{% endif %}
+    <a class="btn btn--ghost btn--sm" href="{% url 'market:edit' s.pk %}">عدّل</a>
+  </div>
+{% empty %}
+  <div class="empty-box"><h2>ما عرضت خدمات للحين</h2><p class="muted">اعرض خدمتك وخلّ اللاعبين والفرق يطلبونك.</p><a class="btn" href="{% url 'market:create' %}">اعرض خدمة</a></div>
+{% endfor %}
+{% endblock %}

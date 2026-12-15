@@ -1,0 +1,125 @@
+{% extends "player/base.html" %}
+
+{% block title %}لوحة اللاعب | كملنا{% endblock %}
+
+{% block panel %}
+<section class="p-welcome">
+  <div>
+    <h1 class="d o-title">أهلًا، {{ user.first_name|default:user.username }} 👋</h1>
+    <p class="muted">جاهز لمباراتك القادمة؟</p>
+  </div>
+  <div class="head-row__actions">
+    <a class="btn" href="{% url 'matches:list' %}">ابحث عن مباراة</a>
+    <a class="btn btn--vio" href="{% url 'stadiums:list' %}">احجز ملعبًا</a>
+  </div>
+</section>
+
+<div class="strip strip--sm kpis p-kpis">
+  <div>
+    <b class="num">{{ stats.played }}</b>
+    <small>مباراة لعبتها</small>
+  </div>
+  <div>
+    <b class="num">{% if stats.rating is not None %}{{ stats.rating }}{% else %}—{% endif %}</b>
+    <small>تقييمك</small>
+    <span class="delta">{% if stats.ratings_count %}من <span class="num">{{ stats.ratings_count }}</span> تقييم{% else %}العب وخلّ اللاعبين يقيّمونك{% endif %}</span>
+  </div>
+  <div>
+    <b class="num">{{ stats.mvp }}</b>
+    <small>مرات MVP</small>
+  </div>
+  <div>
+    <b class="num">{{ stats.teams }}</b>
+    <small>فرقك</small>
+  </div>
+</div>
+
+<div class="o-grid o-grid--side">
+  <div class="dash-main">
+    <article class="card next-up">
+      <div class="card__head"><h2 class="card__title">المباراة القادمة</h2></div>
+      {% if next_up %}
+        <a class="next-up__body" href="{{ next_up.url }}">
+          <span class="next-up__date"><b class="num">{{ next_up.start|date:"j" }}</b><small>{{ next_up.start|date:"F" }}</small></span>
+          <span class="next-up__main">
+            <b>{{ next_up.title }}</b>
+            <span class="muted">{{ next_up.place.name }} · {{ next_up.place.district }}</span>
+            <span>{{ next_up.start|date:"l" }} · <span class="num">{{ next_up.start|time:"g:i A" }}</span></span>
+          </span>
+          <span class="next-up__go">التفاصيل ←</span>
+        </a>
+      {% else %}
+        <div class="empty-box empty-box--sm">
+          <p class="muted">ما عندك مباراة جاية. لقّ مباراة قريبة منك أو احجز ملعب.</p>
+          <a class="btn btn--sm" href="{% url 'matches:list' %}">استكشف المباريات</a>
+        </div>
+      {% endif %}
+    </article>
+
+    <article class="card">
+      <div class="card__head">
+        <h2 class="card__title">المباريات اللي انضممت لها</h2>
+        <a class="link-arrow" href="{% url 'bookings:mine' %}">حجوزاتي ←</a>
+      </div>
+      {% for row in coming %}
+        <a class="mini-row" href="{{ row.url }}">
+          <span class="num">{{ row.start|date:"j/n" }} · {{ row.start|time:"g:i A" }}</span>
+          <span>{{ row.title }}</span>
+          <small class="muted">{{ row.place.name }}
+            {% if row.kind == "match" and row.entry.is_waiting %} · <span class="tag tag--dark tag--xs">قائمة الانتظار #{{ row.entry.waiting_position }}</span>{% endif %}
+            {% if row.kind == "booking" and row.booking.is_pending %} · <span class="tag tag--xs status--pending">بانتظار الموافقة</span>{% endif %}
+          </small>
+        </a>
+      {% empty %}
+        <p class="muted">لا شيء غير المباراة القادمة. انضم لمباراة ثانية!</p>
+      {% endfor %}
+    </article>
+
+    <section class="card" aria-labelledby="sugg">
+      <div class="card__head">
+        <h2 class="card__title" id="sugg">مباريات مقترحة {% if user.profile.city %}قريبة منك في {{ user.profile.city }}{% else %}لك{% endif %}</h2>
+        <a class="link-arrow" href="{% url 'matches:list' %}{% if user.profile.city %}?city={{ user.profile.city|urlencode }}{% endif %}">كل المباريات ←</a>
+      </div>
+      {% if suggested %}
+        <div class="m-grid m-grid--2">
+          {% for match in suggested %}{% include "matches/_card.html" %}{% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">ما فيه مباريات مفتوحة تناسب مستواك الحين. افتح مباراة من حجزك وخلّ اللاعبين يكملونك!</p>
+        <a class="btn btn--sm btn--ghost" href="{% url 'matches:choose' %}">افتح مباراة</a>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="dash-main">
+    <article class="card" id="invites">
+      <div class="card__head"><h2 class="card__title">دعوات الانضمام للفرق</h2></div>
+      {% for invite in invites %}
+        <div class="invite">
+          <span class="avatar avatar--sm">{{ invite.team.initials }}</span>
+          <div class="invite__body">
+            <b><a href="{{ invite.team.get_absolute_url }}">{{ invite.team.name }}</a></b>
+            <small class="muted">من {{ invite.invited_by.first_name|default:invite.invited_by }} · {{ invite.team.city }}</small>
+          </div>
+          <div class="row-actions">
+            <form method="post" action="{% url 'teams:answer' invite.pk %}">{% csrf_token %}<input type="hidden" name="accept" value="1"><button class="btn btn--sm" type="submit">اقبل</button></form>
+            <form method="post" action="{% url 'teams:answer' invite.pk %}">{% csrf_token %}<input type="hidden" name="accept" value="0"><input type="hidden" name="next" value="{% url 'player:home' %}"><button class="btn btn--sm btn--ghost" type="submit">ارفض</button></form>
+          </div>
+        </div>
+      {% empty %}
+        <p class="muted">ما عندك دعوات حاليًا.</p>
+        <a class="link-arrow" href="{% url 'teams:mine' %}">استكشف الفرق ←</a>
+      {% endfor %}
+    </article>
+
+    <article class="card p-quick">
+      <h2 class="card__title">بسرعة</h2>
+      <a href="{% url 'matches:choose' %}">⚽ افتح مباراة من حجزك</a>
+      <a href="{% url 'teams:create' %}">◉ أسس فريق</a>
+      <a href="{% url 'tournaments:list' %}">♜ سجّل فريقك في بطولة</a>
+      <a href="{% url 'assistant:chat' %}">✺ اسأل المساعد الذكي</a>
+      <a href="{% url 'player:passport' %}">▣ شارك جواز اللاعب</a>
+    </article>
+  </aside>
+</div>
+{% endblock %}

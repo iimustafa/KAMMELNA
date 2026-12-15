@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from stadiums.models import Stadium
 
-from . import notifications
+from . import notify as notifications
 from .models import Booking, Review
 
 
@@ -86,6 +86,13 @@ def create_booking(*, player, stadium, day, start, slot_count, note="", now=None
     return booking
 
 
+def _close_match(booking):
+    # An open match lives on its booking: when the booking goes, the match is called off.
+    from matches.services import booking_gone
+
+    booking_gone(booking)
+
+
 def cancel_booking(booking, *, by, reason="", now=None):
     now = now or timezone.now()
     if not booking.can_cancel(by, now=now):
@@ -102,6 +109,7 @@ def cancel_booking(booking, *, by, reason="", now=None):
     booking.cancel_reason = reason.strip()
     booking.save(update_fields=["status", "cancelled_at", "cancelled_by", "cancel_reason"])
     notifications.booking_cancelled(booking)
+    _close_match(booking)
     return booking
 
 
@@ -126,6 +134,7 @@ def reject_booking(booking, *, by, reason="", now=None):
     booking.cancel_reason = reason.strip()
     booking.save(update_fields=["status", "cancelled_at", "cancelled_by", "cancel_reason"])
     notifications.booking_answered(booking)
+    _close_match(booking)
     return booking
 
 
@@ -139,6 +148,7 @@ def record_attendance(booking, *, by, attendance, now=None):
     booking.attendance = attendance
     booking.recorded_at = now
     booking.save(update_fields=["attendance", "recorded_at"])
+    notifications.attendance_recorded(booking)
     return booking
 
 

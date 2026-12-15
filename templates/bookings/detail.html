@@ -101,6 +101,14 @@
       </article>
     {% endif %}
 
+    {% if not is_owner_view %}
+      {% if match %}
+        <article class="card"><h2 class="card__title">مفتوح كمباراة</h2><p class="muted"><span class="num">{{ match.joined_total }} / {{ match.capacity }}</span> لاعب منضمين{% if not match.is_open %} · المباراة ملغية{% endif %}.</p><a class="btn btn--sm" href="{{ match.get_absolute_url }}">افتح صفحة المباراة</a></article>
+      {% elif booking.is_confirmed and booking.is_upcoming %}
+        <article class="card"><h2 class="card__title">ناقصكم لاعبين؟</h2><p class="muted">افتح هالحجز كمباراة، وخلّ اللاعبين ينضمون ويكملون العدد.</p><a class="btn btn--sm btn--vio" href="{% url 'matches:open' booking.reference %}">افتح الحجز كمباراة</a></article>
+      {% endif %}
+    {% endif %}
+
     {% if booking.is_upcoming %}
       <article class="card cancel-box">
         {% if can_cancel %}
@@ -113,6 +121,7 @@
             </div>
             <div class="form__actions"><button type="submit" class="btn btn--danger">ألغِ الحجز</button></div>
           </form>
+          {% if match and match.is_open %}<p class="fine">الحجز مفتوح كمباراة: لو ألغيته تنلغي المباراة ونبلغ اللاعبين المنضمين.</p>{% endif %}
           {% if not is_owner_view %}<p class="fine">آخر وقت للإلغاء: {{ booking.cancel_deadline|date:"l j F، g:i A" }}</p>{% endif %}
         {% else %}
           <p class="muted">فات وقت الإلغاء (قبل الموعد بـ <span class="num">{{ cancel_hours }}</span> ساعات). لو صار ظرف، تواصل مع الملعب.</p>

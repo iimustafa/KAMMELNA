@@ -46,9 +46,11 @@ class Command(BaseCommand):
             self.stdout.write(f"{'created' if created else 'exists '}  {user.phone}  ({user.get_role_display()})")
         from stadiums.demo import seed_stadiums
 
-        seed_stadiums(
-            owner=User.objects.get(username="demo_owner"),
-            player=User.objects.get(username="demo_player"),
-            stdout=self.stdout,
-        )
+        owner = User.objects.get(username="demo_owner")
+        player = User.objects.get(username="demo_player")
+        seed_stadiums(owner=owner, player=player, stdout=self.stdout)
+
+        from player.demo import seed_player_area
+
+        seed_player_area(player=player, organizer=User.objects.get(username="demo_organizer"), owner=owner, stdout=self.stdout)
         self.stdout.write(self.style.SUCCESS(f"Demo password: {DEMO_PASSWORD}"))

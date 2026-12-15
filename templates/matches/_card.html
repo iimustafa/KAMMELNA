@@ -1,0 +1,17 @@
+<a class="m-card" href="{{ match.get_absolute_url }}">
+  <div class="m-card__top">
+    <b>{{ match.display_title }}</b>
+    {% if match.is_full %}<span class="tag tag--dark">مكتملة · انتظار</span>{% else %}<span class="tag tag--mint">مقاعد متاحة</span>{% endif %}
+  </div>
+  <p class="m-card__place">{{ match.stadium.name }}<small class="muted">{{ match.stadium.city }} — {{ match.stadium.district }}</small></p>
+  <p class="m-card__when">{{ match.start|date:"l" }} — <span class="num">{{ match.start|time:"g:i" }}</span> {% if match.start|time:"H"|add:0 < 12 %}صباحًا{% else %}مساءً{% endif %} <small class="muted">· {{ match.start|date:"j F" }}</small></p>
+  <div class="m-card__fill">
+    <span class="meter" style="--w: {{ match.fill_percent }}%" aria-hidden="true"></span>
+    <span><span class="num">{{ match.joined_total }} / {{ match.capacity }}</span> لاعب</span>
+  </div>
+  <div class="m-card__foot">
+    <span class="m-card__fee">{% if match.fee %}<b class="num">{{ match.fee|floatformat:"-2" }}</b> ريال{% else %}<b>مجانية</b>{% endif %}</span>
+    <span class="chip-sm">{{ match.get_level_display }}</span>
+    {% if mine and match.pk in mine %}<span class="chip-sm chip-sm--on">مسجّل</span>{% endif %}
+  </div>
+</a>

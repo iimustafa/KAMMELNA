@@ -1,0 +1,28 @@
+{% extends "player/base.html" %}
+
+{% block title %}قسّم {{ team.name }} | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div>
+    <a class="link-arrow" href="{{ team.get_absolute_url }}">→ {{ team.name }}</a>
+    <h1 class="d o-title">الموزّع الذكي: قسّم الفريق</h1>
+    <p class="muted">اختر اللاعبين الحاضرين (٤ على الأقل) ونقسمهم فريقين متوازنين للتمرين أو المباراة الودية.</p>
+  </div>
+</div>
+<form method="get" class="card form form--tight">
+  <div class="checks checks--grid">
+    {% for player in members %}
+      <label class="check"><input type="checkbox" name="p" value="{{ player.pk }}"{% if player.pk in chosen or not chosen %} checked{% endif %}> <span>{{ player.get_full_name|default:player }}</span></label>
+    {% endfor %}
+  </div>
+  <label class="o-filters__f">الأولوية
+    <select name="priority">
+      <option value="level"{% if priority == "level" %} selected{% endif %}>توازن المستوى أول</option>
+      <option value="positions"{% if priority == "positions" %} selected{% endif %}>توزيع المراكز أول</option>
+    </select>
+  </label>
+  <button class="btn btn--sm" type="submit">وزّع</button>
+</form>
+{% if result %}<article class="card">{% with sides=result.sides gap=result.gap %}{% include "matches/_balance_result.html" %}{% endwith %}</article>{% endif %}
+{% endblock %}

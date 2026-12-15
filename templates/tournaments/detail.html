@@ -1,0 +1,114 @@
+{% extends "player/base.html" %}
+
+{% block title %}{{ t.name }} | كملنا{% endblock %}
+
+{% block panel %}
+<header class="card m-hero">
+  <div class="m-hero__main">
+    <div class="m-hero__tags"><span class="tag {% if t.status == 'open' %}tag--mint{% else %}tag--dark{% endif %}">{{ t.get_status_display }}</span><span class="chip-sm">{{ t.get_size_display }}</span></div>
+    <h1 class="d o-title">{{ t.name }}</h1>
+    <dl class="m-facts">
+      <div><dt>المدينة</dt><dd>{{ t.city }}{% if t.stadium %}<small class="muted"><a href="{{ t.stadium.get_absolute_url }}">{{ t.stadium.name }}</a></small>{% endif %}</dd></div>
+      <div><dt>البداية</dt><dd>{{ t.starts_on|date:"l j F" }}<small class="muted">التسجيل لين {{ t.registration_closes|date:"j F" }}</small></dd></div>
+      <div><dt>الفرق</dt><dd><span class="num">{{ entries|length }} / {{ t.max_teams }}</span><small class="muted">أقل شي <span class="num">{{ t.min_players }}</span> لاعبين بالفريق</small></dd></div>
+      <div><dt>رسوم التسجيل</dt><dd>{% if t.entry_fee %}<span class="num">{{ t.entry_fee|floatformat:"-2" }}</span> ر.س للفريق{% else %}مجاني{% endif %}{% if t.prize %}<small class="muted">الجائزة: {{ t.prize }}</small>{% endif %}</dd></div>
+    </dl>
+    {% if t.description %}<p class="m-hero__desc">{{ t.description|linebreaksbr }}</p>{% endif %}
+    {% if t.champion %}<div class="mvp"><span class="mvp__crown" aria-hidden="true">🏆</span><div><small class="muted">البطل</small><b><a href="{{ t.champion.team.get_absolute_url }}">{{ t.champion.team.name }}</a></b></div></div>{% endif %}
+  </div>
+  <div class="m-hero__side">
+    <p class="muted">المنظم: {{ t.organizer.get_full_name|default:t.organizer }}</p>
+    {% if can_register and my_teams %}
+      <form method="post" action="{% url 'tournaments:action' t.pk 'register' %}" class="form form--tight">{% csrf_token %}
+        <label class="o-filters__f">سجّل فريقك
+          <select name="team">{% for team in my_teams %}<option value="{{ team.pk }}">{{ team.name }} ({{ team.members }} لاعب)</option>{% endfor %}</select>
+        </label>
+        <button class="btn btn--block" type="submit">سجّل الفريق</button>
+      </form>
+    {% elif can_register and user.is_authenticated %}
+      <p class="muted">التسجيل يكون من قائد الفريق. <a class="link-arrow" href="{% url 'teams:create' %}">أسس فريق ←</a></p>
+    {% elif can_register %}
+      <a class="btn btn--block" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">سجّل دخول وسجّل فريقك</a>
+    {% endif %}
+    {% for team in my_entered %}
+      <p class="m-state m-state--in">✔ {{ team.name }} مسجّل</p>
+      {% if t.status == "open" %}<form method="post" action="{% url 'tournaments:action' t.pk 'withdraw' %}" data-confirm="تسحب {{ team.name }} من البطولة؟">{% csrf_token %}<input type="hidden" name="team" value="{{ team.pk }}"><button class="btn btn--ghost btn--sm btn--block" type="submit">اسحب الفريق</button></form>{% endif %}
+    {% endfor %}
+    {% if is_organizer %}
+      <div class="org-box">
+        <b>أدوات المنظم</b>
+        {% if t.status == "draft" %}
+          <a class="btn btn--ghost btn--sm btn--block" href="{% url 'tournaments:edit' t.pk %}">عدّل</a>
+          <form method="post" action="{% url 'tournaments:action' t.pk 'open' %}">{% csrf_token %}<button class="btn btn--sm btn--block" type="submit">افتح التسجيل</button></form>
+        {% elif t.status == "open" %}
+          <a class="btn btn--ghost btn--sm btn--block" href="{% url 'tournaments:edit' t.pk %}">عدّل</a>
+          <form method="post" action="{% url 'tournaments:action' t.pk 'start' %}" data-confirm="بدء البطولة يقفل التسجيل ويسحب القرعة. متأكد؟">{% csrf_token %}<button class="btn btn--vio btn--sm btn--block" type="submit">ابدأ البطولة واسحب القرعة</button></form>
+        {% elif t.status == "ongoing" %}
+          <small class="muted">سجّل النتائج من جدول المباريات تحت.</small>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</header>
+
+{% if bracket %}
+<section class="card">
+  <h2 class="card__title">جدول خروج المغلوب</h2>
+  <div class="bracket" style="--rounds: {{ bracket|length }}">
+    {% for round in bracket %}
+      <div class="bracket__round">
+        <h3 class="sub">{{ round.name }}</h3>
+        {% for f in round.fixtures %}
+          <div class="bk{% if f.is_bye %} bk--bye{% endif %}">
+            <span class="bk__team{% if f.winner_id and f.winner_id == f.home_id %} is-win{% endif %}">{{ f.home.team.name|default:"—" }}<b class="num">{% if f.is_played %}{{ f.home_score }}{% endif %}</b></span>
+            <span class="bk__team{% if f.winner_id and f.winner_id == f.away_id %} is-win{% endif %}">{% if f.is_bye %}<small class="muted">يتأهل مباشرة</small>{% else %}{{ f.away.team.name|default:"—" }}{% endif %}<b class="num">{% if f.is_played %}{{ f.away_score }}{% endif %}</b></span>
+            {% if f.went_to_penalties %}<small class="muted bk__note">بالترجيح</small>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="o-grid">
+  <section class="card">
+    <h2 class="card__title">المباريات الجاية</h2>
+    {% for f in upcoming %}
+      <div class="fx">
+        <div class="fx__teams"><b>{{ f.home.team.name }}</b> × <b>{{ f.away.team.name }}</b><small class="muted">{{ f.round_label }}{% if f.scheduled_at %} · {{ f.scheduled_at|date:"l j F" }} <span class="num">{{ f.scheduled_at|time:"g:i A" }}</span>{% else %} · الموعد يتحدد{% endif %}</small></div>
+        {% if is_organizer %}
+          <form method="post" action="{% url 'tournaments:result' t.pk f.pk %}" class="fx__form">{% csrf_token %}
+            <input type="number" name="home_score" min="0" max="99" aria-label="أهداف {{ f.home.team.name }}" required>
+            <span>–</span>
+            <input type="number" name="away_score" min="0" max="99" aria-label="أهداف {{ f.away.team.name }}" required>
+            <select name="penalties" aria-label="لو تعادل: الفائز بالترجيح"><option value="">لو تعادل: الفائز بالترجيح</option><option value="home">{{ f.home.team.name }}</option><option value="away">{{ f.away.team.name }}</option></select>
+            <button class="btn btn--sm" type="submit">سجّل النتيجة</button>
+          </form>
+          <form method="post" action="{% url 'tournaments:result' t.pk f.pk %}" class="fx__form">{% csrf_token %}
+            <input type="datetime-local" name="scheduled_at" aria-label="موعد المباراة" required>
+            <button class="btn btn--ghost btn--sm" type="submit" name="schedule">حدد الموعد</button>
+          </form>
+        {% endif %}
+      </div>
+    {% empty %}<p class="muted">ما فيه مباريات جاية جاهزة.</p>{% endfor %}
+  </section>
+  <section class="card">
+    <h2 class="card__title">النتائج</h2>
+    {% for f in results %}
+      <p class="mini-row"><span class="num">{{ f.home_score }} – {{ f.away_score }}</span><span>{{ f.home.team.name }} × {{ f.away.team.name }}</span><small class="muted">{{ f.round_label }}{% if f.went_to_penalties %} · بالترجيح{% endif %}</small></p>
+    {% empty %}<p class="muted">ما فيه نتائج للحين.</p>{% endfor %}
+  </section>
+</div>
+{% endif %}
+
+<div class="o-grid">
+  <section class="card">
+    <h2 class="card__title">الفرق المسجّلة</h2>
+    {% for e in entries %}<a class="mini-row" href="{{ e.team.get_absolute_url }}"><span class="num">{{ forloop.counter }}</span><span>{{ e.team.name }}</span><small class="muted">{{ e.team.city }} · <span class="num">{{ e.members }}</span> لاعب</small></a>{% empty %}<p class="muted">ما تسجّل أحد للحين.</p>{% endfor %}
+  </section>
+  <section class="card">
+    <h2 class="card__title">الشروط والقوانين</h2>
+    {% if t.rules %}<div class="rules">{{ t.rules|linebreaks }}</div>{% else %}<p class="muted">ما أضاف المنظم شروط.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

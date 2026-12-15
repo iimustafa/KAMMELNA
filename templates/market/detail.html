@@ -1,0 +1,36 @@
+{% extends "player/base.html" %}
+
+{% block title %}{{ service.title }} | كملنا{% endblock %}
+
+{% block panel %}
+<a class="link-arrow" href="{% url 'market:list' %}">→ السوق الرياضي</a>
+<div class="o-grid o-grid--side">
+  <article class="card">
+    <div class="m-hero__tags"><span class="tag tag--dark">{{ service.get_category_display }}</span>{% if not service.is_active %}<span class="tag status--cancelled">موقفة</span>{% endif %}</div>
+    <h1 class="d o-title">{{ service.title }}</h1>
+    {% if service.image %}<img class="sv-image" src="{{ service.image.url }}" alt="">{% endif %}
+    <p>{{ service.description|linebreaksbr }}</p>
+    <dl class="pstats">
+      <div><dt>السعر</dt><dd><span class="num">{{ service.price|floatformat:"-2" }}</span> ر.س {{ service.get_unit_display }}</dd></div>
+      <div><dt>المدينة</dt><dd>{{ service.city }}</dd></div>
+    </dl>
+    <p class="muted">مقدم الخدمة: <a href="{% url 'accounts:public_profile' service.provider.username %}">{{ service.provider.get_full_name|default:service.provider }}</a></p>
+  </article>
+  <aside class="card">
+    {% if form %}
+      <h2 class="card__title">اطلب الخدمة</h2>
+      <form method="post" class="form form--tight" novalidate>
+        {% csrf_token %}
+        {% include "partials/field.html" with field=form.needed_on %}
+        {% include "partials/field.html" with field=form.details %}
+        <p class="field__help">الدفع والتفاصيل النهائية تتفق عليها مع مقدم الخدمة بعد ما يقبل.</p>
+        <button class="btn btn--block" type="submit">أرسل الطلب</button>
+      </form>
+    {% elif user.pk == service.provider_id %}
+      <p class="muted">هذي خدمتك.</p><a class="btn btn--ghost btn--block" href="{% url 'market:edit' service.pk %}">عدّلها</a>
+    {% else %}
+      <a class="btn btn--block" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">سجّل دخول واطلب</a>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "player/base.html" %}
+
+{% block title %}طلباتي | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head"><div><h1 class="d o-title">طلبات الخدمات</h1><p class="muted">تابع طلباتك وحالتها.</p></div><a class="btn btn--ghost" href="{% url 'market:list' %}">السوق الرياضي</a></div>
+{% if received is not None %}
+<section class="card">
+  <h2 class="card__title">طلبات وصلتك</h2>
+  <div class="b-list">{% for item in received %}{% include "market/_request_row.html" with received=True %}{% empty %}<p class="muted">ما وصلك طلبات للحين.</p>{% endfor %}</div>
+</section>
+{% endif %}
+<section class="card">
+  <h2 class="card__title">طلبات أرسلتها</h2>
+  <div class="b-list">{% for item in sent %}{% include "market/_request_row.html" %}{% empty %}<p class="muted">ما طلبت خدمات للحين.</p>{% endfor %}</div>
+</section>
+{% endblock %}

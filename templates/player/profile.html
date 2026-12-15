@@ -1,0 +1,64 @@
+{% extends "player/base.html" %}
+
+{% block title %}{{ person.get_full_name|default:person.username }} | كملنا{% endblock %}
+
+{% block panel %}
+{% with p=person.profile %}
+<header class="card t-hero">
+  {% if p.avatar %}<img class="avatar avatar--xl" src="{{ p.avatar.url }}" alt="صورة {{ person }}">{% else %}<span class="avatar avatar--xl">{{ person.initials }}</span>{% endif %}
+  <div class="t-hero__id">
+    <span class="tag tag--mint">{{ person.get_role_display }}</span>
+    <h1 class="d o-title">{{ person.get_full_name|default:person.username }}</h1>
+    <p class="muted"><span dir="ltr">@{{ person.username }}</span>{% if p.city %} · {{ p.city }}{% endif %}</p>
+  </div>
+  <div class="row-actions">
+    <a class="btn btn--ghost btn--sm" href="{% url 'passport' person.username %}">جواز اللاعب</a>
+    {% if is_owner %}<a class="btn btn--sm" href="{% url 'accounts:profile_edit' %}">عدّل ملفك</a>{% endif %}
+  </div>
+</header>
+
+<div class="o-grid">
+  <article class="card">
+    <h2 class="card__title">بطاقة اللاعب</h2>
+    <dl class="pstats">
+      <div><dt>المركز</dt><dd>{{ p.get_position_display|default:"—" }}</dd></div>
+      <div><dt>القدم المفضلة</dt><dd>{{ p.get_preferred_foot_display|default:"—" }}</dd></div>
+      <div><dt>المدينة</dt><dd>{{ p.city|default:"—" }}</dd></div>
+      <div><dt>معنا من</dt><dd>{{ person.date_joined|date:"F Y" }}</dd></div>
+    </dl>
+    <div class="level">
+      <span class="level__label">المستوى</span>
+      <span class="level__bars" aria-label="المستوى {{ p.skill_level }} من 5">{% for i in "12345" %}<span class="{% if forloop.counter <= p.skill_level %}is-on{% endif %}"></span>{% endfor %}</span>
+      <span class="num mint">{{ p.skill_level }}/5</span>
+    </div>
+    <h3 class="sub">نبذة</h3>
+    <p class="bio">{{ p.bio|default:"ما كتب شي عن نفسه للحين."|linebreaksbr }}</p>
+  </article>
+
+  <div class="dash-main">
+    {% if is_owner and p.completion < 100 %}
+      <article class="card">
+        <h2 class="card__title">ملفك كم كامل؟</h2>
+        <div class="progress"><span style="width: {{ p.completion }}%"></span></div>
+        <p class="muted"><span class="num">{{ p.completion }}%</span> مكتمل. كمّل بياناتك عشان يلقونك الفرق بسهولة.</p>
+        <a class="link-arrow" href="{% url 'accounts:profile_edit' %}">كمّل ملفك ←</a>
+      </article>
+    {% endif %}
+    <article class="card">
+      <div class="card__head"><h2 class="card__title">تقييم اللاعبين له</h2>
+        <span class="rating-big">{% if stats.rating is not None %}<b class="num">{{ stats.rating }}</b><small class="muted">/5 من <span class="num">{{ stats.ratings_count }}</span> تقييم</small>{% else %}<small class="muted">ما فيه تقييمات للحين</small>{% endif %}</span>
+      </div>
+      {% for r in ratings %}
+        <blockquote class="quote"><p>«{{ r.comment }}»</p><small class="muted">{{ r.rater.first_name|default:r.rater }} · {{ r.match.display_title }} · <span class="num">{{ r.score }}/5</span></small></blockquote>
+      {% empty %}<p class="muted">ما فيه تعليقات للحين.</p>{% endfor %}
+    </article>
+    <article class="card">
+      <h2 class="card__title">الفرق</h2>
+      <div class="chips chips--lg">
+        {% for m in teams %}<a class="chip-link" href="{{ m.team.get_absolute_url }}">{{ m.team.name }}{% if m.team.captain_id == person.pk %} · القائد{% endif %}</a>{% empty %}<span class="muted">مو في أي فريق للحين.</span>{% endfor %}
+      </div>
+    </article>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

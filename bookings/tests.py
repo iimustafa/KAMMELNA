@@ -450,12 +450,18 @@ class ReviewAndNotificationTests(TestCase):
         day = timezone.localdate() + timedelta(days=2)
         with self.captureOnCommitCallbacks(execute=True):
             booking = create_booking(player=self.player, stadium=stadium, day=day, start=local(day, 18), slot_count=1)
-        self.assertEqual(mail.outbox[-1].to, [self.owner.email])
-        self.assertIn("ينتظر موافقتك", mail.outbox[-1].body)
-        accept_booking(booking, by=self.owner)
+        to_owner = [m for m in mail.outbox if m.to == [self.owner.email]]
+        to_player = [m for m in mail.outbox if m.to == [self.player.email]]
+        self.assertIn("ينتظر موافقتك", to_owner[-1].body)
+        self.assertIn("وصل طلب حجزك", to_player[-1].subject)
+        with self.captureOnCommitCallbacks(execute=True):
+            accept_booking(booking, by=self.owner)
         self.assertEqual(mail.outbox[-1].to, [self.player.email])
+        self.assertIn("انقبل حجزك", mail.outbox[-1].subject)
         self.owner.profile.notify_cancellations = False
         self.owner.profile.save()
         sent = len(mail.outbox)
-        cancel_booking(booking, by=self.player)
-        self.assertEqual(len(mail.outbox), sent)
+        with self.captureOnCommitCallbacks(execute=True):
+            cancel_booking(booking, by=self.player)
+        # Only the player's own confirmation goes out; the owner opted out.
+        self.assertEqual([m.to for m in mail.outbox[sent:]], [[self.player.email]])

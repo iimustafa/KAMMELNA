@@ -1,0 +1,43 @@
+{% extends "player/base.html" %}
+
+{% block title %}السوق الرياضي | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">السوق الرياضي</h1>
+    <p class="muted">مصورين، حكام، معلقين، مصممي أطقم وخدمات ثانية لمبارياتك.</p>
+  </div>
+  <div class="head-row__actions">
+    {% if user.is_authenticated %}<a class="btn btn--ghost" href="{% url 'market:requests' %}">طلباتي</a>{% endif %}
+    {% if is_provider %}<a class="btn" href="{% url 'market:create' %}">+ اعرض خدمة</a>{% endif %}
+  </div>
+</div>
+
+<nav class="cat-pills" aria-label="نوع الخدمة">
+  <a href="?{% if city %}city={{ city|urlencode }}{% endif %}" class="{% if not category %}is-on{% endif %}">الكل</a>
+  {% for value, label in categories %}<a href="?category={{ value }}{% if city %}&city={{ city|urlencode }}{% endif %}" class="{% if category == value %}is-on{% endif %}">{{ label }}</a>{% endfor %}
+</nav>
+<form method="get" class="o-filters">
+  <input type="hidden" name="category" value="{{ category }}">
+  <label class="o-filters__f">المدينة <select name="city"><option value="">كل المدن</option>{% for c in cities %}<option value="{{ c }}"{% if c == city %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <label class="o-filters__f">بحث <input type="search" name="q" value="{{ q }}" placeholder="مثلاً: تصوير فيديو"></label>
+  <button class="btn btn--sm" type="submit">ابحث</button>
+</form>
+
+{% if page.object_list %}
+  <div class="m-grid">
+    {% for s in page.object_list %}
+      <a class="m-card sv-card" href="{{ s.get_absolute_url }}">
+        <div class="m-card__top"><span class="sv-card__icon" aria-hidden="true">{{ s.icon }}</span><span class="tag tag--dark">{{ s.get_category_display }}</span></div>
+        <b class="sv-card__title">{{ s.title }}</b>
+        <p class="muted">{{ s.provider.get_full_name|default:s.provider }} · {{ s.city }}</p>
+        <p class="m-card__fee"><b class="num">{{ s.price|floatformat:"-2" }}</b> ر.س <small class="muted">{{ s.get_unit_display }}</small></p>
+      </a>
+    {% endfor %}
+  </div>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="empty-box"><span class="empty-box__icon">✦</span><h2>ما فيه خدمات بهالبحث</h2><p class="muted">جرّب نوع أو مدينة ثانية.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "player/base.html" %}
+
+{% block title %}{% if team %}عدّل {{ team.name }}{% else %}أسس فريق{% endif %} | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-narrow">
+  <h1 class="d o-title">{% if team %}عدّل بيانات {{ team.name }}{% else %}أسس فريقك{% endif %}</h1>
+  <form method="post" enctype="multipart/form-data" class="card form" novalidate>
+    {% csrf_token %}
+    <div class="form__row">
+      {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.city %}
+    </div>
+    {% include "partials/field.html" with field=form.description %}
+    {% include "partials/field.html" with field=form.logo %}
+    <label class="check">{{ form.is_open }} <span>{{ form.is_open.label }}</span></label>
+    <div class="form__actions">
+      <a class="btn btn--ghost" href="{% if team %}{{ team.get_absolute_url }}{% else %}{% url 'teams:mine' %}{% endif %}">رجوع</a>
+      <button class="btn" type="submit">{% if team %}احفظ{% else %}أسس الفريق{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

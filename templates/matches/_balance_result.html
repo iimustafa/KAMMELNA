@@ -1,0 +1,17 @@
+<div class="balance">
+  <p class="balance__gap">الفرق بين المستويين: <b class="num">{{ gap }}%</b> {% if gap <= 5 %}<span class="chip-sm chip-sm--on">متوازن جدًا</span>{% elif gap <= 12 %}<span class="chip-sm">متقارب</span>{% else %}<span class="chip-sm">فيه فرق، جرّب الأولوية الثانية</span>{% endif %}</p>
+  <div class="sides">
+    {% for side in sides %}
+      <div class="side side--{% if forloop.first %}a{% else %}b{% endif %}">
+        <div class="side__head"><b>{{ side.name }}</b><span class="muted">قوة <span class="num">{{ side.average }}</span> · <span class="num">{{ side.players|length }}</span> لاعب</span></div>
+        <ul>
+          {% for pl in side.players %}
+            <li><span>{{ pl.name }}</span><small class="muted">{% if pl.position == "gk" %}حارس{% elif pl.position == "def" %}دفاع{% elif pl.position == "mid" %}وسط{% elif pl.position == "fwd" %}هجوم{% else %}بدون مركز{% endif %} · <span class="num">{{ pl.strength }}</span></small></li>
+          {% endfor %}
+        </ul>
+        <p class="muted side__pos">{% for label, n in side.positions %}{{ label }} <span class="num">{{ n }}</span>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+      </div>
+    {% endfor %}
+  </div>
+  <p class="field__help">القوة من ١٠٠: تجمع مستوى اللاعب اللي حدده في ملفه مع متوسط تقييمات اللاعبين له (وزنها يكبر كل ما زادت تقييماته). الحراس يتوزعون أول، وبعدها نبدّل اللاعبين لين يصير الفرق أقل ما يمكن والمراكز موزعة.</p>
+</div>

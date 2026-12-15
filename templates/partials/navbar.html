@@ -12,9 +12,12 @@
       <nav class="nav__links" aria-label="القائمة الرئيسية">
         <a href="{% url 'home' %}" class="{% if path == '/' %}is-active{% endif %}">الرئيسية</a>
         <a href="{% url 'stadiums:list' %}" class="{% if path == '/stadiums/' %}is-active{% endif %}">الملاعب</a>
+        {% if not user.is_authenticated %}<a href="{% url 'matches:list' %}" class="{% if '/matches/' in path %}is-active{% endif %}">المباريات</a>{% endif %}
         {% if user.is_authenticated %}
           {% if not user.is_stadium_owner %}
-            <a href="{% url 'bookings:mine' %}" class="{% if '/bookings/' in path %}is-active{% endif %}">حجوزاتي</a>
+            <a href="{% url 'matches:list' %}" class="{% if '/matches/' in path %}is-active{% endif %}">المباريات</a>
+            <a href="{% url 'tournaments:list' %}" class="{% if '/tournaments/' in path %}is-active{% endif %}">البطولات</a>
+            <a href="{% url 'player:home' %}" class="{% if path == '/me/' %}is-active{% endif %}">لوحتي</a>
           {% endif %}
           {% if user.is_stadium_owner or user.is_staff %}
             <a href="{% url 'owner:overview' %}" class="{% if '/owner/' in path or '/stadiums/mine' in path %}is-active{% endif %}">لوحة التحكم</a>
@@ -27,6 +30,12 @@
 
       <div class="nav__actions">
         {% if user.is_authenticated %}
+          {% if not user.is_stadium_owner %}
+            <a class="nav__bell" href="{% url 'player:notifications' %}" aria-label="الإشعارات{% if unread_notifications %}: {{ unread_notifications }} جديدة{% endif %}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>
+              {% if unread_notifications %}<span class="nav__dot num">{{ unread_notifications }}</span>{% endif %}
+            </a>
+          {% endif %}
           <a class="nav__user" href="{% url 'accounts:profile' %}">
             {% if user.profile.avatar %}
               <img class="avatar avatar--sm" src="{{ user.profile.avatar.url }}" alt="">

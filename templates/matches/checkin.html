@@ -1,0 +1,24 @@
+{% extends "player/base.html" %}
+
+{% block title %}تسجيل حضور | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-narrow">
+  <h1 class="d o-title">تسجيل الحضور</h1>
+  <p class="muted">{{ match.display_title }} · {{ match.stadium.name }} · {{ match.start|date:"l" }} <span class="num">{{ match.start|time:"g:i A" }}</span></p>
+  {% if entry and entry.is_joined %}
+    <article class="card checkin">
+      {% if entry.player.profile.avatar %}<img class="avatar avatar--xl" src="{{ entry.player.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--xl">{{ entry.player.initials }}</span>{% endif %}
+      <h2>{{ entry.player.get_full_name|default:entry.player }}</h2>
+      {% if entry.checked_in_at %}
+        <p class="m-state m-state--in">✔ تسجّل حضوره {{ entry.checked_in_at|time:"g:i A" }}</p>
+      {% else %}
+        <form method="post">{% csrf_token %}<button class="btn btn--lg" type="submit">سجّل حضوره</button></form>
+      {% endif %}
+    </article>
+  {% else %}
+    <div class="alert">الرمز مو لأحد من لاعبي هالمباراة.</div>
+  {% endif %}
+  <a class="link-arrow" href="{{ match.get_absolute_url }}">→ صفحة المباراة</a>
+</div>
+{% endblock %}
