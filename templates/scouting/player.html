@@ -1,0 +1,88 @@
+{% extends "player/base.html" %}
+{% block title %}{{ player.get_full_name|default:player.username }} | الكشّاف | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div class="person__id">
+    {% if profile.avatar %}<img class="avatar" src="{{ profile.avatar.url }}" alt="">{% else %}<span class="avatar">{{ player.initials }}</span>{% endif %}
+    <span>
+      <h1 class="d o-title">{{ player.get_full_name|default:player.username }}</h1>
+      <span class="muted">{{ profile.get_position_display|default:"بدون مركز" }}{% if profile.preferred_foot %} · القدم {{ profile.get_preferred_foot_display }}{% endif %}{% if profile.city %} · {{ profile.city }}{% endif %}{% if age %} · <span class="num">{{ age }}</span> سنة{% endif %}</span>
+    </span>
+  </div>
+  <div class="head-row__actions">
+    {% if can_contact %}{% if "contact" in pending %}<span class="chip-sm">طلب تواصل ينتظر رده</span>{% else %}<a class="btn btn--sm" href="{% url 'scouting:contact' player.username %}">تواصل</a>{% endif %}{% endif %}
+    {% if can_invite %}{% if "trial" in pending %}<span class="chip-sm">دعوة تنتظر رده</span>{% else %}<a class="btn btn--sm btn--vio" href="{% url 'scouting:contact' player.username %}?kind=trial">ادعه لتجربة أداء</a>{% endif %}{% endif %}
+  </div>
+</div>
+
+<div class="o-grid o-grid--side">
+  <div class="dash-main">
+    {% if show_stats %}
+      <div class="strip strip--sm kpis p-kpis">
+        <div><b class="num">{{ stats.played }}</b><small>مباراة لعبها</small></div>
+        <div><b class="num">{% if stats.rating is not None %}{{ stats.rating }}{% else %}—{% endif %}</b><small>تقييم اللاعبين</small><span class="delta">{% if stats.ratings_count %}من <span class="num">{{ stats.ratings_count }}</span> تقييم{% else %}ما فيه تقييمات{% endif %}</span></div>
+        <div><b class="num">{{ stats.mvp }}</b><small>أفضل لاعب</small></div>
+        <div><b class="num">{% if stats.attendance is not None %}{{ stats.attendance }}%{% else %}—{% endif %}</b><small>نسبة الحضور</small></div>
+      </div>
+      <article class="card">
+        <h2 class="card__title">الأرقام</h2>
+        <dl class="pstats pstats--4">
+          <div><dt>البطولات</dt><dd class="num">{{ stats.titles }}</dd></div>
+          <div><dt>الفرق</dt><dd class="num">{{ stats.teams }}</dd></div>
+          <div><dt>الأهداف</dt><dd>غير متوفر</dd></div>
+          <div><dt>صناعة الأهداف</dt><dd>غير متوفر</dd></div>
+        </dl>
+        <p class="field__help">كملنا ما تسجل الأهداف وصناعة الأهداف للحين، فما نعرضها كأصفار.</p>
+        {% if rating_trend %}
+          <h3 class="card__title">التقييم شهر بشهر</h3>
+          <ul class="people">{% for r in rating_trend %}<li class="person"><span class="num">{{ r.month }}</span><span><b class="num">{{ r.average }}</b> <small class="muted">من <span class="num">{{ r.count }}</span> تقييم</small></span></li>{% endfor %}</ul>
+        {% endif %}
+      </article>
+      <article class="card">
+        <h2 class="card__title">آخر مبارياته</h2>
+        {% for row in history %}
+          <div class="mini-row"><span class="num">{{ row.start|date:"j/n/Y" }}</span><span>{{ row.kind }} · {{ row.title }}</span><small class="muted">{% if row.absent %}ما حضر{% else %}حضر{% endif %}</small></div>
+        {% empty %}<p class="muted">ما لعب مباريات مسجلة للحين.</p>{% endfor %}
+      </article>
+    {% else %}
+      <div class="empty-box empty-box--sm"><p class="muted">اللاعب مخفي أرقامه عن الكشافين.</p></div>
+    {% endif %}
+
+    <article class="card">
+      <h2 class="card__title">نشاطاته الجاية</h2>
+      {% for row in activities %}
+        <div class="mini-row"><span class="num">{{ row.start|date:"l j/n" }} · {{ row.start|time:"g:i A" }}</span><span>{{ row.label }}</span>
+          <small class="muted">{% if row.venue %}{{ row.venue.name }} · {{ row.venue.city }}{% else %}المكان ما شاركه اللاعب{% endif %}</small></div>
+      {% empty %}
+        <p class="muted">{% if privacy.share_matches or privacy.share_sessions %}ما عنده نشاط جاي.{% else %}اللاعب ما يشارك نشاطاته مع الكشافين.{% endif %}</p>
+      {% endfor %}
+    </article>
+    {% if profile.bio %}<article class="card"><h2 class="card__title">نبذة</h2><p>{{ profile.bio }}</p></article>{% endif %}
+    {% if show_passport %}<a class="link-arrow" href="{% url 'passport' player.username %}">جواز اللاعب ←</a>{% endif %}
+  </div>
+
+  <aside class="dash-main">
+    <article class="card">
+      <h2 class="card__title">قوائم المتابعة</h2>
+      {% for e in in_lists %}<p><a href="{% url 'scouting:list' e.watchlist.pk %}">{{ e.watchlist.name }}</a> <span class="tag tag--xs">{{ e.get_priority_display }}</span></p>{% endfor %}
+      <form method="post" action="{% url 'scouting:watch' player.username %}" class="form form--tight">{% csrf_token %}
+        <label class="o-filters__f">القائمة <select name="watchlist">{% for wl in lists %}<option value="{{ wl.pk }}">{{ wl.name }}</option>{% endfor %}</select></label>
+        <label class="o-filters__f">الأولوية <select name="priority"><option value="high">عالية</option><option value="medium" selected>متوسطة</option><option value="low">منخفضة</option></select></label>
+        <button class="btn btn--sm" type="submit">أضفه</button>
+      </form>
+      <p class="field__help">التنبيهات بنشاطاته توصلك بس لو هو سمح بمشاركة نشاطاته.</p>
+    </article>
+    <article class="card">
+      <h2 class="card__title">ملاحظاتي الخاصة</h2>
+      {% for n in notes %}<p><a href="{% url 'scouting:note' n.pk %}">{{ n.title }}</a> <small class="muted num">{{ n.updated_at|date:"j/n/Y" }}</small></p>{% endfor %}
+      <details><summary class="btn btn--ghost btn--sm">+ ملاحظة جديدة</summary>
+        <form method="post" action="{% url 'scouting:add_note' player.username %}" class="form form--tight">{% csrf_token %}
+          {% for field in note_form %}{% include "partials/field.html" %}{% endfor %}
+          <button class="btn btn--sm" type="submit">احفظ</button>
+        </form>
+      </details>
+      <p class="field__help">ملاحظاتك محد يشوفها غيرك، وما تأثر على تقييم اللاعب العام.</p>
+    </article>
+  </aside>
+</div>
+{% endblock %}

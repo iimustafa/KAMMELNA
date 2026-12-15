@@ -1,0 +1,44 @@
+{% extends "player/base.html" %}
+{% block title %}{{ wl.name }} | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div><a class="link-arrow" href="{% url 'scouting:lists' %}">→ قوائمي</a><h1 class="d o-title">{{ wl.name }}</h1><p class="muted">{{ wl.description }}</p></div>
+  {% if rows %}<a class="btn btn--sm btn--ghost" href="{% url 'scouting:compare' %}?{% for r in rows|slice:":4" %}p={{ r.entry.player.username }}&{% endfor %}">قارن أول ٤</a>{% endif %}
+</div>
+<form method="get" class="o-filters o-filters--inline">
+  <label class="o-filters__f">ابحث <input name="q" value="{{ q }}"></label>
+  <label class="o-filters__f">الترتيب <select name="sort" data-autosubmit>
+    <option value="added"{% if sort == "added" %} selected{% endif %}>الأحدث</option>
+    <option value="priority"{% if sort == "priority" %} selected{% endif %}>الأولوية</option>
+    <option value="name"{% if sort == "name" %} selected{% endif %}>الاسم</option></select></label>
+  <button class="btn btn--sm" type="submit">اعرض</button>
+</form>
+<ul class="people card">
+  {% for r in rows %}{% with e=r.entry p=r.entry.player %}
+    <li class="person">
+      <span class="person__id">
+        {% if p.profile.avatar %}<img class="avatar avatar--sm" src="{{ p.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--sm">{{ p.initials }}</span>{% endif %}
+        <span>{% if r.visible %}<a href="{% url 'scouting:player' p.username %}"><b>{{ p.get_full_name|default:p.username }}</b></a>{% else %}<b>{{ p.get_full_name|default:p.username }}</b> <span class="tag tag--xs">ما عاد متاح للكشافين</span>{% endif %}
+          <small class="muted">{{ p.profile.get_position_display|default:"بدون مركز" }}</small></span>
+      </span>
+      <span class="person__state">
+        <form method="post" action="{% url 'scouting:entry' e.pk %}">{% csrf_token %}
+          {{ r.form.priority }} {{ r.form.notes }} <label class="check">{{ r.form.notify }} <span>تنبيهات</span></label>
+          <button class="btn btn--sm btn--ghost" type="submit" name="action" value="update">احفظ</button></form>
+        {% if other_lists %}<form method="post" action="{% url 'scouting:entry' e.pk %}">{% csrf_token %}<input type="hidden" name="action" value="move">
+          <select name="to" aria-label="انقل إلى">{% for o in other_lists %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}</select>
+          <button class="btn btn--sm btn--ghost" type="submit">انقل</button></form>{% endif %}
+        <form method="post" action="{% url 'scouting:entry' e.pk %}">{% csrf_token %}<button class="btn btn--sm btn--ghost" type="submit" name="action" value="remove">شيله</button></form>
+      </span>
+    </li>
+  {% endwith %}{% empty %}<li class="muted">القائمة فاضية. <a href="{% url 'scouting:discover' %}">اكتشف لاعبين</a>.</li>{% endfor %}
+</ul>
+<details class="card"><summary class="btn btn--ghost btn--sm">عدّل القائمة</summary>
+  <form method="post" class="form form--tight">{% csrf_token %}
+    <label class="o-filters__f">الاسم <input name="name" value="{{ wl.name }}" maxlength="60" required></label>
+    <label class="o-filters__f">الوصف <input name="description" value="{{ wl.description }}" maxlength="200"></label>
+    <button class="btn btn--sm" type="submit">احفظ</button>
+  </form>
+  <form method="post" data-confirm="تحذف القائمة؟ اللاعبين بيطلعون منها.">{% csrf_token %}<button class="btn btn--sm btn--ghost" type="submit" name="delete">احذف القائمة</button></form>
+</details>
+{% endblock %}

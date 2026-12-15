@@ -4,6 +4,7 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.paginator import Paginator
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -15,16 +16,23 @@ from . import stats
 from .forms import NotificationPrefsForm
 
 
-def _not_owner(view):
-    """The player area is for every account except stadium owners, who have their own dashboard."""
+def _not_owner(view, scouts=False):
+    """The player area is for every account except stadium owners and scouts, who have their own dashboards.
+    ``scouts=True`` opens a page to scouts too (notifications and account settings are shared)."""
     def wrapper(request, *args, **kwargs):
         if request.user.is_stadium_owner:
             return redirect("owner:overview")
+        if request.user.is_scout and not scouts:
+            return redirect("scouting:dashboard")
         return view(request, *args, **kwargs)
 
     wrapper.__name__ = view.__name__
     wrapper.__doc__ = view.__doc__
     return login_required(wrapper)
+
+
+def _shared(view):
+    return _not_owner(view, scouts=True)
 
 
 @_not_owner
@@ -43,7 +51,7 @@ def home(request):
     })
 
 
-@_not_owner
+@_shared
 def notifications(request):
     items = request.user.notifications.all()
     page = Paginator(items, 20).get_page(request.GET.get("page"))
@@ -61,7 +69,7 @@ def notification_open(request, pk):
     return redirect(note.url or "player:notifications")
 
 
-@_not_owner
+@_shared
 def settings_view(request):
     profile = request.user.profile
     prefs = NotificationPrefsForm(instance=profile)
@@ -98,6 +106,8 @@ def my_passport(request):
 
 def passport(request, username):
     person = get_object_or_404(User.objects.select_related("profile"), username=username, is_active=True)
+    if person.is_scout:
+        raise Http404("الكشافين ما عندهم جواز لاعب.")
     if person.is_stadium_owner:
         return redirect("accounts:public_profile", username=username)
     numbers = stats.summary(person)

@@ -7,21 +7,89 @@
   <div>
     <a class="link-arrow" href="{{ match.get_absolute_url }}">→ {{ match.display_title }}</a>
     <h1 class="d o-title">الموزّع الذكي للفرق</h1>
-    <p class="muted">يقسم <span class="num">{{ count }}</span> لاعب إلى فريقين متوازنين حسب التقييم والمستوى والمراكز.</p>
+    <p class="muted">يقسم <span class="num">{{ count }}</span> لاعب لفرق متوازنة حسب مستواهم وتقييمات اللاعبين لهم ومراكزهم.</p>
   </div>
 </div>
-{% if count < 4 %}
+
+{% if not options %}
   <div class="empty-box"><h2>تحتاج ٤ لاعبين على الأقل</h2><p class="muted">شارك المباراة لين يكتمل العدد، وبعدها وزّع الفرق.</p></div>
 {% else %}
-  <form method="get" class="o-filters o-filters--inline">
-    <label class="o-filters__f">{{ form.priority.label }} {{ form.priority }}</label>
-    <button class="btn btn--sm btn--ghost" type="submit">وزّع من جديد</button>
-  </form>
-  <article class="card">{% include "matches/_balance_result.html" %}</article>
-  {% if is_organizer %}
-    <form method="post">{% csrf_token %}<input type="hidden" name="priority" value="{{ form.priority.value|default:'level' }}">
-      <button class="btn" type="submit" name="save">اعتمد التوزيع وأعلنه للاعبين</button>
+
+  {% if is_manager %}
+    <form method="post" class="o-filters o-filters--inline">
+      {% csrf_token %}
+      <label class="o-filters__f">عدد الفرق
+        <select name="teams">{% for n in options %}<option value="{{ n }}"{% if n == teams %} selected{% endif %}>{{ n }} فرق</option>{% endfor %}</select>
+      </label>
+      <label class="o-filters__f">{{ form.priority.label }} {{ form.priority }}</label>
+      <button class="btn btn--sm" type="submit" name="action" value="generate">وزّع</button>
+      {% if state == "draft" %}<button class="btn btn--sm btn--ghost" type="submit" name="action" value="regenerate">جرّب توزيع ثاني</button>{% endif %}
     </form>
   {% endif %}
+
+  <p class="balance-state">
+    {% if state == "draft" %}<span class="chip-sm">مسودة: ما انحفظت لين تعتمدها</span>
+    {% elif state == "confirmed" %}<span class="chip-sm chip-sm--on">✔ معتمد ويطلع للاعبين</span>
+    {% else %}<span class="chip-sm">اقتراح{% if is_manager %}: اضغط «وزّع» عشان تعدّل وتعتمد{% endif %}</span>{% endif %}
+  </p>
+
+  <article class="card team-balance">
+    <div class="team-balance__score">
+      <div><span class="muted">مؤشر التوازن</span><b class="num team-balance__value">{{ score.value }}<small>/100</small></b><span class="chip-sm{% if score.value >= 75 %} chip-sm--on{% endif %}">{{ score.label }}</span></div>
+      <dl class="team-balance__facts">
+        {% for t in score.teams %}<div><dt>متوسط {{ t.name }}</dt><dd class="num">{{ t.average }}</dd></div>{% endfor %}
+        <div><dt>فرق المتوسط</dt><dd><span class="num">{{ score.average_gap }}</span> <small class="muted">(<span class="num">{{ score.gap_percent }}%</span>)</small></dd></div>
+        <div><dt>الحراس</dt><dd>{{ score.keepers_text }}</dd></div>
+        <div><dt>أعداد اللاعبين</dt><dd>{{ score.sizes_text }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="sides sides--{{ sides|length }}">
+      {% for side in sides %}
+        <div class="side side--{{ forloop.counter }}">
+          <div class="side__head"><b>{{ side.name }}</b><span class="muted">قوة <span class="num">{{ side.average }}</span> · <span class="num">{{ side.players|length }}</span> لاعب</span></div>
+          <ul>
+            {% for pl in side.players %}
+              <li>
+                <span>{{ pl.name }}</span>
+                <small class="muted">{{ pl.position_label }} · <span class="num">{{ pl.strength }}</span>{% if pl.rating is not None %} · ⭐ <span class="num">{{ pl.rating|floatformat:1 }}</span>{% endif %}</small>
+                {% if is_manager and state == "draft" %}
+                  <form method="post" class="move">{% csrf_token %}
+                    <input type="hidden" name="action" value="move"><input type="hidden" name="entry" value="{{ pl.key }}">
+                    <select name="to" aria-label="انقل {{ pl.name }}" onchange="this.form.submit()">
+                      <option value="">انقل إلى…</option>
+                      {% for other in sides %}{% if other != side %}<option value="{{ forloop.counter0 }}">{{ other.name }}</option>{% endif %}{% endfor %}
+                    </select>
+                    <noscript><button class="btn btn--ghost btn--sm" type="submit">انقل</button></noscript>
+                  </form>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+          <p class="muted side__pos">{% for label, n in side.positions %}{{ label }} <span class="num">{{ n }}</span>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  {% if tips %}
+    <article class="card">
+      <h2 class="card__title">توصيات</h2>
+      <ul class="tips">{% for tip in tips %}<li class="tips__{{ tip.kind }}">{{ tip.text }}</li>{% endfor %}</ul>
+    </article>
+  {% endif %}
+
+  {% if is_manager %}
+    <div class="form__actions">
+      {% if state == "draft" %}
+        <form method="post">{% csrf_token %}<button class="btn" type="submit" name="action" value="confirm">اعتمد التوزيع وأعلنه للاعبين</button></form>
+      {% endif %}
+      {% if state == "draft" or state == "confirmed" %}
+        <form method="post" data-confirm="تمسح التوزيع؟ الفرق ما عادت تطلع في صفحة المباراة.">{% csrf_token %}<button class="btn btn--ghost" type="submit" name="action" value="reset">امسح التوزيع</button></form>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <p class="field__help">القوة من ١٠٠: تبدأ من المستوى اللي حدده اللاعب في ملفه، وتدخل فيها تقييمات اللاعبين له بعد المباريات (وزنها يكبر كل ما زادت). الحراس يتوزعون أول، وبعدها نبدّل اللاعبين لين يصير الفرق أقل ما يمكن والمراكز موزعة. مؤشر التوازن يبدأ من ١٠٠ وينقص مع فرق القوة، وتفاوت المراكز، وفرق الأعداد، وتوزيع الحراس.</p>
 {% endif %}
 {% endblock %}

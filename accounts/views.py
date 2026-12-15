@@ -3,8 +3,9 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DetailView
 
 from .forms import LoginForm, ProfileUpdateForm, SignUpForm, UserUpdateForm
@@ -22,12 +23,19 @@ class SignUpView(CreateView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_success_url(self):
+        if self.object.is_scout:
+            return reverse("scouting:profile")
         return self.object.home_url if self.object.is_stadium_owner else str(self.success_url)
 
     def form_valid(self, form):
         response = super().form_valid(form)
         login(self.request, self.object, backend="accounts.backends.PhoneOrEmailBackend")
-        if self.object.is_stadium_owner:
+        if self.object.is_scout:
+            from scouting.services import activate
+
+            activate(self.object)
+            messages.success(self.request, f"هلا {self.object.first_name}! كمّل ملفك ككشّاف واطلب التوثيق عشان يلقونك اللاعبين.")
+        elif self.object.is_stadium_owner:
             messages.success(self.request, f"هلا {self.object.first_name}! أضف ملعبك الأول وخل اللاعبين يحجزون.")
         else:
             messages.success(self.request, f"هلا {self.object.first_name}! كمّل ملفك عشان تبدأ.")
@@ -73,6 +81,8 @@ def profile_template(person):
 
 @login_required
 def my_profile(request):
+    if request.user.is_scout:
+        return redirect("scouting:profile")
     return render(request, profile_template(request.user), {
         "person": request.user, "is_owner": True, "section": "profile", **profile_context(request.user),
     })
@@ -87,7 +97,10 @@ class PublicProfileView(DetailView):
         return [profile_template(self.object)]
 
     def get_object(self, queryset=None):
-        return get_object_or_404(User.objects.select_related("profile"), username=self.kwargs["username"], is_active=True)
+        person = get_object_or_404(User.objects.select_related("profile"), username=self.kwargs["username"], is_active=True)
+        if person.is_scout and person != self.request.user:
+            raise Http404("صفحة الكشّاف مو عامة.")  # scouts reach players through requests, not public pages
+        return person
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -102,7 +115,7 @@ def profile_edit(request):
     if request.user.is_stadium_owner:
         return redirect("owner:settings")  # owners edit their details with the rest of their settings
     profile = request.user.profile
-    player = True
+    player = not request.user.is_scout  # a scout's account has no position, foot or level
     if request.method == "POST":
         user_form = UserUpdateForm(request.POST, instance=request.user)
         profile_form = ProfileUpdateForm(request.POST, request.FILES, instance=profile, player=player)
@@ -111,7 +124,7 @@ def profile_edit(request):
                 user_form.save()
                 profile_form.save()
             messages.success(request, "تمام، انحفظت تعديلاتك.")
-            return redirect("accounts:profile")
+            return redirect("scouting:profile" if request.user.is_scout else "accounts:profile")
     else:
         user_form = UserUpdateForm(instance=request.user)
         profile_form = ProfileUpdateForm(instance=profile, player=player)

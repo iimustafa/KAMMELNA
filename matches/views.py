@@ -1,4 +1,5 @@
 import io
+import secrets
 from datetime import datetime, time, timedelta
 
 import segno
@@ -15,7 +16,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import User
 from bookings.models import Booking
 from notifications.services import absolute
-from teams.balancer import balance, players_from_users
+from teams.balancer import TEAM_KEYS, TEAM_NAMES, Side, balance_teams, players_from_users, recommendations, score, team_options
 
 from . import services
 from .forms import BalanceForm, CancelMatchForm, EditMatchForm, MatchFilterForm, OpenMatchForm, RatePlayerForm
@@ -77,7 +78,8 @@ def match_detail(request, pk):
                     and (entry is None or entry.status == Participant.Status.LEFT),
         "can_leave": entry is not None and entry.status in ACTIVE and not is_organizer and not match.has_started(now) and match.is_open,
         "show_qr": entry is not None and entry.is_joined and match.is_open and not match.has_ended(now),
-        "sides": {"A": [p for p in joined if p.side == "A"], "B": [p for p in joined if p.side == "B"]},
+        "sides": [(name, [p for p in joined if p.side == key]) for key, name in zip(TEAM_KEYS, TEAM_NAMES)
+                  if any(p.side == key for p in joined)],
         "can_manage": is_organizer and match.is_open and not match.has_started(now),
         "cancel_form": CancelMatchForm(),
     }
@@ -265,23 +267,92 @@ def no_show(request, pk, entry_pk):
 
 @login_required
 def balance_view(request, pk):
+    """The smart team balancer for a match.
+
+    The organizer generates a split, can regenerate it, move players by hand and reset it. The working split is a
+    draft kept in their session; nothing reaches the database until they press "confirm". Players of the match
+    see the confirmed teams, or a read-only suggestion before that.
+    """
     match = get_object_or_404(Match.objects.select_related("stadium"), pk=pk)
     entries = list(match.joined())
-    if request.user.pk != match.organizer_id and not request.user.is_staff and not any(e.player_id == request.user.pk for e in entries):
+    user = request.user
+    is_manager = services.can_manage_sides(match, user)
+    if not is_manager and not any(e.player_id == user.pk for e in entries):
         raise PermissionDenied("الموزّع لمنظم المباراة ولاعبيها.")
-    form = BalanceForm(request.POST or request.GET or None)
-    priority = form.cleaned_data["priority"] if form.is_valid() else "level"
     by_user = {e.player_id: e for e in entries}
-    side_a, side_b, gap = balance(players_from_users([e.player for e in entries], key=lambda u: by_user[u.pk].pk), priority)
-    if request.method == "POST" and "save" in request.POST:
-        try:
-            services.save_sides(match, {**{p.key: "A" for p in side_a.players}, **{p.key: "B" for p in side_b.players}}, by=request.user)
-        except services.MatchError as error:
-            messages.error(request, str(error))
-        else:
-            messages.success(request, "انحفظ توزيع الفرق، وصار يطلع لكل اللاعبين في صفحة المباراة.")
-            return redirect(f"{match.get_absolute_url()}#sides")
+    players = players_from_users([e.player for e in entries], key=lambda u: by_user[u.pk].pk)
+    by_key = {p.key: p for p in players}
+    options = team_options(len(players))
+    session_key = f"balance:{match.pk}"
+    draft = request.session.get(session_key)
+    if draft and sorted(k for group in draft["groups"] for k in group) != sorted(by_key):
+        request.session.pop(session_key, None)  # someone joined or left since: the draft no longer fits
+        if draft and request.method == "GET" and is_manager:
+            messages.info(request, "قائمة اللاعبين تغيّرت، فوزّعنا الفرق من جديد.")
+        draft = None
+
+    if request.method == "POST":
+        if not is_manager:
+            raise PermissionDenied("توزيع الفرق يعتمده منظم المباراة.")
+        if not match.is_open:
+            messages.error(request, "هالمباراة انلغت.")
+            return redirect(match)
+        action = request.POST.get("action")
+        form = BalanceForm(request.POST)
+        priority = form.cleaned_data["priority"] if form.is_valid() else "level"
+        if action in ("generate", "regenerate") and options:
+            teams = int(request.POST.get("teams") or 2)
+            teams = teams if teams in options else options[0]
+            seed = secrets.randbelow(1_000_000) if action == "regenerate" else None
+            sides = balance_teams(players, teams, priority, seed)
+            request.session[session_key] = {"teams": teams, "priority": priority, "groups": [[p.key for p in s.players] for s in sides]}
+        elif action == "move" and draft:
+            try:
+                entry, target = int(request.POST.get("entry")), int(request.POST.get("to"))
+            except (TypeError, ValueError):
+                entry, target = None, -1
+            if entry in by_key and 0 <= target < len(draft["groups"]):
+                groups = [[k for k in group if k != entry] for group in draft["groups"]]
+                groups[target].append(entry)
+                if all(groups):
+                    request.session[session_key] = {**draft, "groups": groups}
+                else:
+                    messages.error(request, "ما يصير فريق بدون لاعبين.")
+        elif action == "reset":
+            request.session.pop(session_key, None)
+            services.clear_sides(match, by=user)
+            messages.success(request, "مسحنا التوزيع. الفرق ما عادت تطلع في صفحة المباراة.")
+        elif action == "confirm" and draft:
+            split = {k: TEAM_KEYS[i] for i, group in enumerate(draft["groups"]) for k in group}
+            try:
+                services.save_sides(match, split, by=user)
+            except services.MatchError as error:
+                messages.error(request, str(error))
+            else:
+                request.session.pop(session_key, None)
+                messages.success(request, "اعتمدنا التوزيع، وصار يطلع لكل اللاعبين في صفحة المباراة.")
+                return redirect(f"{match.get_absolute_url()}#sides")
+        return redirect("matches:balance", pk=match.pk)
+
+    confirmed = bool(entries) and all(e.side for e in entries)
+    state, sides = "", []
+    if draft:
+        state = "draft"
+        sides = [Side(TEAM_NAMES[i], [by_key[k] for k in group], TEAM_KEYS[i]) for i, group in enumerate(draft["groups"])]
+    elif confirmed:
+        state = "confirmed"
+        keys = [key for key in TEAM_KEYS if any(e.side == key for e in entries)]
+        sides = [Side(TEAM_NAMES[TEAM_KEYS.index(key)], [by_key[e.pk] for e in entries if e.side == key], key) for key in keys]
+    elif options:
+        state = "suggested"  # the organizer's first view or a player's preview; not saved anywhere
+        sides = balance_teams(players, 2)
+    for side in sides:
+        side.sort()
+    waiting = players_from_users([w.player for w in match.waiting()])
     return render(request, "matches/balance.html", {
-        "section": "matches", "match": match, "form": form, "sides": [side_a, side_b], "gap": gap,
-        "is_organizer": request.user.pk == match.organizer_id, "count": len(entries),
+        "section": "matches", "match": match, "count": len(entries), "state": state, "sides": sides,
+        "score": score(sides) if sides else None, "tips": recommendations(sides, waiting) if sides else [],
+        "is_manager": is_manager and match.is_open, "options": options,
+        "teams": (draft or {}).get("teams", len(sides) or 2), "priority": (draft or {}).get("priority", "level"),
+        "form": BalanceForm(initial={"priority": (draft or {}).get("priority", "level")}),
     })

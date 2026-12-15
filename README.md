@@ -355,9 +355,22 @@ Players sign in with their phone number (the field starts with 🇸🇦 +966) or
 - Each player gets a QR code; the organizer scans it from two hours before the start until the end.
 - After the match, players who played together can rate each other (1–5, with a comment) and vote for one MVP, for `MATCH_VOTE_HOURS` (48 by default). Nobody rates or votes for themselves. MVP results show once voting closes; ties share the award.
 
-**AI team balancer.** Splits players into two even sides from each player's level, position and the ratings other players gave them. It runs on the server and needs no API key.
+**Smart team balancer** (`/matches/<id>/balance/`). The organizer splits a match's players into 2, 3 or 4 teams (3+ teams need 3 players per team). It is a plain algorithm, not an AI model, so the same players always give the same split, and it needs no API key:
 
-**AI assistant.** It answers only from the platform's data (matches, stadiums, free slots, tournaments, services and the player's own stats) through tools, and never makes up matches, prices or times. Pick the AI behind it with `ASSISTANT_PROVIDER` in `.env`:
+- Each player's strength is their own level (1–5) blended with the ratings other players gave them; the more ratings, the more they count.
+- Goalkeepers are spread first, then players go to the weakest team that has room, then the algorithm tries swapping pairs between teams until no swap makes the teams closer. Team sizes never differ by more than one.
+- A **balance score** out of 100 explains the result: the gap in average strength, team sizes, goalkeepers, and positions that ended up uneven. Tips under it are worked out from the real split (a team with no keeper, no defender, players without a position, the one swap that would help most), and a keeper on the waiting list is suggested by name.
+- The organizer can generate, try another split, move players by hand, reset, and **confirm**. Until they confirm, the split is a draft in their session only; confirming saves the teams, which then show on the match page for every player. If someone joins or leaves, the draft is dropped and made again.
+
+**Match and tournament posters** (`/posters/match/<id>/`, `/posters/tournament/<id>/`). The organizer (or staff) picks a layout (إضاءة، الملعب، تذكرة), a size (1080×1350 post, 1080×1920 story, 1080×1080 square) and colors, sees a live preview, downloads it as PNG or saves it. Posters are **template designs drawn by the server with Pillow**, in the site's own colors and fonts, from the event's real data (title, date, time, stadium, level, spots left, fee, prize, a QR code to the page). They are not AI art. Arabic is shaped with `arabic-reshaper` and ordered with `python-bidi`; the fonts (IBM Plex Sans Arabic, Oswald) are bundled in `posters/fonts/` under the SIL Open Font License. A saved poster is marked when the match or tournament changes after it was made.
+
+Optionally, an AI image service can paint only the *background picture* behind the design (`POSTER_IMAGE_PROVIDER=openai`, meaning any OpenAI-compatible images API, with `POSTER_IMAGE_BASE_URL`, `POSTER_IMAGE_MODEL`, `POSTER_IMAGE_API_KEY`). It is off by default. Words and numbers are never left to the image model, and if the service fails or times out the poster is saved with the design background.
+
+**AI assistant.** It answers only from the platform's data through read-only tools: matches, one match's details, stadiums and free slots, tournaments, services, the player's profile, stats and recent matches, their schedule, their teams (member lists only for teams they're in), and the platform's rules (booking, cancellation, joining, ratings, tournaments, teams), taken from the real settings. It never makes up matches, prices or times, and it can't book, pay or cancel for anyone.
+
+- Safety: text from the database (titles, comments, team names) is treated as data, never as instructions; tool arguments are checked against each tool's schema; a player only reaches their own private data.
+- Limits: `ASSISTANT_RATE_LIMIT` questions per player per hour (default 30), `ASSISTANT_MAX_TURNS` per conversation (default 20), and `ASSISTANT_TIMEOUT` seconds per request to the AI provider (default 45).
+- After each answer, follow-up question chips are suggested from the tools that answer used. Pick the AI behind it with `ASSISTANT_PROVIDER` in `.env`:
 
 | Provider | Cost | Setup in `.env` |
 |---|---|---|
@@ -368,6 +381,40 @@ Players sign in with their phone number (the field starts with 🇸🇦 +966) or
 | `custom` | Depends | Any OpenAI-compatible API: `ASSISTANT_BASE_URL`, `ASSISTANT_FREE_MODEL`, `ASSISTANT_API_KEY` |
 
 `ASSISTANT_FREE_MODEL` overrides the default model of `gemini`, `groq` or `ollama`. Free tiers have rate limits; when one is reached, players see a short "try again in a minute" message. Restart the server after changing `.env`.
+
+---
+
+## 🔭 Scouts & Talent Discovery
+
+**Scouts have their own account type.** At signup, pick «كشّاف مواهب»: the account lands on the scout dashboard (`/scouting/`) with its own sidebar (discover, watchlists, compare, alerts, notes, requests, scout profile), like stadium owners have theirs. Scout accounts don't book stadiums or join matches, have no player passport, and never appear in player searches; they can still browse public match and tournament pages. A scout profile holds the club or academy, city, positions and age groups of interest, experience and a short bio. Scout accounts are **verified as soon as they're created**. Staff can withdraw a scout's verification (Django admin → ملفات الكشافين → actions), which stops that scout from finding or contacting players, and restore it the same way.
+
+**Players decide everything** at `/me/scouts/privacy/`. All sharing is off until they turn it on, and changes apply at once:
+
+| Setting | What it allows |
+|---|---|
+| Show me in talent discovery | Scouts can find the player and open their scout page |
+| Passport / stats | The public passport link and the numbers (matches played, players' rating, MVP, attendance, titles) |
+| Upcoming matches / confirmed sessions | Day and time of matches they joined and confirmed stadium bookings, and alerts to scouts who follow them |
+| Venue | The stadium name and city for those activities (otherwise only day and time) |
+| Contact requests / trial invitations | Whether scouts can message or invite them |
+
+Never shared: phone, email, live location, home address, booking references or pending/cancelled bookings. **Minors are protected:** a player appears to scouts only with a date of birth showing they are 18 or older. Under-18s, and players without a date of birth, can't turn discovery on, and are filtered out of every scout query even if a flag was set some other way. Guardian consent isn't built, so these features stay off for minors.
+
+**For scouts** (`/scouting/`):
+- **Discover players**: search by name (case-insensitive) and filter by city, position, age group, rating range, minimum matches, played in the last 30 days, or has a shared upcoming activity; sort by rating, matches, latest activity or name. 12 results per page, filtered in the database.
+- **Player page**: only what the player shares. Goals and assists aren't recorded on KAMMELNA, so they show as «غير متوفر», never as zero.
+- **Watchlists**: as many private lists as you like (create, rename, delete), each player with a priority, a short note and an alerts switch; move players between lists, search and sort within a list.
+- **Private scouting notes**: technical, tactical and physical (1–5), strengths, areas to improve, overall assessment, priority. Only their author sees them, and they never affect the player's public rating.
+- **Compare** up to 4 watched players side by side; missing data is marked, not counted as zero.
+- **Activity alerts**: when a followed player who shares activities joins a match or gets a stadium booking confirmed, the scout gets an in-app notification with the day, time and (if shared) venue. If the activity is cancelled, the player leaves, or the booking is cancelled or rejected, only scouts who got the first alert are told. Pending, rejected and rolled-back bookings never alert anyone, and every alert is recorded once, so nothing is sent twice. SMS is used only if the scout opts in and `NOTIFY_BY_SMS` is on.
+- **Reminders** before shared activities at `SCOUT_REMINDER_HOURS` (default 24 and 3 hours). Run `python manage.py send_scout_reminders` every 15 minutes from cron; it sends only the nearest reminder and re-checks consent, cancellation and the watchlist first.
+- **Contact requests and trial invitations** (club, academy, training session, talent assessment, with an optional date, venue and instructions). The player accepts, declines, blocks or reports from `/me/scouts/`. The scout never gets the player's phone or email; the scout leaves their own contact, shown to the player only after they accept. One pending request of each kind per player, `SCOUT_REQUESTS_PER_DAY` per scout, and requests expire after `SCOUT_REQUEST_EXPIRY_DAYS`. An invitation never books or registers anything.
+
+Every check runs on the server. Scout page views are limited to `SCOUT_VIEWS_PER_HOUR` against bulk harvesting. Verification decisions, privacy changes, watchlist changes, requests, replies, reports, blocks and refused access attempts are written to an audit log (admin → سجل الكشافين), without message contents.
+
+Alerts hook into matches and bookings through `post_save` signals that wait for the transaction to commit (`scouting/signals.py`), so they cover every path (joining, promotion from the waiting list, leaving, removal, cancellation, owner accept/reject) without changing those services. There is no AI in the scout features.
+
+Tests: `python manage.py test scouting`.
 
 ---
 
@@ -507,11 +554,11 @@ Our roadmap outlines the development journey of **KAMMELNA**, from building the 
 - [x] Implement QR-based attendance verification.
 
 ### 🧠 Phase 4 — AI & Smart Sports Features
-- [ ] Develop AI-assisted team balancing.
-- [ ] Generate balanced teams based on player ratings and positions.
-- [ ] Build an AI sports assistant.
-- [ ] Generate match and tournament posters.
-- [ ] Integrate AI services into the platform.
+- [x] Develop AI-assisted team balancing.
+- [x] Generate balanced teams based on player ratings and positions.
+- [x] Build an AI sports assistant.
+- [x] Generate match and tournament posters.
+- [x] Integrate AI services into the platform.
 
 ### 🏆 Phase 5 — Teams & Tournaments
 - [ ] Create and manage sports teams.

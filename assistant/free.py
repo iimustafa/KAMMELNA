@@ -12,7 +12,7 @@ import urllib.request
 from django.conf import settings
 
 from . import tools
-from .agent import MAX_TOOL_ROUNDS, SYSTEM, AssistantUnavailable, _context_line
+from .agent import MAX_TOOL_ROUNDS, SYSTEM, AssistantUnavailable, _context_line, record
 
 log = logging.getLogger(__name__)
 THINKING = re.compile(r"<think>.*?</think>", re.S)  # some open models (Qwen) write their reasoning inline
@@ -60,7 +60,7 @@ def _post(url, payload, key):
     if key:
         headers["Authorization"] = f"Bearer {key}"
     request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
-    with urllib.request.urlopen(request, timeout=45) as response:  # noqa: S310 — configured provider URL
+    with urllib.request.urlopen(request, timeout=settings.ASSISTANT_TIMEOUT) as response:  # noqa: S310 — configured provider URL
         return json.loads(response.read())
 
 
@@ -120,6 +120,7 @@ def ask(conversation, question):
     history = list(conversation.history)
     history.append({"role": "user", "content": f"{_context_line(user)}\n\n{question}"})
 
+    used = []
     for _ in range(MAX_TOOL_ROUNDS + 1):
         reply = _call(base, model, key, [{"role": "system", "content": SYSTEM}, *history])
         try:
@@ -133,12 +134,12 @@ def ask(conversation, question):
             break
         for call in calls:
             text, is_error = _run_call(user, call)
+            used.append(call["function"]["name"])
             history.append({"role": "tool", "tool_call_id": call["id"], "content": f"ERROR: {text}" if is_error else text})
     else:
         raise AssistantUnavailable("السؤال طوّل علي، جرّب تسأله بشكل أبسط.")
 
     answer = THINKING.sub("", history[-1].get("content") or "").strip() or "ما لقيت جواب واضح، جرّب تسأل بطريقة ثانية."
     conversation.history = history
-    conversation.transcript = [*conversation.transcript, {"role": "user", "text": question}, {"role": "assistant", "text": answer}]
-    conversation.turns += 1
+    record(conversation, question, answer, used)
     return answer

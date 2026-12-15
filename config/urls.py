@@ -16,6 +16,7 @@ urlpatterns = [
     path("bookings/", include("bookings.urls")),
     path("accounts/", include("accounts.urls")),
     path("owner/", include("owner.urls")),
+    path("me/scouts/", include("scouting.player_urls")),
     path("me/", include("player.urls")),
     path("p/<str:username>/", passport, name="passport"),
     path("matches/", include("matches.urls")),
@@ -23,6 +24,8 @@ urlpatterns = [
     path("tournaments/", include("tournaments.urls")),
     path("market/", include("market.urls")),
     path("assistant/", include("assistant.urls")),
+    path("posters/", include("posters.urls")),
+    path("scouting/", include("scouting.urls")),
     path("admin/", admin.site.urls),
 ]
 

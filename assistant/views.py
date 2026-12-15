@@ -1,11 +1,13 @@
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from .agent import AssistantUnavailable, ask
 from .models import Conversation
+from .suggestions import follow_ups
 
 EXAMPLES = [
     "ابحث لي عن مباراة كرة قدم اليوم بالرياض",
@@ -14,6 +16,21 @@ EXAMPLES = [
     "رشح لي بطولة تناسب فريقي",
     "كيف أرفع تقييمي كلاعب؟",
 ]
+
+
+def _over_limit(user):
+    """Count this question against the player's hourly allowance. True when they've used it up."""
+    limit = settings.ASSISTANT_RATE_LIMIT
+    if not limit:
+        return False
+    key = f"assistant:rate:{user.pk}"
+    if cache.add(key, 1, timeout=3600):
+        return False
+    try:
+        return cache.incr(key) > limit
+    except ValueError:  # expired between add and incr
+        cache.set(key, 1, timeout=3600)
+        return False
 
 
 def _current(user):
@@ -31,6 +48,9 @@ def chat(request):
         if not question:
             messages.error(request, "اكتب سؤالك.")
             return redirect("assistant:chat")
+        if _over_limit(request.user):
+            messages.error(request, "سألت كثير خلال الساعة الأخيرة. ارتاح شوي وارجع اسأل بعد ساعة.")
+            return redirect("assistant:chat")
         if conversation is None or conversation.turns >= settings.ASSISTANT_MAX_TURNS:
             conversation = Conversation(user=request.user, provider=settings.ASSISTANT_PROVIDER)
         try:
@@ -43,9 +63,11 @@ def chat(request):
             })
         conversation.save()
         return redirect(f"{request.path}#last")
+    last = (conversation.transcript[-1] if conversation and conversation.transcript else None) or {}
+    full = conversation is not None and conversation.turns >= settings.ASSISTANT_MAX_TURNS
     return render(request, "assistant/chat.html", {
-        "section": "assistant", "conversation": conversation, "examples": EXAMPLES,
-        "full": conversation is not None and conversation.turns >= settings.ASSISTANT_MAX_TURNS,
+        "section": "assistant", "conversation": conversation, "examples": EXAMPLES, "full": full,
+        "follow_ups": follow_ups(last.get("tools")) if last.get("role") == "assistant" and not full else [],
     })
 
 

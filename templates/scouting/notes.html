@@ -1,0 +1,13 @@
+{% extends "player/base.html" %}
+{% block title %}ملاحظاتي | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head"><div><h1 class="d o-title">ملاحظاتي</h1><p class="muted">تقييماتك الخاصة. محد يشوفها غيرك.</p></div></div>
+<form method="get" class="o-filters o-filters--inline"><label class="o-filters__f">ابحث <input name="q" value="{{ q }}"></label><button class="btn btn--sm" type="submit">ابحث</button></form>
+<ul class="people card">
+  {% for n in page.object_list %}
+    <li class="person"><a class="person__id" href="{% url 'scouting:note' n.pk %}"><span><b>{{ n.title }}</b><small class="muted">{{ n.player.get_full_name|default:n.player.username }} · {{ n.get_priority_display }}</small></span></a>
+      <span class="person__state"><small class="num muted">{{ n.updated_at|date:"j/n/Y" }}</small></span></li>
+  {% empty %}<li class="muted">ما كتبت ملاحظات. افتح ملف لاعب واكتب ملاحظتك.</li>{% endfor %}
+</ul>
+{% include "partials/pagination.html" %}
+{% endblock %}

@@ -47,6 +47,8 @@ INSTALLED_APPS = [
     "tournaments",
     "market",
     "assistant",
+    "posters",
+    "scouting",
 ]
 
 MIDDLEWARE = [
@@ -185,6 +187,22 @@ ASSISTANT_API_KEY = os.getenv("ASSISTANT_API_KEY", "")  # key for gemini, groq o
 ASSISTANT_BASE_URL = os.getenv("ASSISTANT_BASE_URL", "")  # override the provider's address
 ASSISTANT_FREE_MODEL = os.getenv("ASSISTANT_FREE_MODEL", "")  # override the provider's default model
 ASSISTANT_MAX_TURNS = env_int("ASSISTANT_MAX_TURNS", 20)  # questions per conversation before starting a new one
+ASSISTANT_TIMEOUT = env_int("ASSISTANT_TIMEOUT", 45)  # seconds to wait for the AI provider per request
+ASSISTANT_RATE_LIMIT = env_int("ASSISTANT_RATE_LIMIT", 30)  # questions per player per hour (0 = no limit)
+
+# Posters. The design (text, numbers, QR) is always drawn by KAMMELNA itself. Optionally, an AI image service can
+# paint the background picture behind it: POSTER_IMAGE_PROVIDER=openai means any OpenAI-compatible images API.
+POSTER_IMAGE_PROVIDER = os.getenv("POSTER_IMAGE_PROVIDER", "none").strip().lower()  # none | openai
+POSTER_IMAGE_API_KEY = os.getenv("POSTER_IMAGE_API_KEY", "")
+POSTER_IMAGE_BASE_URL = os.getenv("POSTER_IMAGE_BASE_URL", "")  # e.g. https://api.example.com/v1
+POSTER_IMAGE_MODEL = os.getenv("POSTER_IMAGE_MODEL", "")
+POSTER_IMAGE_TIMEOUT = env_int("POSTER_IMAGE_TIMEOUT", 60)
+
+# Scouts. Reminder hours before a shared activity (comma separated), and limits against spam and scraping.
+SCOUT_REMINDER_HOURS = [int(h) for h in os.getenv("SCOUT_REMINDER_HOURS", "24,3").split(",") if h.strip().isdigit()]
+SCOUT_REQUESTS_PER_DAY = env_int("SCOUT_REQUESTS_PER_DAY", 10)  # contact requests + trial invitations per scout
+SCOUT_VIEWS_PER_HOUR = env_int("SCOUT_VIEWS_PER_HOUR", 200)  # discovery pages and player profiles per scout
+SCOUT_REQUEST_EXPIRY_DAYS = env_int("SCOUT_REQUEST_EXPIRY_DAYS", 14)
 
 # Matches
 MATCH_VOTE_HOURS = env_int("MATCH_VOTE_HOURS", 48)  # ratings and MVP voting stay open this long after a match

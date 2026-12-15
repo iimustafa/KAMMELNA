@@ -19,10 +19,11 @@ class Notification(models.Model):
         MVP = "mvp", "أفضل لاعب"
         TOURNAMENT = "tournament", "البطولات"
         SERVICE = "service", "السوق الرياضي"
+        SCOUT = "scout", "الكشافين"
 
     ICONS = {
         "booking": "▦", "match": "⚽", "waitlist": "⏫", "reminder": "⏰", "team": "◉",
-        "rating": "★", "mvp": "♛", "tournament": "🏆", "service": "✦",
+        "rating": "★", "mvp": "♛", "tournament": "🏆", "service": "✦", "scout": "◎",
     }
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")

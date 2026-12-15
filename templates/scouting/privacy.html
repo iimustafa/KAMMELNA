@@ -1,0 +1,18 @@
+{% extends "player/base.html" %}
+{% block title %}خصوصيتي مع الكشافين | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head"><div><h1 class="d o-title">خصوصيتي مع الكشافين</h1>
+  <p class="muted">أنت تقرر وش يشوفون. كل شي مقفل لين تفتحه، وأي تغيير يتطبق فورًا. ما نشارك أبد رقمك أو إيميلك أو موقعك المباشر.</p></div>
+  <a class="btn btn--ghost btn--sm" href="{% url 'scouts_me:inbox' %}">طلبات الكشافين</a></div>
+<div class="o-narrow">
+  {% if not adult %}
+    <div class="alert">{% if has_dob %}الظهور للكشافين متاح لمن عمره ١٨ وفوق. حسابك ما يظهر لأي كشّاف.{% else %}عشان تظهر للكشافين لازم تحط تاريخ ميلادك في <a href="{% url 'accounts:profile_edit' %}">ملفك الشخصي</a> (متاح لـ١٨ وفوق).{% endif %}</div>
+  {% endif %}
+  <form method="post" class="card form">{% csrf_token %}
+    {% for field in form %}
+      <label class="check">{{ field }} <span><b>{{ field.label }}</b><br><small class="field__help">{{ field.help_text }}</small></span></label>
+    {% endfor %}
+    <div class="form__actions"><button class="btn" type="submit">احفظ</button></div>
+  </form>
+</div>
+{% endblock %}

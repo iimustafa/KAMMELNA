@@ -1,0 +1,77 @@
+{% extends "player/base.html" %}
+{% load static l10n %}
+{% block title %}قارن اللاعبين | كملنا{% endblock %}
+{% block head %}<script src="{% static 'js/scout-compare.js' %}?v=2" defer></script>{% endblock %}
+{% block panel %}
+<div class="o-head"><div><h1 class="d o-title">قارن اللاعبين</h1><p class="muted">اختر من ٢ إلى ٤ لاعبين من قوائمك. اللي ما هو متوفر يطلع «غير متوفر» مو صفر.</p></div></div>
+<form method="get" class="o-filters o-filters--inline h2h-pick">
+  {% for u in watched %}<label class="check"><input type="checkbox" name="p" value="{{ u.username }}"{% if u.username in chosen %} checked{% endif %}> <span>{{ u.get_full_name|default:u.username }}</span></label>{% empty %}<p class="muted">أضف لاعبين لقوائمك أول.</p>{% endfor %}
+  {% if watched %}<button class="btn btn--sm" type="submit">قارن</button>{% endif %}
+</form>
+
+{% if board %}
+{{ board|json_script:"h2h-data" }}
+<section class="h2h{% if board.players|length == 2 %} h2h--versus{% else %} h2h--multi{% endif %}" data-h2h aria-label="مقارنة اللاعبين">
+  <div class="h2h__bg" aria-hidden="true"><span class="h2h__beam"></span><span class="h2h__beam h2h__beam--2"></span><span class="h2h__vs">VS</span></div>
+
+  <div class="h2h__cast">
+    {% for p in board.players %}
+    <figure class="h2h__player" data-player="{{ forloop.counter0 }}" style="--kit: var(--kit-{{ forloop.counter0 }}); --i: {{ forloop.counter0 }}">
+      <button type="button" class="h2h__figbtn" data-pose-toggle title="غيّر الحركة" aria-label="غيّر حركة {{ p.name }}">
+        {% include "scouting/_athlete.html" with i=forloop.counter0 look=p.look %}
+      </button>
+      <figcaption class="h2h__plate">
+        <span class="h2h__pos">{{ p.position|default:"—" }}{% if p.age %} · <span class="num">{{ p.age }}</span> سنة{% endif %}</span>
+        <strong class="h2h__name">{{ p.name }}</strong>
+        <span class="h2h__wins" data-wins>{% if p.wins %}متفوق في <span class="num">{{ p.wins }}</span>{% else %}&nbsp;{% endif %}</span>
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+
+  <div class="h2h__stats" data-stats aria-live="off">
+    {% for s in board.stats %}
+    <div class="h2h__row" data-row style="--r: {{ forloop.counter0 }}">
+      <div class="h2h__label">{{ s.label }}</div>
+      <div class="h2h__vals">
+        {% for v in s.values %}
+        <div class="h2h__cell{% if forloop.counter0 in s.leaders %} is-lead{% endif %}" style="--kit: var(--kit-{{ forloop.counter0 }})">
+          <span class="h2h__val num" data-value="{% if v == 'hidden' %}hidden{% elif v is None %}na{% else %}{{ v|unlocalize }}{% endif %}" data-decimals="{{ s.decimals }}" data-suffix="{{ s.suffix }}">{% if v == "hidden" %}مخفي{% elif v is None %}غير متوفر{% else %}{{ v }}{{ s.suffix }}{% endif %}</span>
+          <span class="h2h__track"><span class="h2h__bar"></span></span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="h2h__controls">
+    <button type="button" class="btn btn--sm btn--ghost" data-replay>↻ أعد العرض</button>
+    <span class="muted small">اضغط على أي لاعب عشان تغيّر حركته: يكتّف يدينه أو يحتفل.</span>
+  </div>
+</section>
+{% elif rows %}
+<p class="muted">اختر لاعب ثاني على الأقل عشان تشوف المواجهة.</p>
+{% endif %}
+
+{% if rows %}
+<details class="card compare-wrap compare-table">
+  <summary>عرض الأرقام كجدول</summary>
+  <table class="compare">
+    <thead><tr><th></th>{% for r in rows %}<th>{{ r.player.get_full_name|default:r.player.username }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><th>المركز</th>{% for r in rows %}<td>{{ r.position|default:"غير متوفر" }}</td>{% endfor %}</tr>
+      <tr><th>العمر</th>{% for r in rows %}<td class="num">{{ r.age|default:"غير متوفر" }}</td>{% endfor %}</tr>
+      <tr><th>تقييم اللاعبين</th>{% for r in rows %}<td>{% if not r.allowed %}مخفي{% elif r.rating is not None %}<span class="num">{{ r.rating }}</span> <small class="muted">(<span class="num">{{ r.ratings_count }}</span>)</small>{% else %}غير متوفر{% endif %}</td>{% endfor %}</tr>
+      <tr><th>المباريات</th>{% for r in rows %}<td class="num">{% if r.allowed %}{{ r.played }}{% else %}مخفي{% endif %}</td>{% endfor %}</tr>
+      <tr><th>أفضل لاعب</th>{% for r in rows %}<td class="num">{% if r.allowed %}{{ r.mvp }}{% else %}مخفي{% endif %}</td>{% endfor %}</tr>
+      <tr><th>الحضور</th>{% for r in rows %}<td>{% if not r.allowed %}مخفي{% elif r.attendance is not None %}<span class="num">{{ r.attendance }}%</span>{% else %}غير متوفر{% endif %}</td>{% endfor %}</tr>
+      <tr><th>البطولات</th>{% for r in rows %}<td class="num">{% if r.allowed %}{{ r.titles }}{% else %}مخفي{% endif %}</td>{% endfor %}</tr>
+      <tr><th>الأهداف / الصناعة</th>{% for r in rows %}<td>غير متوفر</td>{% endfor %}</tr>
+      <tr><th>النشاط الجاي</th>{% for r in rows %}<td>{% if r.next %}<span class="num">{{ r.next.start|date:"j/n g:i A" }}</span>{% else %}—{% endif %}</td>{% endfor %}</tr>
+    </tbody>
+  </table>
+</details>
+<p class="field__help">التقييم يجي من زملائهم في نفس المباريات، فقارن الحارس بالحارس والمهاجم بالمهاجم لأدق نتيجة. الأهداف والصناعة ما تنسجل في كملنا للحين.</p>
+{% endif %}
+{% endblock %}

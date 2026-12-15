@@ -1,0 +1,12 @@
+{% extends "player/base.html" %}
+{% block title %}{{ note.title }} | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head"><div><a class="link-arrow" href="{% url 'scouting:notes' %}">→ ملاحظاتي</a><h1 class="d o-title">{{ note.title }}</h1><p class="muted">عن {{ note.player.get_full_name|default:note.player.username }}</p></div></div>
+<div class="o-narrow">
+  <form method="post" class="card form" novalidate>{% csrf_token %}
+    {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    <div class="form__actions"><button class="btn" type="submit">احفظ</button>
+      <button class="btn btn--ghost" type="submit" name="delete" formnovalidate>احذف</button></div>
+  </form>
+</div>
+{% endblock %}

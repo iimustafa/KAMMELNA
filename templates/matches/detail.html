@@ -48,6 +48,7 @@
     {% endif %}
     {% if is_organizer and match.is_open %}
       <a class="btn btn--vio btn--block" href="{% url 'matches:balance' match.pk %}">✺ وزّع الفرق بالموزّع الذكي</a>
+      <a class="btn btn--ghost btn--block" href="{% url 'posters:studio' 'match' match.pk %}">صمّم بوستر للمباراة</a>
       <a class="btn btn--ghost btn--block" href="{{ match.booking.get_absolute_url }}">حجز الملعب {{ match.booking.reference }}</a>
       {% if can_manage %}
         <a class="btn btn--ghost btn--block" href="{% url 'matches:edit' match.pk %}">عدّل المباراة</a>
@@ -113,13 +114,13 @@
     {% endif %}
   </section>
 
-  {% if sides.A or sides.B %}
+  {% if sides %}
   <section class="card" id="sides">
     <h2 class="card__title">توزيع الفرق</h2>
-    <div class="sides">
-      {% for key, list in sides.items %}
-        <div class="side side--{{ key|lower }}">
-          <b>{% if key == "A" %}الفريق الأول{% else %}الفريق الثاني{% endif %}</b>
+    <div class="sides sides--{{ sides|length }}">
+      {% for name, list in sides %}
+        <div class="side side--{{ forloop.counter }}">
+          <b>{{ name }}</b>
           <ul>{% for p in list %}<li>{{ p.player.get_full_name|default:p.player }} <small class="muted">{{ p.player.profile.get_position_display }}</small></li>{% endfor %}</ul>
         </div>
       {% endfor %}

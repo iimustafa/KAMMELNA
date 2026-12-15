@@ -1,0 +1,14 @@
+{% extends "player/base.html" %}
+{% block title %}طلباتي | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head"><div><h1 class="d o-title">طلبات التواصل والدعوات</h1><p class="muted">اللي أرسلتها للاعبين وردودهم.</p></div></div>
+<ul class="people card">
+  {% for r in page.object_list %}
+    <li class="person"><span class="person__id"><span><b>{{ r.player.get_full_name|default:r.player.username }}</b>
+      <small class="muted">{{ r.get_kind_display }}{% if r.title %} · {{ r.title }}{% endif %} · <span class="num">{{ r.created_at|date:"j/n/Y" }}</span></small></span></span>
+      <span class="person__state"><span class="tag tag--xs status--{{ r.status }}">{{ r.get_status_display }}</span>
+        {% if r.status == "pending" %}<form method="post">{% csrf_token %}<input type="hidden" name="request" value="{{ r.pk }}"><button class="btn btn--sm btn--ghost" type="submit">ألغه</button></form>{% endif %}</span></li>
+  {% empty %}<li class="muted">ما أرسلت طلبات للحين.</li>{% endfor %}
+</ul>
+{% include "partials/pagination.html" %}
+{% endblock %}

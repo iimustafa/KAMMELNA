@@ -1,0 +1,71 @@
+{% extends "player/base.html" %}
+
+{% block title %}بوستر {{ subject }} | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div>
+    <a class="link-arrow" href="{{ subject.get_absolute_url }}">→ {% if kind == "match" %}{{ subject.display_title }}{% else %}{{ subject.name }}{% endif %}</a>
+    <h1 class="d o-title">صمّم بوستر {% if kind == "match" %}المباراة{% else %}البطولة{% endif %}</h1>
+    <p class="muted">البوستر يطلع من بيانات {% if kind == "match" %}المباراة{% else %}البطولة{% endif %} الحقيقية بألوان كملنا، وفيه كود QR يودّي لصفحتها. اختر الشكل والمقاس وجرّب ألوان ثانية لين يعجبك.</p>
+  </div>
+</div>
+
+<form method="get" class="o-filters o-filters--inline">
+  <label class="o-filters__f">الشكل
+    <select name="layout" data-autosubmit>{% for key, label in layouts.items %}<option value="{{ key }}"{% if key == layout %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </label>
+  <label class="o-filters__f">المقاس
+    <select name="size" data-autosubmit>{% for key, label in sizes.items %}<option value="{{ key }}"{% if key == size %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </label>
+  <input type="hidden" name="variant" value="{{ variant }}">
+  <button class="btn btn--sm" type="submit">اعرض</button>
+  <a class="btn btn--sm btn--ghost" href="?layout={{ layout }}&size={{ size }}&variant={{ next_variant }}">جرّب ألوان ثانية</a>
+</form>
+
+<div class="poster-studio">
+  <figure class="poster-studio__preview card">
+    <img src="{{ preview }}" alt="معاينة البوستر" class="poster-studio__img poster-studio__img--{{ size }}">
+    <figcaption class="muted">معاينة، ما انحفظت.</figcaption>
+  </figure>
+
+  <aside class="poster-studio__side">
+    <div class="card poster-studio__actions">
+      <a class="btn btn--block" href="{{ preview }}&download=1">نزّل البوستر (PNG)</a>
+      <form method="post" action="{% url 'posters:save' kind subject.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="layout" value="{{ layout }}"><input type="hidden" name="size" value="{{ size }}"><input type="hidden" name="variant" value="{{ variant }}">
+        {% if ai_ready %}
+          <label class="poster-studio__ai"><input type="checkbox" name="background" value="ai"> خلفية مرسومة بالذكاء الاصطناعي (تنرسم وقت الحفظ، والكلام يبقى من التصميم)</label>
+        {% endif %}
+        <button class="btn btn--ghost btn--block" type="submit">احفظه في بوستراتي</button>
+      </form>
+      <p class="field__help">التصميم قالب من كملنا، والكلام والأرقام كلها من بيانات {% if kind == "match" %}المباراة{% else %}البطولة{% endif %}.{% if not ai_ready %} الخلفيات بالذكاء الاصطناعي مو مفعّلة.{% endif %}</p>
+    </div>
+
+    <section id="saved" class="card">
+      <h2 class="card__title">البوسترات المحفوظة</h2>
+      {% if saved %}
+        <ul class="poster-list">
+          {% for poster, stale in saved %}
+            <li>
+              <img src="{{ poster.image.url }}" alt="" loading="lazy">
+              <div>
+                <b>{{ poster.get_layout_display }} · {{ poster.get_size_display }}</b>
+                <small class="muted">{{ poster.created_at|date:"j F، g:i A" }}{% if poster.background == "ai" %} · خلفية بالذكاء الاصطناعي{% endif %}</small>
+                {% if stale %}<span class="chip-sm">البيانات تغيّرت بعده، سوّ واحد جديد</span>{% endif %}
+                <div class="poster-list__acts">
+                  <a class="btn btn--sm btn--ghost" href="{% url 'posters:download' poster.pk %}">نزّله</a>
+                  <form method="post" action="{% url 'posters:delete' poster.pk %}" class="inline" data-confirm="تحذف هالبوستر؟">{% csrf_token %}<button class="btn btn--sm btn--ghost" type="submit">احذفه</button></form>
+                </div>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">ما حفظت بوستر للحين.</p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}
