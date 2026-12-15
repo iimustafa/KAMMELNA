@@ -1,0 +1,14 @@
+{% extends "player/base.html" %}
+{% block title %}تنبيهات النشاطات | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head"><div><h1 class="d o-title">تنبيهات النشاطات</h1><p class="muted">كل تنبيه وصلك عن لاعبين تتابعهم. التفاصيل الكاملة في الإشعارات، والمكان يظهر بس لو اللاعب سمح.</p></div></div>
+{% if page.object_list %}
+<ul class="people card">
+  {% for a in page.object_list %}
+    <li class="person"><span class="person__id"><span><b>{{ a.player.get_full_name|default:a.player.username }}</b><small class="muted">{{ a.get_kind_display }} · {{ a.get_event_display }}{% if a.hours_before %} (قبل <span class="num">{{ a.hours_before }}</span> ساعة){% endif %}</small></span></span>
+      <span class="person__state"><span class="num">{{ a.starts_at|date:"l j/n g:i A" }}</span></span></li>
+  {% endfor %}
+</ul>
+{% include "partials/pagination.html" %}
+{% else %}<div class="empty-box"><h2>ما فيه تنبيهات</h2><p class="muted">التنبيهات توصلك لما لاعب في قوائمك، وسامح بمشاركة نشاطاته، ينضم لمباراة أو يتأكد حجزه.</p></div>{% endif %}
+{% endblock %}

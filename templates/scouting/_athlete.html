@@ -1,0 +1,60 @@
+{# An illustrated footballer with two poses (arms crossed / celebrating), shaded in SVG. Context: i, look. #}
+<svg class="ath pose-cross hair-{{ look.hair }}{% if look.beard %} has-beard{% endif %}" viewBox="0 -40 240 520" style="--skin: {{ look.skin }}; --skin-d: {{ look.skin_d }}" aria-hidden="true">
+<defs>
+<linearGradient id="skin-{{ i }}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color: var(--skin)"/><stop offset=".55" style="stop-color: var(--skin)"/><stop offset="1" style="stop-color: var(--skin-d)"/></linearGradient>
+<radialGradient id="face-{{ i }}" cx=".38" cy=".4" r=".75"><stop offset="0" style="stop-color: var(--skin)"/><stop offset=".7" style="stop-color: var(--skin)"/><stop offset="1" style="stop-color: var(--skin-d)"/></radialGradient>
+<linearGradient id="kit-{{ i }}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color: var(--kit)"/><stop offset=".6" style="stop-color: var(--kit)"/><stop offset="1" style="stop-color: var(--kit-d)"/></linearGradient>
+<linearGradient id="shade-{{ i }}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient>
+<linearGradient id="vshade-{{ i }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+<radialGradient id="spot-{{ i }}" cx=".5" cy=".5" r=".5"><stop offset="0" style="stop-color: var(--kit); stop-opacity: .45"/><stop offset="1" style="stop-color: var(--kit); stop-opacity: 0"/></radialGradient>
+</defs>
+<ellipse cx="120" cy="462" rx="110" ry="22" fill="url(#spot-{{ i }})"/><ellipse class="ath__shadow" cx="120" cy="462" rx="64" ry="7"/>
+<g class="ath__body">
+<path class="ath__skin" fill="url(#skin-{{ i }})" d="M79.0,255.5 L84.5,329.7 A12.5,12.5 0 0 0 109.5,330.3 L119.0,256.5 A20,20 0 0 0 79.0,255.5 Z"/>
+<ellipse cx="95" cy="326" rx="5" ry="7" fill="#fff" opacity=".08"/>
+<path class="ath__sock" fill="url(#kit-{{ i }})" d="M83.5,345.7 L86.2,435.8 A8.8,8.8 0 0 0 103.8,436.2 L110.5,346.3 A13.5,13.5 0 0 0 83.5,345.7 Z"/>
+<ellipse fill="url(#kit-{{ i }})" cx="95.5" cy="374" rx="14.5" ry="25"/>
+<path fill="url(#shade-{{ i }})" d="M83.5,345.7 L86.2,435.8 A8.8,8.8 0 0 0 103.8,436.2 L110.5,346.3 A13.5,13.5 0 0 0 83.5,345.7 Z"/>
+<path class="ath__band" d="M85,352 L109,352"/>
+<path class="ath__boot" d="M83,432 L103,432 C106,440 105,450 104,456 Q104,463 95,463 L83,463 Q74,463 74,456 C75,450 80,440 83,432 Z"/>
+<path d="M81,455 L99,455" stroke="var(--kit)" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M87,438 Q93,441 99,438" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.6"/>
+<path class="ath__skin" fill="url(#skin-{{ i }})" d="M121.0,256.5 L130.5,330.3 A12.5,12.5 0 0 0 155.5,329.7 L161.0,255.5 A20,20 0 0 0 121.0,256.5 Z"/>
+<ellipse cx="141" cy="326" rx="5" ry="7" fill="#fff" opacity=".08"/>
+<path class="ath__sock" fill="url(#kit-{{ i }})" d="M129.5,346.3 L136.2,436.2 A8.8,8.8 0 0 0 153.8,435.8 L156.5,345.7 A13.5,13.5 0 0 0 129.5,346.3 Z"/>
+<ellipse fill="url(#kit-{{ i }})" cx="144.5" cy="374" rx="14.5" ry="25"/>
+<path fill="url(#shade-{{ i }})" d="M129.5,346.3 L136.2,436.2 A8.8,8.8 0 0 0 153.8,435.8 L156.5,345.7 A13.5,13.5 0 0 0 129.5,346.3 Z"/>
+<path class="ath__band" d="M131,352 L155,352"/>
+<path class="ath__boot" d="M137,432 L157,432 C160,440 165,450 166,456 Q166,463 157,463 L145,463 Q136,463 136,456 C135,450 134,440 137,432 Z"/>
+<path d="M141,455 L159,455" stroke="var(--kit)" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M141,438 Q147,441 153,438" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.6"/>
+<path class="ath__shorts" d="M74,206 L166,206 C170,230 173,252 175,272 C160,278 140,280 126,276 L120,248 L114,276 C100,280 80,278 65,272 C67,252 70,230 74,206 Z"/>
+<path fill="url(#shade-{{ i }})" d="M74,206 L166,206 C170,230 173,252 175,272 C160,278 140,280 126,276 L120,248 L114,276 C100,280 80,278 65,272 C67,252 70,230 74,206 Z"/>
+<path class="ath__stripe" d="M72,214 L66,270 M168,214 L174,270"/>
+<path class="ath__skin" fill="url(#skin-{{ i }})" d="M106,70 L106,96 Q120,106 134,96 L134,70 Z"/><path d="M106,80 Q120,92 134,80 L134,74 L106,74 Z" fill="#000" opacity=".22"/>
+<path class="ath__shirt" fill="url(#kit-{{ i }})" d="M80,98 C94,92 106,92 111,95 L120,110 L129,95 C134,92 146,92 160,98 C171,103 175,112 172,126 C170,150 164,168 165,214 C150,222 90,222 75,214 C76,168 70,150 68,126 C65,112 69,103 80,98 Z"/><path fill="url(#shade-{{ i }})" d="M80,98 C94,92 106,92 111,95 L120,110 L129,95 C134,92 146,92 160,98 C171,103 175,112 172,126 C170,150 164,168 165,214 C150,222 90,222 75,214 C76,168 70,150 68,126 C65,112 69,103 80,98 Z"/><path fill="url(#vshade-{{ i }})" d="M80,98 C94,92 106,92 111,95 L120,110 L129,95 C134,92 146,92 160,98 C171,103 175,112 172,126 C170,150 164,168 165,214 C150,222 90,222 75,214 C76,168 70,150 68,126 C65,112 69,103 80,98 Z"/>
+<path class="ath__fold" d="M92,150 Q100,176 94,206 M146,150 Q140,178 148,206 M112,190 Q120,196 128,190"/>
+<path class="ath__collar" d="M109,95 L120,113 L131,95"/>
+<path class="ath__trim" d="M72,206 Q120,222 168,206 L167,212 Q120,228 73,212 Z" opacity=".6"/>
+<g class="ath__crest"><path d="M140,124 l10,0 l0,8 q0,7 -5,10 q-5,-3 -5,-10 Z"/></g>
+<g class="ath__pose ath__pose--cross">
+<text class="ath__num ath__num--low" x="120" y="214" text-anchor="middle">{{ look.number }}</text>
+<path class="ath__skin" fill="url(#skin-{{ i }})" d="M63.3,105.2 L52.7,179.9 A11.5,11.5 0 0 0 75.3,184.1 L92.7,110.8 A15,15 0 0 0 63.3,105.2 Z"/><path class="ath__sleeve" fill="url(#kit-{{ i }})" d="M62.3,105.0 L58.4,136.5 A14,14 0 0 0 85.9,141.7 L93.7,111.0 A16,16 0 0 0 62.3,105.0 Z"/><path class="ath__band" d="M58.9,136.6 L85.4,141.6"/><path class="ath__skin" fill="url(#skin-{{ i }})" d="M65.4,193.4 L147.0,180.4 A8.5,8.5 0 0 0 145.0,163.6 L62.6,170.6 A11.5,11.5 0 0 0 65.4,193.4 Z"/><ellipse class="ath__skin" fill="url(#skin-{{ i }})" cx="152" cy="170" rx="11" ry="10"/><path class="ath__knuckle" d="M146,167 q6,-3 12,0"/><path class="ath__skin" fill="url(#skin-{{ i }})" d="M147.3,110.8 L164.7,184.1 A11.5,11.5 0 0 0 187.3,179.9 L176.7,105.2 A15,15 0 0 0 147.3,110.8 Z"/><path class="ath__sleeve" fill="url(#kit-{{ i }})" d="M146.3,111.0 L154.1,141.7 A14,14 0 0 0 181.6,136.5 L177.7,105.0 A16,16 0 0 0 146.3,111.0 Z"/><path class="ath__band" d="M154.6,141.6 L181.1,136.6"/><path class="ath__skin" fill="url(#skin-{{ i }})" d="M175.5,170.5 L91.6,177.5 A8.5,8.5 0 0 0 92.4,194.5 L176.5,193.5 A11.5,11.5 0 0 0 175.5,170.5 Z"/><ellipse class="ath__skin" fill="url(#skin-{{ i }})" cx="86" cy="182" rx="11" ry="10"/><path class="ath__knuckle" d="M80,179 q6,-3 12,0"/>
+</g>
+<g class="ath__pose ath__pose--cheer">
+<path class="ath__skin" fill="url(#skin-{{ i }})" d="M93.1,98.7 L60.1,46.4 A11.5,11.5 0 0 0 39.9,57.6 L66.9,113.3 A15,15 0 0 0 93.1,98.7 Z"/><path class="ath__sleeve" fill="url(#kit-{{ i }})" d="M94.0,98.2 L79.6,76.5 A14,14 0 0 0 55.2,90.1 L66.0,113.8 A16,16 0 0 0 94.0,98.2 Z"/><path class="ath__band" d="M79.2,76.8 L55.6,89.9"/><path class="ath__skin" fill="url(#skin-{{ i }})" d="M61.0,48.6 L42.1,-2.5 A8.5,8.5 0 0 0 25.9,2.5 L39.0,55.4 A11.5,11.5 0 0 0 61.0,48.6 Z"/><ellipse class="ath__skin" fill="url(#skin-{{ i }})" cx="32" cy="-8" rx="11" ry="10"/><path class="ath__knuckle" d="M26,-11 q6,-3 12,0"/><path class="ath__skin" fill="url(#skin-{{ i }})" d="M173.1,113.3 L200.1,57.6 A11.5,11.5 0 0 0 179.9,46.4 L146.9,98.7 A15,15 0 0 0 173.1,113.3 Z"/><path class="ath__sleeve" fill="url(#kit-{{ i }})" d="M174.0,113.8 L184.8,90.1 A14,14 0 0 0 160.4,76.5 L146.0,98.2 A16,16 0 0 0 174.0,113.8 Z"/><path class="ath__band" d="M184.4,89.9 L160.8,76.8"/><path class="ath__skin" fill="url(#skin-{{ i }})" d="M201.0,55.4 L214.1,2.5 A8.5,8.5 0 0 0 197.9,-2.5 L179.0,48.6 A11.5,11.5 0 0 0 201.0,55.4 Z"/><ellipse class="ath__skin" fill="url(#skin-{{ i }})" cx="208" cy="-8" rx="11" ry="10"/><path class="ath__knuckle" d="M202,-11 q6,-3 12,0"/>
+<text class="ath__num" x="120" y="182" text-anchor="middle">{{ look.number }}</text>
+</g>
+<ellipse class="ath__skin" fill="url(#skin-{{ i }})" cx="95" cy="51" rx="4.5" ry="8"/><ellipse class="ath__skin" fill="url(#skin-{{ i }})" cx="145" cy="51" rx="4.5" ry="8"/>
+<path class="ath__skin" fill="url(#face-{{ i }})" d="M95,44 C95,22 106,14 120,14 C134,14 145,22 145,44 C145,60 140,72 132,79 C127,83 123,85 120,85 C117,85 113,83 108,79 C100,72 95,60 95,44 Z"/>
+<path class="ath__brow" d="M104,39 Q110,36 116,39 M124,39 Q130,36 136,39"/>
+<path class="ath__eye" d="M105,46 Q110,43 115,46 Q110,48 105,46 Z M125,46 Q130,43 135,46 Q130,48 125,46 Z"/>
+<path class="ath__nose" d="M120,47 L116,60 Q120,63 124,60"/>
+<path class="ath__beard" d="M96,52 C97,66 105,79 120,86 C135,79 143,66 144,52 C140,61 135,67 129,69 C125,65 115,65 111,69 C105,67 100,61 96,52 Z"/>
+<path class="ath__stache" d="M111,67 Q120,62 129,67 Q120,65 111,67 Z"/>
+<path class="ath__mouth ath__mouth--calm" d="M113,70 Q120,72 127,70"/>
+<ellipse class="ath__mouth--open" cx="120" cy="71" rx="5.5" ry="4.5"/>
+<path class="ath__hair ath__hair--0" d="M94,44 C92,20 106,10 120,10 C136,10 148,20 146,44 C143,33 136,27 120,26 C104,27 97,33 94,44 Z"/>
+<path class="ath__hair ath__hair--1" d="M92,46 C86,18 102,4 120,5 C140,4 155,18 148,46 C146,34 140,26 130,25 C126,30 112,30 108,25 C100,27 94,34 92,46 Z"/>
+<path class="ath__hair ath__hair--2" d="M95,40 C96,22 107,14 120,14 C133,14 144,22 145,40 C140,30 132,26 120,26 C108,26 100,30 95,40 Z"/>
+</g></svg>

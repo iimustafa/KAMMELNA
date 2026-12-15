@@ -1,0 +1,43 @@
+{% extends "player/base.html" %}
+{% block title %}الكشافين | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head"><div><h1 class="d o-title">الكشافين</h1>
+  <p class="muted">{% if privacy.discoverable %}ملفك ظاهر للكشافين.{% else %}ملفك مخفي عن الكشافين.{% endif %}</p></div>
+  <div class="head-row__actions"><a class="btn btn--sm" href="{% url 'scouts_me:privacy' %}">إعدادات الخصوصية</a>
+</div></div>
+
+<article class="card">
+  <h2 class="card__title">طلبات التواصل ودعوات التجارب</h2>
+  {% for r in page.object_list %}{% with sp=r.scout.scout_profile %}
+    <div class="invite scout-req">
+      <div class="invite__body">
+        <b>{{ r.get_kind_display }}{% if r.title %}: {{ r.title }}{% endif %}</b>
+        <small class="muted">{{ sp.display_name }} · {{ r.organization|default:"بدون جهة" }} {% include "scouting/_badge.html" %}</small>
+        {% if r.trial_type %}<small>{{ r.get_trial_type_display }}{% if r.proposed_at %} · <span class="num">{{ r.proposed_at|date:"l j/n g:i A" }}</span>{% endif %}{% if r.venue %} · {{ r.venue }}{% endif %}</small>{% endif %}
+        {% if r.reason %}<small>السبب: {{ r.reason }}</small>{% endif %}
+        <p>{{ r.message|linebreaksbr }}</p>
+        {% if r.instructions %}<small class="muted">{{ r.instructions }}</small>{% endif %}
+        {% if r.status == "accepted" %}<small>تواصل معه على: <b dir="auto">{{ r.scout_contact }}</b></small>{% endif %}
+      </div>
+      <div class="row-actions">
+        {% if r.status == "pending" %}
+          <form method="post" action="{% url 'scouts_me:answer' r.pk %}">{% csrf_token %}<button class="btn btn--sm" name="action" value="accept">اقبل</button></form>
+          <form method="post" action="{% url 'scouts_me:answer' r.pk %}">{% csrf_token %}<button class="btn btn--sm btn--ghost" name="action" value="decline">ارفض</button></form>
+        {% else %}<span class="tag tag--xs status--{{ r.status }}">{{ r.get_status_display }}</span>{% endif %}
+        <form method="post" action="{% url 'scouts_me:answer' r.pk %}" data-confirm="تحظر هالكشّاف؟ ما يقدر يشوفك ولا يراسلك.">{% csrf_token %}<button class="btn btn--sm btn--ghost" name="action" value="block">احظر</button></form>
+        {% if not r.reported %}<details><summary class="btn btn--sm btn--ghost">بلّغ</summary>
+          <form method="post" action="{% url 'scouts_me:answer' r.pk %}">{% csrf_token %}<input name="reason" maxlength="250" placeholder="وش المشكلة؟"><button class="btn btn--sm" name="action" value="report">أرسل البلاغ</button></form></details>{% endif %}
+      </div>
+    </div>
+  {% endwith %}{% empty %}<p class="muted">ما وصلك شي من الكشافين.</p>{% endfor %}
+  {% include "partials/pagination.html" %}
+</article>
+
+<article class="card">
+  <h2 class="card__title">الكشافين المحظورين</h2>
+  {% for b in blocked %}
+    <div class="mini-row"><span>{{ b.scout.scout_profile.display_name|default:b.scout }}</span>
+      <form method="post" action="{% url 'scouts_me:unblock' b.pk %}">{% csrf_token %}<button class="btn btn--sm btn--ghost" type="submit">فك الحظر</button></form></div>
+  {% empty %}<p class="muted">ما حظرت أحد.</p>{% endfor %}
+</article>
+{% endblock %}

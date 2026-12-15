@@ -169,6 +169,8 @@ class Participant(models.Model):
     class Side(models.TextChoices):
         A = "A", "الفريق الأول"
         B = "B", "الفريق الثاني"
+        C = "C", "الفريق الثالث"
+        D = "D", "الفريق الرابع"
 
     match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="participants")
     player = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="match_entries")

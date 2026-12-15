@@ -10,12 +10,12 @@ from bookings.services import cancel_booking, create_booking
 from notifications import sms
 from notifications.models import Notification
 from stadiums.tests import local, make_stadium, make_user
-from teams.balancer import Player, balance
+from teams.balancer import Player, Side, balance, balance_teams, recommendations, score, team_options
 
 from .models import Match, Participant
 from .services import (
-    MatchError, check_in, join_match, leave_match, open_match, organizer_cancel, rate_player, remove_player,
-    update_match, vote_mvp,
+    MatchError, check_in, clear_sides, join_match, leave_match, open_match, organizer_cancel, rate_player,
+    remove_player, save_sides, update_match, vote_mvp,
 )
 
 
@@ -316,6 +316,170 @@ class BalancerTests(TestCase):
         rated = Player(key=1, name="a", skill=3, rating=5.0, ratings_count=10, position="")
         unrated = Player(key=2, name="b", skill=3, rating=None, ratings_count=0, position="")
         self.assertGreater(rated.strength, unrated.strength)
+
+
+def squad(n, positions=("gk", "def", "mid", "fwd"), skills=(5, 4, 3, 2, 1)):
+    return [Player(key=i, name=f"p{i}", skill=skills[i % len(skills)], rating=None, ratings_count=0,
+                   position=positions[i % len(positions)] if positions else "") for i in range(n)]
+
+
+class MultiTeamBalancerTests(TestCase):
+    def test_team_options(self):
+        self.assertEqual(team_options(3), [])
+        self.assertEqual(team_options(4), [2])
+        self.assertEqual(team_options(9), [2, 3])
+        self.assertEqual(team_options(12), [2, 3, 4])
+
+    def test_every_player_placed_once_in_n_teams(self):
+        players = squad(22)
+        for n in (2, 3, 4):
+            sides = balance_teams(players, n)
+            self.assertEqual(len(sides), n)
+            keys = sorted(p.key for s in sides for p in s.players)
+            self.assertEqual(keys, list(range(22)))
+            sizes = [len(s.players) for s in sides]
+            self.assertLessEqual(max(sizes) - min(sizes), 1)
+
+    def test_keepers_spread_over_teams(self):
+        players = squad(12, positions=("gk", "mid", "fwd"))  # 4 keepers
+        sides = balance_teams(players, 4, priority="positions")
+        self.assertEqual([s.count("gk") for s in sides], [1, 1, 1, 1])
+
+    def test_deterministic_without_seed(self):
+        players = squad(14)
+        first = [[p.key for p in s.players] for s in balance_teams(players, 2)]
+        again = [[p.key for p in s.players] for s in balance_teams(players, 2)]
+        self.assertEqual(first, again)
+
+    def test_missing_ratings_and_positions_still_split(self):
+        players = squad(9, positions=None)
+        sides = balance_teams(players, 3)
+        self.assertEqual(sorted(len(s.players) for s in sides), [3, 3, 3])
+        kinds = [t["kind"] for t in recommendations(sides)]
+        self.assertIn("positions", kinds)
+        self.assertEqual(kinds[-1], "why")
+
+    def test_score_perfect_and_poor(self):
+        even = balance_teams(squad(10), 2)
+        self.assertGreaterEqual(score(even)["value"], 90)
+        strong = [Player(key=i, name=str(i), skill=5, rating=None, ratings_count=0, position="mid") for i in range(4)]
+        weak = [Player(key=10 + i, name=str(i), skill=1, rating=None, ratings_count=0, position="mid") for i in range(4)]
+        lopsided = score([Side("A", strong, "A"), Side("B", weak, "B")])
+        self.assertLess(lopsided["value"], 50)
+        self.assertGreater(lopsided["gap_percent"], 50)
+
+    def test_swap_tip_for_lopsided_split(self):
+        strong = [Player(key=i, name=f"s{i}", skill=5, rating=None, ratings_count=0, position="mid") for i in range(3)]
+        weak = [Player(key=10 + i, name=f"w{i}", skill=1, rating=None, ratings_count=0, position="mid") for i in range(3)]
+        tips = recommendations([Side("A", strong, "A"), Side("B", weak, "B")])
+        self.assertIn("swap", [t["kind"] for t in tips])
+
+    def test_keeper_tip_names_waiting_keeper(self):
+        sides = balance_teams(squad(8, positions=("mid", "fwd")), 2)
+        waiting = [Player(key=99, name="حارسنا", skill=3, rating=None, ratings_count=0, position="gk")]
+        tips = recommendations(sides, waiting)
+        self.assertTrue(any(t["kind"] == "keeper" and "حارسنا" in t["text"] for t in tips))
+
+
+class BalanceViewTests(MatchSetup):
+    def setUp(self):
+        super().setUp()
+        self.match = self.open(capacity=10)
+        self.players = [make_user(f"b{i}", phone=f"55200000{i}") for i in range(5)]
+        for user in self.players:
+            join_match(self.match, user)
+        self.url = reverse("matches:balance", args=[self.match.pk])
+        self.client.force_login(self.organizer)
+
+    def draft(self):
+        return self.client.session.get(f"balance:{self.match.pk}")
+
+    def test_first_view_suggests_without_saving(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["state"], "suggested")
+        self.assertFalse(self.match.participants.exclude(side="").exists())
+
+    def test_generate_keeps_draft_until_confirm(self):
+        self.client.post(self.url, {"action": "generate", "teams": "2", "priority": "level"})
+        draft = self.draft()
+        self.assertEqual(len(draft["groups"]), 2)
+        self.assertFalse(self.match.participants.exclude(side="").exists())
+        self.assertEqual(self.client.get(self.url).context["state"], "draft")
+        self.client.post(self.url, {"action": "confirm"})
+        self.assertIsNone(self.draft())
+        sides = set(self.match.participants.filter(status=Participant.Status.JOINED).values_list("side", flat=True))
+        self.assertEqual(sides, {"A", "B"})
+        self.assertEqual(self.client.get(self.url).context["state"], "confirmed")
+
+    def test_three_teams_need_nine_players(self):
+        self.client.post(self.url, {"action": "generate", "teams": "3"})
+        self.assertEqual(len(self.draft()["groups"]), 2)  # 6 players: 3 teams not offered, falls back to 2
+
+    def test_move_and_no_empty_team(self):
+        self.client.post(self.url, {"action": "generate", "teams": "2"})
+        groups = self.draft()["groups"]
+        entry = groups[0][0]
+        self.client.post(self.url, {"action": "move", "entry": entry, "to": 1})
+        self.assertIn(entry, self.draft()["groups"][1])
+        # emptying a team is refused
+        while len(self.draft()["groups"][0]) > 1:
+            self.client.post(self.url, {"action": "move", "entry": self.draft()["groups"][0][0], "to": 1})
+        last = self.draft()["groups"][0][0]
+        self.client.post(self.url, {"action": "move", "entry": last, "to": 1})
+        self.assertEqual(self.draft()["groups"][0], [last])
+
+    def test_regenerate_and_reset(self):
+        self.client.post(self.url, {"action": "generate", "teams": "2"})
+        self.client.post(self.url, {"action": "confirm"})
+        self.client.post(self.url, {"action": "regenerate", "teams": "2"})
+        self.assertIsNotNone(self.draft())
+        self.client.post(self.url, {"action": "reset"})
+        self.assertIsNone(self.draft())
+        self.assertFalse(self.match.participants.exclude(side="").exists())
+
+    def test_stale_draft_dropped_when_roster_changes(self):
+        self.client.post(self.url, {"action": "generate", "teams": "2"})
+        join_match(self.match, make_user("late", phone="552000099"))
+        self.assertEqual(self.client.get(self.url).context["state"], "suggested")
+        self.assertIsNone(self.draft())
+
+    def test_player_can_view_but_not_change(self):
+        self.client.force_login(self.players[0])
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+        self.assertEqual(self.client.post(self.url, {"action": "generate"}).status_code, 403)
+
+    def test_outsider_forbidden(self):
+        self.client.force_login(make_user("outsider", phone="552000088"))
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_too_few_players(self):
+        match_players = self.match.participants.filter(status=Participant.Status.JOINED).exclude(player=self.organizer)
+        for entry in list(match_players)[:3]:
+            leave_match(self.match, entry.player)
+        response = self.client.get(self.url)
+        self.assertEqual(response.context["state"], "")
+        self.assertEqual(response.context["options"], [])
+
+    def test_save_sides_validation(self):
+        joined = list(self.match.participants.filter(status=Participant.Status.JOINED))
+        with self.assertRaises(MatchError):
+            save_sides(self.match, {e.pk: "A" for e in joined}, by=self.organizer)  # one team only
+        with self.assertRaises(MatchError):
+            save_sides(self.match, {e.pk: "A" for e in joined[1:]}, by=self.organizer)  # someone missing
+        with self.assertRaises(MatchError):
+            save_sides(self.match, {e.pk: "AB"[i % 2] for i, e in enumerate(joined)}, by=self.players[0])
+        save_sides(self.match, {e.pk: "ABCD"[i % 3] for i, e in enumerate(joined)}, by=self.organizer)
+        self.assertEqual(set(self.match.participants.values_list("side", flat=True)), {"A", "B", "C"})
+        clear_sides(self.match, by=self.organizer)
+        self.assertFalse(self.match.participants.exclude(side="").exists())
+
+    def test_detail_shows_confirmed_teams(self):
+        self.client.post(self.url, {"action": "generate", "teams": "2"})
+        self.client.post(self.url, {"action": "confirm"})
+        response = self.client.get(self.match.get_absolute_url())
+        self.assertContains(response, "الفريق الأول")
+        self.assertContains(response, "الفريق الثاني")
 
 
 class ReopenCancelledMatchTests(MatchSetup):

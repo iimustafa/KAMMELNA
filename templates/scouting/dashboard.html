@@ -1,0 +1,43 @@
+{% extends "player/base.html" %}
+{% block title %}لوحة الكشّاف | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">لوحة الكشّاف</h1>
+    <p class="muted">{{ scout.display_name }}{% if scout.organization %} · {{ scout.organization }}{% endif %} {% include "scouting/_badge.html" with sp=scout %}</p>
+  </div>
+  <a class="btn" href="{% url 'scouting:discover' %}">اكتشف اللاعبين</a>
+</div>
+
+<div class="strip strip--sm kpis p-kpis">
+  <div><b class="num">{{ numbers.players }}</b><small>لاعب في قوائمك</small></div>
+  <div><b class="num">{{ numbers.lists }}</b><small>قائمة</small></div>
+  <div><b class="num">{{ numbers.alerts }}</b><small>تنبيه هالأسبوع</small></div>
+  <div><b class="num">{{ numbers.upcoming }}</b><small>نشاط جاي مشارك</small></div>
+  <div><b class="num">{{ numbers.contact_pending }}</b><small>طلب تواصل ينتظر</small></div>
+  <div><b class="num">{{ numbers.trial_pending }}</b><small>دعوة تجربة تنتظر</small></div>
+</div>
+
+<div class="o-grid o-grid--side">
+  <article class="card">
+    <div class="card__head"><h2 class="card__title">نشاطات جاية للاعبين اللي تتابعهم</h2></div>
+    {% for row in upcoming %}
+      <a class="mini-row" href="{% url 'scouting:player' row.player.username %}">
+        <span class="num">{{ row.start|date:"j/n" }} · {{ row.start|time:"g:i A" }}</span>
+        <span>{{ row.player.get_full_name|default:row.player.username }} · {{ row.label }}</span>
+        <small class="muted">{% if row.venue %}{{ row.venue.name }} · {{ row.venue.city }}{% else %}المكان ما شاركه اللاعب{% endif %}</small>
+      </a>
+    {% empty %}
+      <p class="muted">ما فيه نشاطات مشاركة حاليًا. النشاطات تطلع هنا بس للاعبين اللي سمحوا بمشاركتها.</p>
+    {% endfor %}
+  </article>
+  <article class="card">
+    <div class="card__head"><h2 class="card__title">آخر التنبيهات</h2><a class="link-arrow" href="{% url 'scouting:alerts' %}">الكل ←</a></div>
+    {% for a in alerts %}
+      <div class="mini-row"><span>{{ a.player.get_full_name|default:a.player.username }}</span><small class="muted">{{ a.get_kind_display }} · {{ a.get_event_display }} · <span class="num">{{ a.starts_at|date:"j/n g:i A" }}</span></small></div>
+    {% empty %}
+      <p class="muted">ما وصلك تنبيه للحين. أضف لاعبين لقوائمك وفعّل «نبهني بنشاطاته».</p>
+    {% endfor %}
+  </article>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "player/base.html" %}
+{% block title %}قوائم المتابعة | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head"><div><h1 class="d o-title">قوائم المتابعة</h1><p class="muted">قوائمك خاصة فيك. سمّها مثل ما تبي: مهاجمين، حراس، مرشحين للتجربة…</p></div></div>
+<form method="post" class="o-filters o-filters--inline">{% csrf_token %}
+  <label class="o-filters__f">اسم القائمة <input name="name" maxlength="60" required></label>
+  <label class="o-filters__f">وصف <input name="description" maxlength="200"></label>
+  <button class="btn btn--sm" type="submit">+ قائمة جديدة</button>
+</form>
+<ul class="people card">
+  {% for wl in items %}
+    <li class="person"><a class="person__id" href="{% url 'scouting:list' wl.pk %}"><span><b>{{ wl.name }}</b><small class="muted">{{ wl.description|default:"" }}</small></span></a>
+      <span class="person__state"><span class="tag tag--xs"><span class="num">{{ wl.players }}</span> لاعب</span></span></li>
+  {% empty %}<li class="muted">ما عندك قوائم.</li>{% endfor %}
+</ul>
+{% endblock %}

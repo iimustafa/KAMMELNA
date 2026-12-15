@@ -20,6 +20,8 @@
           <a href="{% url 'owner:overview' %}">لوحة التحكم</a>
           <a href="{% url 'stadiums:mine' %}">ملاعبي</a>
           <a href="{% url 'owner:bookings' %}">الحجوزات</a>
+        {% elif user.is_scout %}
+          <a href="{% url 'scouting:dashboard' %}">لوحة الكشّاف</a>
         {% else %}
           <a href="{% url 'bookings:mine' %}">حجوزاتي</a>
         {% endif %}

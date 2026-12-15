@@ -1,0 +1,16 @@
+<div class="form__row">
+  {% include "partials/field.html" with field=form.display_name %}
+  {% include "partials/field.html" with field=form.organization %}
+</div>
+<div class="form__row">
+  {% include "partials/field.html" with field=form.academy %}
+  {% include "partials/field.html" with field=form.city %}
+</div>
+<fieldset class="field"><legend>{{ form.positions.label }}</legend><div class="check-row">{% for c in form.positions %}<label class="check">{{ c.tag }} <span>{{ c.choice_label }}</span></label>{% endfor %}</div></fieldset>
+<fieldset class="field"><legend>{{ form.age_groups.label }}</legend><div class="check-row">{% for c in form.age_groups %}<label class="check">{{ c.tag }} <span class="num">{{ c.choice_label }}</span></label>{% endfor %}</div></fieldset>
+{% include "partials/field.html" with field=form.experience %}
+{% include "partials/field.html" with field=form.bio %}
+<h3 class="card__title">تنبيهاتك</h3>
+<label class="check">{{ form.notify_activities }} <span>{{ form.notify_activities.label }}</span></label>
+<label class="check">{{ form.notify_reminders }} <span>{{ form.notify_reminders.label }}</span></label>
+<label class="check">{{ form.notify_sms }} <span>{{ form.notify_sms.label }}</span></label>

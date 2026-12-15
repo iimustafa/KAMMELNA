@@ -24,6 +24,11 @@
         </li>
       {% endfor %}
     </ol>
+    {% if follow_ups %}
+      <div class="chat__examples chat__follow" aria-label="أسئلة مقترحة">
+        {% for ex in follow_ups %}<button type="button" class="chip-link" data-ask="{{ ex }}">{{ ex }}</button>{% endfor %}
+      </div>
+    {% endif %}
   {% else %}
     <div class="chat__intro">
       <span class="chat__logo" aria-hidden="true">✺</span>

@@ -1,0 +1,15 @@
+{% extends "player/base.html" %}
+{% block title %}{% if kind == "trial" %}دعوة تجربة أداء{% else %}طلب تواصل{% endif %} | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head"><div><a class="link-arrow" href="{% url 'scouting:player' player.username %}">→ {{ player.get_full_name|default:player.username }}</a>
+  <h1 class="d o-title">{% if kind == "trial" %}ادعه لتجربة أداء{% else %}اطلب تواصل{% endif %}</h1>
+  <p class="muted">ما نعطيك رقم اللاعب ولا إيميله. يوصله طلبك داخل كملنا، ولو قبل يتواصل معك هو على الطريقة اللي تكتبها.</p></div></div>
+<div class="o-narrow">
+  <form method="post" class="card form" novalidate>{% csrf_token %}
+    <input type="hidden" name="kind" value="{{ kind }}">
+    {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    <p class="field__help">الدعوة ما تحجز ولا تسجّل أي شي. اللاعب يقبل أو يرفض، وتقدر ترسل لين {{ settings_limit|default:"١٠" }} طلبات باليوم.</p>
+    <div class="form__actions"><button class="btn" type="submit">أرسل</button></div>
+  </form>
+</div>
+{% endblock %}

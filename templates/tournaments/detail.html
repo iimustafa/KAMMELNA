@@ -37,6 +37,7 @@
     {% if is_organizer %}
       <div class="org-box">
         <b>أدوات المنظم</b>
+        {% if t.status != "draft" %}<a class="btn btn--ghost btn--sm btn--block" href="{% url 'posters:studio' 'tournament' t.pk %}">صمّم بوستر للبطولة</a>{% endif %}
         {% if t.status == "draft" %}
           <a class="btn btn--ghost btn--sm btn--block" href="{% url 'tournaments:edit' t.pk %}">عدّل</a>
           <form method="post" action="{% url 'tournaments:action' t.pk 'open' %}">{% csrf_token %}<button class="btn btn--sm btn--block" type="submit">افتح التسجيل</button></form>

@@ -41,6 +41,7 @@ class User(AbstractUser):
         STADIUM_OWNER = "stadium_owner", "مالك ملعب"
         ORGANIZER = "organizer", "منظم بطولات"
         PROVIDER = "provider", "مقدم خدمة رياضية"
+        SCOUT = "scout", "كشّاف مواهب"
 
     email = models.EmailField("البريد الإلكتروني", unique=True)
     role = models.CharField("وش تبي تكون؟", max_length=20, choices=Role.choices, default=Role.PLAYER)
@@ -82,10 +83,16 @@ class User(AbstractUser):
         return self.role == self.Role.PROVIDER
 
     @property
+    def is_scout(self):
+        return self.role == self.Role.SCOUT
+
+    @property
     def home_url(self):
-        """Where this account lands after login or signup: owners run their stadiums, everyone else plays."""
+        """Where this account lands after login or signup: owners run their stadiums, scouts scout, everyone else plays."""
         if self.is_stadium_owner:
             return reverse("owner:overview")
+        if self.is_scout:
+            return reverse("scouting:dashboard")
         return reverse("player:home")
 
     @property

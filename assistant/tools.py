@@ -5,12 +5,13 @@ The assistant never invents matches, prices or times: everything it says about t
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.db.models import Avg, Count
 from django.utils import timezone
 from django.utils.formats import date_format
 
 from accounts.models import SAUDI_CITIES
-from matches.models import Level, Match
+from matches.models import Level, Match, Participant
 from market.models import Category, Service
 from stadiums.models import PitchSize, Stadium
 from teams.models import Team
@@ -166,6 +167,12 @@ def my_profile(user):
         "ratings_count": stats["ratings_count"], "mvp_awards": stats["mvp"], "attendance_percent": stats["attendance"],
         "teams": stats["teams"],
         "recent_comments": list(user.ratings_received.exclude(comment="").values_list("comment", flat=True)[:5]),
+        "recent_matches": [{
+            "title": e.match.display_title, "stadium": e.match.stadium.name, **_when(e.match.start),
+            "attended": not e.no_show, "url": e.match.get_absolute_url(),
+        } for e in Participant.objects.filter(player=user, status=Participant.Status.JOINED, match__end__lt=timezone.now(),
+                                              match__status=Match.Status.OPEN)
+          .select_related("match__stadium").order_by("-match__start")[:5]],
     }
 
 
@@ -195,6 +202,88 @@ def search_services(user, category=None, city=None):
         "id": s.pk, "title": s.title, "category": s.get_category_display(), "city": s.city,
         "price_sar": _money(s.price), "unit": s.get_unit_display(), "provider": str(s.provider), "url": s.get_absolute_url(),
     } for s in qs[:MAX_ROWS]]}
+
+
+def match_details(user, match_id):
+    match = Match.objects.with_counts().select_related("stadium", "organizer").filter(pk=match_id).first()
+    if match is None:
+        raise ToolInputError("ما فيه مباراة بهالرقم.")
+    mine = match.participants.filter(player=user).exclude(status__in=["left", "removed"]).first()
+    return {
+        "id": match.pk, "title": match.display_title, "url": match.get_absolute_url(),
+        "status": match.get_status_display(), "started_or_finished": match.has_started(timezone.now()),
+        "stadium": match.stadium.name, "city": match.stadium.city, "district": match.stadium.district,
+        **_when(match.start), "end_time": timezone.localtime(match.end).strftime("%H:%M"),
+        "level": LEVELS[match.level], "pitch": match.stadium.get_size_display(),
+        "players_joined": match.joined_total, "capacity": match.capacity, "spots_left": match.spots_left,
+        "waiting_list": match.waiting_count if match.waiting_count is not None else match.waiting().count(),
+        "fee_sar": _money(match.fee), "organizer": match.organizer.get_full_name() or match.organizer.username,
+        "i_am_organizer": match.organizer_id == user.pk,
+        "my_status": mine.get_status_display() if mine else "مو مسجّل",
+        "teams_confirmed": match.participants.filter(status=Participant.Status.JOINED).exclude(side="").exists(),
+    }
+
+
+def team_details(user, team_id):
+    team = Team.objects.filter(pk=team_id).select_related("captain").first()
+    if team is None:
+        raise ToolInputError("ما فيه فريق بهالرقم.")
+    is_member = team.memberships.filter(player=user).exists()
+    data = {
+        "id": team.pk, "name": team.name, "city": team.city, "url": team.get_absolute_url(),
+        "captain": team.captain.get_full_name() or team.captain.username, "members_count": team.memberships.count(),
+        "open_to_join": team.is_open, "i_am_member": is_member,
+        "tournaments": [{"name": e.tournament.name, "status": e.tournament.get_status_display(),
+                         "starts_on": e.tournament.starts_on.isoformat(), "url": e.tournament.get_absolute_url()}
+                        for e in team.tournament_entries.select_related("tournament").order_by("-tournament__starts_on")[:5]],
+    }
+    if is_member:  # member names are only shown to the team itself
+        data["members"] = [{"name": m.player.get_full_name() or m.player.username,
+                            "position": m.player.profile.get_position_display() if hasattr(m.player, "profile") else ""}
+                           for m in team.memberships.select_related("player__profile")]
+        data["upcoming_team_matches"] = [{
+            "title": m.display_title, "stadium": m.stadium.name, **_when(m.start), "url": m.get_absolute_url(),
+        } for m in Match.objects.upcoming().filter(team=team).select_related("stadium").order_by("start")[:5]]
+    return data
+
+
+def platform_help(user, topic):
+    """Fixed facts about how KAMMELNA works. Written from the real rules in the code, not generated."""
+    cancel = settings.BOOKING_CANCEL_HOURS
+    topics = {
+        "booking": [
+            "تحجز من صفحة الملعب: تختار اليوم ثم الوقت الفاضي وتأكد الحجز.",
+            "الحجز يوصل لمالك الملعب ويأكده، وتوصلك إشعار بحالته.",
+            "تقدر تشوف حجوزاتك من لوحة اللاعب.",
+        ],
+        "cancellation": [
+            f"إلغاء حجز الملعب مسموح قبل الموعد بعدد ساعات يحدده كل ملعب (الافتراضي {cancel} ساعات). بعدها تواصل مع الملعب.",
+            "لو انلغى الحجز تنلغي المباراة المفتوحة عليه ويوصل إشعار للاعبين.",
+            "المنظم يقدر يلغي مباراته، وبعدها يقدر يفتحها من جديد من صفحة الحجز.",
+        ],
+        "joining": [
+            "تنضم لمباراة من صفحتها بزر الانضمام. لو كانت مكتملة تدخل قائمة الانتظار وتنضم تلقائيًا أول ما يفضى مكان.",
+            "ما تقدر تنضم لمباراتين بنفس الوقت، ولا بعد ما تبدأ المباراة.",
+            "تقدر تنسحب قبل بداية المباراة. المنظم ما ينسحب، يلغي المباراة بدال كذا.",
+            "رمز الحضور (QR) في صفحة المباراة، توريه للمنظم أول ما توصل.",
+        ],
+        "ratings": [
+            "التقييم يفتح بعد نهاية المباراة ويقفل بعد يومين.",
+            "تقيّم بس اللاعبين اللي لعبت معهم، من ١ إلى ٥، ومرة وحدة لكل لاعب في المباراة.",
+            "تقدر تصوّت لأفضل لاعب (MVP) في نفس الفترة.",
+        ],
+        "tournaments": [
+            "تسجيل الفريق في البطولة يكون من قائد الفريق، والتسجيل مفتوح لين تاريخ إغلاق التسجيل.",
+            "لازم يكون في الفريق الحد الأدنى من اللاعبين اللي تحدده البطولة، وما يتجاوز عدد الفرق الحد الأعلى.",
+        ],
+        "teams": [
+            "تقدر تسوي فريق وتصير قائده، والفريق ممكن يكون مفتوح لأي لاعب أو بالدعوة بس.",
+            "المنظم يوزع لاعبي المباراة على فرق متوازنة من صفحة «وزّع الفرق»، والتوزيع ما يطلع للاعبين إلا بعد ما يعتمده.",
+        ],
+    }
+    if topic not in topics:
+        raise ToolInputError(f"المواضيع المتاحة: {'، '.join(topics)}")
+    return {"topic": topic, "facts": topics[topic]}
 
 
 # ---- Definitions sent to the model ----
@@ -261,12 +350,35 @@ TOOLS = [
             "category": {"type": "string", "enum": [v for v, _ in Category.choices]}, "city": _city_prop,
         }},
     },
+    {
+        "name": "match_details",
+        "description": "Full details of one match by id: time, place, players joined, spots, waiting list, fee, "
+                       "organizer, and the signed-in player's own status in it.",
+        "input_schema": {"type": "object", "additionalProperties": False, "required": ["match_id"],
+                         "properties": {"match_id": {"type": "integer"}}},
+    },
+    {
+        "name": "team_details",
+        "description": "One team by id: captain, member count, tournaments. If the signed-in player is a member, also "
+                       "the member list and the team's upcoming matches.",
+        "input_schema": {"type": "object", "additionalProperties": False, "required": ["team_id"],
+                         "properties": {"team_id": {"type": "integer"}}},
+    },
+    {
+        "name": "platform_help",
+        "description": "Official rules of KAMMELNA for a topic. Use for any 'how do I / can I / what is the rule' question "
+                       "about booking, cancellation, joining matches, ratings, tournaments or teams.",
+        "input_schema": {"type": "object", "additionalProperties": False, "required": ["topic"], "properties": {
+            "topic": {"type": "string", "enum": ["booking", "cancellation", "joining", "ratings", "tournaments", "teams"]},
+        }},
+    },
 ]
 
 FUNCTIONS = {
     "search_matches": search_matches, "search_stadiums": search_stadiums, "stadium_free_slots": stadium_free_slots,
     "list_tournaments": list_tournaments, "my_profile": my_profile, "my_schedule": my_schedule, "my_teams": my_teams,
-    "search_services": search_services,
+    "search_services": search_services, "match_details": match_details, "team_details": team_details,
+    "platform_help": platform_help,
 }
 
 _ALLOWED = {tool["name"]: set(tool["input_schema"]["properties"]) for tool in TOOLS}

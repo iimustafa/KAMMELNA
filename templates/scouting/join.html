@@ -1,0 +1,17 @@
+{% extends "player/base.html" %}
+{% block title %}صر كشّاف | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">جهّز ملفك ككشّاف</h1>
+    <p class="muted">تكتشف المواهب وتتابعهم. اللاعبين يظهرون لك بس لو سمحوا بذلك.</p>
+  </div>
+</div>
+<div class="o-narrow">
+  <form method="post" class="card form" novalidate>
+    {% csrf_token %}
+    {% include "scouting/_profile_fields.html" %}
+    <div class="form__actions"><button class="btn" type="submit">احفظ وابدأ</button></div>
+  </form>
+</div>
+{% endblock %}

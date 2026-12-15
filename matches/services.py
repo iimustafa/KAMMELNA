@@ -181,6 +181,8 @@ def join_match(match, player, now=None):
     now = now or timezone.now()
     if player.is_stadium_owner:
         raise MatchError("حساب مالك الملعب للإدارة بس. سجّل بحساب لاعب عشان تلعب.")
+    if player.is_scout:
+        raise MatchError("حساب الكشّاف لاكتشاف المواهب بس. تقدر تتابع المباراة، وعشان تلعب سجّل بحساب لاعب.")
     with transaction.atomic():
         match = Match.objects.select_for_update().get(pk=match.pk)
         if not match.is_open:
@@ -277,15 +279,34 @@ def mark_no_show(match, entry, *, by, absent=True, now=None):
     return entry
 
 
+def can_manage_sides(match, user):
+    return user.is_authenticated and (user.pk == match.organizer_id or user.is_staff)
+
+
 def save_sides(match, sides, *, by):
-    """Store the balancer's split: {participant_pk: "A"|"B"}."""
-    if by.pk != match.organizer_id and not by.is_staff:
+    """Confirm the organizer's split: {participant_pk: "A".."D"}. Every joined player must be in it exactly once."""
+    if not can_manage_sides(match, by):
         raise MatchError("توزيع الفرق يعتمده منظم المباراة.")
-    joined = {p.pk: p for p in match.joined()}
-    for pk, side in sides.items():
-        if pk in joined and side in ("A", "B"):
-            joined[pk].side = side
-            joined[pk].save(update_fields=["side"])
+    if not match.is_open:
+        raise MatchError("هالمباراة انلغت.")
+    valid = set(Participant.Side.values)
+    with transaction.atomic():
+        joined = {p.pk: p for p in Participant.objects.select_for_update().filter(match=match, status=Participant.Status.JOINED)}
+        if set(sides) != set(joined) or not set(sides.values()) <= valid:
+            raise MatchError("قائمة اللاعبين تغيّرت. وزّع الفرق من جديد.")
+        if len(set(sides.values())) < 2:
+            raise MatchError("لازم يكون فيه فريقين على الأقل.")
+        for pk, entry in joined.items():
+            if entry.side != sides[pk]:
+                entry.side = sides[pk]
+                entry.save(update_fields=["side"])
+
+
+def clear_sides(match, *, by):
+    """Undo a confirmed split, so the match page no longer shows teams."""
+    if not can_manage_sides(match, by):
+        raise MatchError("توزيع الفرق يعتمده منظم المباراة.")
+    match.participants.exclude(side="").update(side="")
 
 
 # ---- After the match ----
