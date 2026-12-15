@@ -1,5 +1,6 @@
 """Match rules: opening a booking to players, joining, the waiting list, check-in, ratings and MVP votes."""
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.formats import date_format
 
@@ -33,6 +34,12 @@ def _overlapping_entry(player, match):
 # ---- Organizer ----
 
 def open_match(*, booking, by, title="", level="any", capacity=None, fee=0, description="", team=None, now=None):
+    """Open a confirmed booking as a match, with the organizer as its first player.
+
+    A booking has one match at most. If its match was cancelled, that same match is opened again from scratch:
+    its old player list is cleared, so it starts with the organizer alone, and its link keeps working for
+    the players who were told about the cancellation.
+    """
     now = now or timezone.now()
     if booking.player_id != by.pk:
         raise MatchError("تقدر تفتح مباراة من حجزك أنت بس.")
@@ -40,16 +47,29 @@ def open_match(*, booking, by, title="", level="any", capacity=None, fee=0, desc
         raise MatchError("لازم يكون الحجز مؤكد قبل ما تفتحه للاعبين.")
     if booking.start <= now:
         raise MatchError("وقت الحجز بدأ أو خلص.")
-    if Match.objects.filter(booking=booking).exists():
+    if Match.objects.filter(booking=booking, status=Match.Status.OPEN).exists():
         raise MatchError("هالحجز مفتوح كمباراة من قبل.")
     if team is not None and not team.is_member(by):
         raise MatchError("تقدر تربط المباراة بفريق أنت عضو فيه بس.")
     capacity = capacity or booking.stadium.players
+    fields = {"title": title.strip(), "level": level, "capacity": capacity, "fee": fee,
+              "description": description.strip(), "team": team}
     with transaction.atomic():
-        match = Match.objects.create(
-            booking=booking, organizer=by, stadium=booking.stadium, start=booking.start, end=booking.end,
-            title=title.strip(), level=level, capacity=capacity, fee=fee, description=description.strip(), team=team,
-        )
+        match = Match.objects.select_for_update().filter(booking=booking).first()
+        if match is None:
+            match = Match.objects.create(
+                booking=booking, organizer=by, stadium=booking.stadium, start=booking.start, end=booking.end, **fields,
+            )
+        else:
+            if match.is_open:  # opened by another request in the meantime
+                raise MatchError("هالحجز مفتوح كمباراة من قبل.")
+            # Reopen the cancelled match as a new one. It never started (the booking is still ahead),
+            # so it has no ratings or votes; only its old player list goes.
+            match.participants.all().delete()
+            for name, value in fields.items():
+                setattr(match, name, value)
+            match.organizer, match.status, match.cancel_reason = by, Match.Status.OPEN, ""
+            match.save()
         Participant.objects.create(match=match, player=by, status=Participant.Status.JOINED, queued_at=now)
     return match
 
@@ -325,9 +345,10 @@ def announce_mvp(match):
 
 
 def bookable_for_match(user, now=None):
-    """The player's confirmed upcoming bookings that aren't open as a match yet."""
+    """The player's confirmed upcoming bookings that aren't open as a match (never opened, or its match was cancelled)."""
     now = now or timezone.now()
     return (
-        Booking.objects.filter(player=user, status=Booking.Status.CONFIRMED, start__gt=now, match__isnull=True)
+        Booking.objects.filter(player=user, status=Booking.Status.CONFIRMED, start__gt=now)
+        .filter(Q(match__isnull=True) | Q(match__status=Match.Status.CANCELLED))
         .select_related("stadium").order_by("start")
     )

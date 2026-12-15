@@ -316,3 +316,64 @@ class BalancerTests(TestCase):
         rated = Player(key=1, name="a", skill=3, rating=5.0, ratings_count=10, position="")
         unrated = Player(key=2, name="b", skill=3, rating=None, ratings_count=0, position="")
         self.assertGreater(rated.strength, unrated.strength)
+
+
+class ReopenCancelledMatchTests(MatchSetup):
+    """A booking whose match was cancelled can be opened as a match again."""
+
+    def setUp(self):
+        super().setUp()
+        self.match = self.open(title="القديمة", capacity=4)
+        self.p2, self.p3, self.p4 = make_user("p2"), make_user("p3"), make_user("p4")
+        join_match(self.match, self.p2)
+        join_match(self.match, self.p3)
+        remove_player(self.match, self.match.participants.get(player=self.p3), by=self.organizer)
+        organizer_cancel(self.match, by=self.organizer, reason="ما كمل العدد")
+
+    def test_reopen_starts_fresh_on_the_same_match(self):
+        reopened = self.open(title="الجديدة", capacity=6, fee=Decimal("15"))
+        self.assertEqual(reopened.pk, self.match.pk)  # same link the players were sent
+        self.assertTrue(reopened.is_open)
+        self.assertEqual(reopened.cancel_reason, "")
+        self.assertEqual((reopened.title, reopened.capacity, reopened.fee), ("الجديدة", 6, Decimal("15")))
+        self.assertEqual(list(reopened.participants.values_list("player", flat=True)), [self.organizer.pk])
+        # Old players, even the removed one, can join the new match.
+        self.assertTrue(join_match(reopened, self.p2).is_joined)
+        self.assertTrue(join_match(reopened, self.p3).is_joined)
+
+    def test_open_match_still_cannot_be_opened_twice(self):
+        self.open()
+        with self.assertRaisesMessage(MatchError, "مفتوح كمباراة من قبل"):
+            self.open()
+
+    def test_cancelled_booking_cannot_be_reopened(self):
+        cancel_booking(self.booking, by=self.organizer)
+        with self.assertRaises(MatchError):
+            self.open()
+
+    def test_listed_as_bookable_again(self):
+        from .services import bookable_for_match
+
+        self.assertIn(self.booking, bookable_for_match(self.organizer))
+        self.open()
+        self.assertNotIn(self.booking, bookable_for_match(self.organizer))
+
+    def test_stays_on_the_organizers_schedule(self):
+        from player.stats import upcoming
+
+        rows = upcoming(self.organizer)
+        self.assertIn(self.booking, [r.get("booking") for r in rows])
+
+    def test_pages(self):
+        self.client.force_login(self.organizer)
+        page = self.client.get(self.booking.get_absolute_url())
+        self.assertContains(page, "المباراة انلغت")
+        self.assertContains(page, reverse("matches:open", args=[self.booking.reference]))
+        self.assertContains(self.client.get(reverse("matches:choose")), self.booking.reference)
+        response = self.client.post(reverse("matches:open", args=[self.booking.reference]), {
+            "title": "رجعت", "level": "any", "capacity": 8, "fee": 10, "description": "",
+        })
+        self.assertRedirects(response, self.match.get_absolute_url())
+        self.match.refresh_from_db()
+        self.assertTrue(self.match.is_open)
+        self.assertContains(self.client.get(self.booking.get_absolute_url()), "مفتوح كمباراة")

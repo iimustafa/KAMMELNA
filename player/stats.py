@@ -109,7 +109,8 @@ def upcoming(user, now=None, limit=6):
         rows.append({"start": entry.match.start, "end": entry.match.end, "title": entry.match.display_title,
                      "place": entry.match.stadium, "url": entry.match.get_absolute_url(), "kind": "match", "entry": entry})
     for booking in (
-        Booking.objects.active().filter(player=user, end__gt=now, match__isnull=True)
+        Booking.objects.active().filter(player=user, end__gt=now)
+        .filter(Q(match__isnull=True) | Q(match__status=Match.Status.CANCELLED))
         .select_related("stadium").order_by("start")[:limit]
     ):
         rows.append({"start": booking.start, "end": booking.end, "title": f"حجز {booking.stadium.get_size_display()}",
