@@ -1,0 +1,29 @@
+{% extends "player/base.html" %}
+
+{% block title %}عدّل المباراة | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-narrow">
+  <div>
+    <a class="link-arrow" href="{{ match.get_absolute_url }}">→ ارجع للمباراة</a>
+    <h1 class="d o-title">عدّل المباراة</h1>
+    <p class="muted">{{ match.stadium.name }} · {{ match.start|date:"l j F" }} · <span class="num">{{ match.start|time:"g:i A" }} – {{ match.end|time:"g:i A" }}</span></p>
+  </div>
+  <form method="post" class="card form" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="alert alert--error">{{ error }}</div>{% endfor %}
+    {% include "partials/field.html" with field=form.title %}
+    {% include "partials/field.html" with field=form.level %}
+    <div class="form__row">
+      {% include "partials/field.html" with field=form.capacity %}
+      {% include "partials/field.html" with field=form.fee %}
+    </div>
+    {% include "partials/field.html" with field=form.description %}
+    <p class="field__help">لو زوّدت عدد اللاعبين، ينضم أول اللي في قائمة الانتظار تلقائيًا ونبلّغهم.</p>
+    <div class="form__actions">
+      <a class="btn btn--ghost" href="{{ match.get_absolute_url }}">رجوع</a>
+      <button class="btn" type="submit">احفظ</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

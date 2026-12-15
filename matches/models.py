@@ -164,6 +164,7 @@ class Participant(models.Model):
         JOINED = "joined", "مشارك"
         WAITING = "waiting", "قائمة الانتظار"
         LEFT = "left", "انسحب"
+        REMOVED = "removed", "استبعده المنظم"
 
     class Side(models.TextChoices):
         A = "A", "الفريق الأول"

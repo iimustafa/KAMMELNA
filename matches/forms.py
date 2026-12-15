@@ -39,6 +39,20 @@ class OpenMatchForm(forms.ModelForm):
             self.fields["fee"].help_text = f"سعر الحجز {booking.total_price:.0f} ر.س، يعني تقريبًا {per_player:.0f} ر.س للاعب."
 
 
+class EditMatchForm(forms.ModelForm):
+    class Meta:
+        model = Match
+        fields = ("title", "level", "capacity", "fee", "description")
+        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+
+
+class CancelMatchForm(forms.Form):
+    reason = forms.CharField(
+        label="ليش تلغيها؟ (لو تبي)", required=False, max_length=250,
+        widget=forms.TextInput(attrs={"placeholder": "مثلاً: ما كمل العدد"}),
+    )
+
+
 class RatePlayerForm(forms.Form):
     player = forms.IntegerField(widget=forms.HiddenInput)
     score = forms.TypedChoiceField(label="تقييمك", coerce=int, choices=[(i, i) for i in range(5, 0, -1)], widget=forms.RadioSelect)

@@ -1,3 +1,4 @@
+import io
 from datetime import datetime, time, timedelta
 
 import segno
@@ -17,8 +18,11 @@ from notifications.services import absolute
 from teams.balancer import balance, players_from_users
 
 from . import services
-from .forms import BalanceForm, MatchFilterForm, OpenMatchForm, RatePlayerForm
+from .forms import BalanceForm, CancelMatchForm, EditMatchForm, MatchFilterForm, OpenMatchForm, RatePlayerForm
 from .models import Match, MvpVote, Participant, PlayerRating
+
+
+ACTIVE = (Participant.Status.JOINED, Participant.Status.WAITING)
 
 
 def match_list(request):
@@ -49,7 +53,7 @@ def match_list(request):
         rows = list(matches.order_by("start"))
     mine = set()
     if request.user.is_authenticated:
-        mine = set(Participant.objects.filter(player=request.user).exclude(status=Participant.Status.LEFT).values_list("match_id", flat=True))
+        mine = set(Participant.objects.filter(player=request.user, status__in=ACTIVE).values_list("match_id", flat=True))
     page = Paginator(rows, 12).get_page(request.GET.get("page"))
     can_open = request.user.is_authenticated and not request.user.is_stadium_owner
     query = request.GET.copy()
@@ -71,9 +75,11 @@ def match_detail(request, pk):
         "is_organizer": is_organizer, "now": now,
         "can_join": user.is_authenticated and match.is_open and not match.has_started(now) and not user.is_stadium_owner
                     and (entry is None or entry.status == Participant.Status.LEFT),
-        "can_leave": entry is not None and entry.status != Participant.Status.LEFT and not is_organizer and not match.has_started(now) and match.is_open,
+        "can_leave": entry is not None and entry.status in ACTIVE and not is_organizer and not match.has_started(now) and match.is_open,
         "show_qr": entry is not None and entry.is_joined and match.is_open and not match.has_ended(now),
         "sides": {"A": [p for p in joined if p.side == "A"], "B": [p for p in joined if p.side == "B"]},
+        "can_manage": is_organizer and match.is_open and not match.has_started(now),
+        "cancel_form": CancelMatchForm(),
     }
     if entry and entry.is_joined and not entry.no_show and match.voting_open(now):
         rated = set(PlayerRating.objects.filter(match=match, rater=user).values_list("rated_id", flat=True))
@@ -95,8 +101,9 @@ def match_qr(request, pk):
     match = get_object_or_404(Match, pk=pk)
     entry = get_object_or_404(Participant, match=match, player=request.user, status=Participant.Status.JOINED)
     url = absolute(f"/matches/{match.pk}/checkin/{entry.checkin_code}/")
-    svg = segno.make(url, error="m").svg_inline(scale=6, dark="#07060B", light="#FFFFFF", border=2)
-    return HttpResponse(svg, content_type="image/svg+xml")
+    buffer = io.BytesIO()
+    segno.make(url, error="m").save(buffer, kind="svg", scale=6, dark="#07060B", light="#FFFFFF", border=2)
+    return HttpResponse(buffer.getvalue(), content_type="image/svg+xml")
 
 
 @login_required
@@ -195,6 +202,53 @@ def vote(request, pk):
     else:
         messages.success(request, "وصل صوتك! النتيجة تطلع بعد ما يقفل التصويت.")
     return redirect(f"{match.get_absolute_url()}#after")
+
+
+@login_required
+def edit_match(request, pk):
+    match = get_object_or_404(Match.objects.select_related("stadium"), pk=pk)
+    if request.user.pk != match.organizer_id:
+        raise PermissionDenied("تعديل المباراة للمنظم بس.")
+    form = EditMatchForm(request.POST or None, instance=Match.objects.get(pk=pk))
+    if request.method == "POST" and form.is_valid():
+        try:
+            _, promoted = services.update_match(match, by=request.user, **form.cleaned_data)
+        except services.MatchError as error:
+            messages.error(request, str(error))
+        else:
+            extra = f" وانضم {len(promoted)} من قائمة الانتظار." if promoted else ""
+            messages.success(request, "انحفظت تعديلات المباراة." + extra)
+            return redirect(match)
+    return render(request, "matches/edit.html", {"section": "matches", "form": form, "match": match})
+
+
+@login_required
+@require_POST
+def cancel(request, pk):
+    match = get_object_or_404(Match, pk=pk)
+    form = CancelMatchForm(request.POST)
+    reason = form.cleaned_data["reason"] if form.is_valid() else ""
+    try:
+        services.organizer_cancel(match, by=request.user, reason=reason)
+    except services.MatchError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "انلغت المباراة وبلّغنا اللاعبين. حجز الملعب باقي باسمك.")
+    return redirect(match)
+
+
+@login_required
+@require_POST
+def remove(request, pk, entry_pk):
+    match = get_object_or_404(Match, pk=pk)
+    entry = get_object_or_404(Participant.objects.select_related("player"), pk=entry_pk, match=match)
+    try:
+        services.remove_player(match, entry, by=request.user)
+    except services.MatchError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, f"شلت {entry.player} من المباراة.")
+    return redirect(f"{match.get_absolute_url()}#players")
 
 
 @login_required

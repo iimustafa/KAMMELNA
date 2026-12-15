@@ -28,6 +28,7 @@
 
   <div class="m-hero__side">
     <p class="muted">المنظم: <a href="{% url 'passport' match.organizer.username %}">{{ match.organizer.get_full_name|default:match.organizer }}</a></p>
+    {% if entry.status == "removed" %}<p class="alert">المنظم شالك من هالمباراة.</p>{% endif %}
     {% if entry and entry.is_joined %}
       <p class="m-state m-state--in">✔ أنت من اللاعبين</p>
     {% elif entry and entry.is_waiting %}
@@ -48,6 +49,16 @@
     {% if is_organizer and match.is_open %}
       <a class="btn btn--vio btn--block" href="{% url 'matches:balance' match.pk %}">✺ وزّع الفرق بالموزّع الذكي</a>
       <a class="btn btn--ghost btn--block" href="{{ match.booking.get_absolute_url }}">حجز الملعب {{ match.booking.reference }}</a>
+      {% if can_manage %}
+        <a class="btn btn--ghost btn--block" href="{% url 'matches:edit' match.pk %}">عدّل المباراة</a>
+        <details class="m-cancel">
+          <summary class="btn btn--ghost btn--block">ألغِ المباراة</summary>
+          <form method="post" action="{% url 'matches:cancel' match.pk %}" class="form form--tight" data-confirm="أكيد تبي تلغي المباراة؟ بنبلّغ كل اللاعبين، وحجز الملعب يبقى باسمك.">{% csrf_token %}
+            {% include "partials/field.html" with field=cancel_form.reason %}
+            <button class="btn btn--block" type="submit">إيه، ألغها</button>
+          </form>
+        </details>
+      {% endif %}
     {% elif entry and entry.is_joined and match.is_open %}
       <a class="btn btn--ghost btn--block" href="{% url 'matches:balance' match.pk %}">شوف توزيع الفرق المقترح</a>
     {% endif %}
@@ -80,6 +91,11 @@
           <span class="person__state">
             {% if p.checked_in_at %}<span class="chip-sm chip-sm--on" title="سجّل حضوره">✔ حضر</span>{% endif %}
             {% if p.no_show %}<span class="tag tag--xs status--no_show">غاب</span>{% endif %}
+            {% if can_manage and p.player_id != match.organizer_id %}
+              <form method="post" action="{% url 'matches:remove' match.pk p.pk %}" data-confirm="تبي تشيل {{ p.player.get_full_name|default:p.player }} من المباراة؟ ما يقدر يرجع لها.">{% csrf_token %}
+                <button class="btn btn--ghost btn--sm" type="submit">شيله</button>
+              </form>
+            {% endif %}
             {% if is_organizer and match.start <= now and match.is_open and p.player_id != match.organizer_id %}
               <form method="post" action="{% url 'matches:no_show' match.pk p.pk %}">{% csrf_token %}
                 <input type="hidden" name="absent" value="{% if p.no_show %}0{% else %}1{% endif %}">
@@ -92,7 +108,8 @@
     </ul>
     {% if waiting %}
       <h3 class="sub">قائمة الانتظار</h3>
-      <ol class="wait-list">{% for w in waiting %}<li>{{ w.player.get_full_name|default:w.player }}</li>{% endfor %}</ol>
+      <ol class="wait-list">{% for w in waiting %}<li>{{ w.player.get_full_name|default:w.player }}{% if can_manage %}
+        <form method="post" action="{% url 'matches:remove' match.pk w.pk %}" class="inline" data-confirm="تشيل {{ w.player.get_full_name|default:w.player }} من قائمة الانتظار؟">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">شيله</button></form>{% endif %}</li>{% endfor %}</ol>
     {% endif %}
   </section>
 

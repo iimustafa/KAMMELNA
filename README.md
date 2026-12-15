@@ -497,14 +497,14 @@ Our roadmap outlines the development journey of **KAMMELNA**, from building the 
 - [x] Prevent overlapping reservations.
 
 ### ⚽ Phase 3 — Matches & Sports Community
-- [ ] Create and manage open matches.
-- [ ] Allow players to join and leave matches.
-- [ ] Implement automatic waiting lists.
-- [ ] Automatically promote waiting players when a spot becomes available.
-- [ ] Build match participant management.
-- [ ] Implement player reviews and ratings.
-- [ ] Add MVP voting.
-- [ ] Implement QR-based attendance verification.
+- [x] Create and manage open matches.
+- [x] Allow players to join and leave matches.
+- [x] Implement automatic waiting lists.
+- [x] Automatically promote waiting players when a spot becomes available.
+- [x] Build match participant management.
+- [x] Implement player reviews and ratings.
+- [x] Add MVP voting.
+- [x] Implement QR-based attendance verification.
 
 ### 🧠 Phase 4 — AI & Smart Sports Features
 - [ ] Develop AI-assisted team balancing.
