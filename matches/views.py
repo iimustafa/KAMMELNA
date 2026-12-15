@@ -233,7 +233,7 @@ def cancel(request, pk):
     except services.MatchError as error:
         messages.error(request, str(error))
     else:
-        messages.success(request, "انلغت المباراة وبلّغنا اللاعبين. حجز الملعب باقي باسمك.")
+        messages.success(request, "انلغت المباراة وبلّغنا اللاعبين. حجز الملعب باقي باسمك، وتقدر تفتحه كمباراة من جديد.")
     return redirect(match)
 
 

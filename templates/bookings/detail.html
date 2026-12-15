@@ -102,8 +102,10 @@
     {% endif %}
 
     {% if not is_owner_view %}
-      {% if match %}
-        <article class="card"><h2 class="card__title">مفتوح كمباراة</h2><p class="muted"><span class="num">{{ match.joined_total }} / {{ match.capacity }}</span> لاعب منضمين{% if not match.is_open %} · المباراة ملغية{% endif %}.</p><a class="btn btn--sm" href="{{ match.get_absolute_url }}">افتح صفحة المباراة</a></article>
+      {% if match and match.is_open %}
+        <article class="card"><h2 class="card__title">مفتوح كمباراة</h2><p class="muted"><span class="num">{{ match.joined_total }} / {{ match.capacity }}</span> لاعب منضمين.</p><a class="btn btn--sm" href="{{ match.get_absolute_url }}">افتح صفحة المباراة</a></article>
+      {% elif match and booking.is_confirmed and booking.is_upcoming %}
+        <article class="card"><h2 class="card__title">المباراة انلغت</h2><p class="muted">ألغيت المباراة اللي على هالحجز، والحجز باقي باسمك. تقدر تفتحه كمباراة من جديد، ونبدأ قائمة لاعبين جديدة.</p><a class="btn btn--sm btn--vio" href="{% url 'matches:open' booking.reference %}">افتح الحجز كمباراة من جديد</a></article>
       {% elif booking.is_confirmed and booking.is_upcoming %}
         <article class="card"><h2 class="card__title">ناقصكم لاعبين؟</h2><p class="muted">افتح هالحجز كمباراة، وخلّ اللاعبين ينضمون ويكملون العدد.</p><a class="btn btn--sm btn--vio" href="{% url 'matches:open' booking.reference %}">افتح الحجز كمباراة</a></article>
       {% endif %}
