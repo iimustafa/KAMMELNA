@@ -1060,3 +1060,9 @@ a.cal-slot:hover { filter: brightness(1.15); }
   .bubble { max-width: 100%; }
   .rate-row { grid-template-columns: 1fr; }
 }
+.m-cancel summary { list-style: none; }
+.m-cancel summary::-webkit-details-marker { display: none; }
+.m-cancel[open] summary { box-shadow: inset 0 0 0 1px var(--red); color: var(--red); }
+.m-cancel form { margin-top: .8rem; }
+.wait-list li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+form.inline { display: inline; }

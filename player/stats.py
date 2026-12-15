@@ -123,7 +123,7 @@ def suggested_matches(user, now=None, limit=4):
 
     now = now or timezone.now()
     profile = getattr(user, "profile", None)
-    mine = Participant.objects.filter(player=user).exclude(status=Participant.Status.LEFT).values("match_id")
+    mine = Participant.objects.filter(player=user).exclude(status__in=(Participant.Status.LEFT, Participant.Status.REMOVED)).values("match_id")
     qs = Match.objects.upcoming(now).exclude(pk__in=mine).with_counts().select_related("stadium")
     if profile and profile.skill_level:
         qs = qs.filter(level__in=["any", level_for_skill(profile.skill_level)])

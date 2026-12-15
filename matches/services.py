@@ -54,20 +54,99 @@ def open_match(*, booking, by, title="", level="any", capacity=None, fee=0, desc
     return match
 
 
-def cancel_match(match, *, reason=""):
+def cancel_match(match, *, reason="", cause="لأن حجز الملعب انلغى"):
     """Called when the booking behind a match is cancelled or rejected: everyone who joined hears about it."""
     if not match.is_open:
         return
     match.status = Match.Status.CANCELLED
     match.cancel_reason = reason[:250]
     match.save(update_fields=["status", "cancel_reason"])
-    for entry in match.participants.exclude(player=match.organizer).exclude(status=Participant.Status.LEFT).select_related("player"):
+    gone = (Participant.Status.LEFT, Participant.Status.REMOVED)
+    for entry in match.participants.exclude(player=match.organizer).exclude(status__in=gone).select_related("player"):
         notify(
             entry.player, Notification.Kind.MATCH, "انلغت المباراة",
-            f"{match.display_title} يوم {when(match)} انلغت لأن حجز الملعب انلغى.", match.get_absolute_url(),
-            email=("انلغت المباراة", [f"نعتذر، {match.display_title} في {match.stadium} يوم {when(match)} انلغت لأن حجز الملعب انلغى.",
+            f"{match.display_title} يوم {when(match)} انلغت {cause}.", match.get_absolute_url(),
+            email=("انلغت المباراة", [f"نعتذر، {match.display_title} في {match.stadium} يوم {when(match)} انلغت {cause}.",
+                                      *([f"السبب: {reason}"] if reason else []),
                                       "دوّر مباراة ثانية من كملنا."], "دوّر مباراة"),
         )
+
+
+def _organizer_only(match, by, now):
+    if by.pk != match.organizer_id:
+        raise MatchError("هذا للمنظم بس.")
+    if not match.is_open:
+        raise MatchError("هالمباراة انلغت.")
+    if match.has_started(now):
+        raise MatchError("المباراة بدأت، ما تقدر تعدّل عليها.")
+
+
+def _promote_waiting(match, slots):
+    promoted = []
+    for entry in match.participants.filter(status=Participant.Status.WAITING).order_by("queued_at", "pk")[:max(slots, 0)]:
+        entry.status = Participant.Status.JOINED
+        entry.save(update_fields=["status"])
+        promoted.append(entry)
+    return promoted
+
+
+def _announce_promotions(match, promoted):
+    for entry in promoted:
+        notify(
+            entry.player, Notification.Kind.WAITLIST, "تم ترقيتك من قائمة الانتظار 🎉",
+            f"فضى مكان في {match.display_title} يوم {when(match)}، وصرت من اللاعبين.", match.get_absolute_url(),
+            email=("تم ترقيتك من قائمة الانتظار", [
+                f"فضى مكان في {match.display_title}، وأنت الحين من اللاعبين.",
+                f"الملعب: {match.stadium}", f"الموعد: {when(match)}",
+                "ما تقدر تحضر؟ انسحب من صفحة المباراة عشان ياخذ مكانك غيرك.",
+            ], "افتح المباراة"),
+            sms=f"فضى مكان لك في {match.display_title} بـ{match.stadium} يوم {when(match)}. صرت من اللاعبين!",
+        )
+
+
+def update_match(match, *, by, title="", level="any", capacity, fee=0, description="", now=None):
+    now = now or timezone.now()
+    with transaction.atomic():
+        match = Match.objects.select_for_update().get(pk=match.pk)
+        _organizer_only(match, by, now)
+        joined = match.participants.filter(status=Participant.Status.JOINED).count()
+        if capacity < joined:
+            raise MatchError(f"فيه {joined} لاعب منضمين، ما تقدر تخلي العدد أقل منهم. استبعد أحد أول.")
+        match.title, match.level, match.capacity = title.strip(), level, capacity
+        match.fee, match.description = fee, description.strip()
+        match.save(update_fields=["title", "level", "capacity", "fee", "description"])
+        promoted = _promote_waiting(match, capacity - joined)
+    _announce_promotions(match, promoted)
+    return match, promoted
+
+
+def organizer_cancel(match, *, by, reason="", now=None):
+    now = now or timezone.now()
+    _organizer_only(match, by, now)
+    cancel_match(match, reason=reason.strip(), cause="لأن المنظم ألغاها")
+    return match
+
+
+def remove_player(match, entry, *, by, now=None):
+    now = now or timezone.now()
+    with transaction.atomic():
+        match = Match.objects.select_for_update().get(pk=match.pk)
+        _organizer_only(match, by, now)
+        entry = Participant.objects.select_related("player").get(pk=entry.pk, match=match)
+        if entry.player_id == match.organizer_id:
+            raise MatchError("ما تقدر تستبعد نفسك.")
+        if entry.status not in (Participant.Status.JOINED, Participant.Status.WAITING):
+            raise MatchError("هاللاعب مو مسجّل في المباراة.")
+        was_joined = entry.is_joined
+        entry.status, entry.side = Participant.Status.REMOVED, ""
+        entry.save(update_fields=["status", "side"])
+        promoted = _promote_waiting(match, 1) if was_joined else []
+    notify(
+        entry.player, Notification.Kind.MATCH, "انشلت من المباراة",
+        f"المنظم شالك من {match.display_title} يوم {when(match)}.", match.get_absolute_url(),
+    )
+    _announce_promotions(match, promoted)
+    return entry
 
 
 def booking_gone(booking):
@@ -89,6 +168,8 @@ def join_match(match, player, now=None):
         if match.has_started(now):
             raise MatchError("المباراة بدأت أو خلصت.")
         entry = Participant.objects.filter(match=match, player=player).first()
+        if entry and entry.status == Participant.Status.REMOVED:
+            raise MatchError("المنظم شالك من هالمباراة، ما تقدر ترجع لها.")
         if entry and entry.status != Participant.Status.LEFT:
             raise MatchError("أنت مسجّل في هالمباراة من قبل.")
         clash = _overlapping_entry(player, match)
@@ -127,32 +208,21 @@ def leave_match(match, player, now=None):
     promoted = None
     with transaction.atomic():
         match = Match.objects.select_for_update().get(pk=match.pk)
-        entry = Participant.objects.filter(match=match, player=player).exclude(status=Participant.Status.LEFT).first()
+        entry = Participant.objects.filter(
+            match=match, player=player, status__in=(Participant.Status.JOINED, Participant.Status.WAITING),
+        ).first()
         if entry is None:
             raise MatchError("أنت مو مسجّل في هالمباراة.")
         if player.pk == match.organizer_id:
-            raise MatchError("أنت المنظم. لو تبي توقف المباراة ألغِ حجز الملعب.")
+            raise MatchError("أنت المنظم. لو تبي توقف المباراة اضغط \"ألغِ المباراة\".")
         if match.has_started(now):
             raise MatchError("ما تقدر تنسحب بعد ما بدأت المباراة.")
         was_joined = entry.is_joined
         entry.status, entry.side = Participant.Status.LEFT, ""
         entry.save(update_fields=["status", "side"])
         if was_joined:
-            promoted = match.participants.filter(status=Participant.Status.WAITING).order_by("queued_at", "pk").first()
-            if promoted:
-                promoted.status = Participant.Status.JOINED
-                promoted.save(update_fields=["status"])
-    if promoted:
-        notify(
-            promoted.player, Notification.Kind.WAITLIST, "تم ترقيتك من قائمة الانتظار 🎉",
-            f"فضى مكان في {match.display_title} يوم {when(match)}، وصرت من اللاعبين.", match.get_absolute_url(),
-            email=("تم ترقيتك من قائمة الانتظار", [
-                f"فضى مكان في {match.display_title}، وأنت الحين من اللاعبين.",
-                f"الملعب: {match.stadium}", f"الموعد: {when(match)}",
-                "ما تقدر تحضر؟ انسحب من صفحة المباراة عشان ياخذ مكانك غيرك.",
-            ], "افتح المباراة"),
-            sms=f"فضى مكان لك في {match.display_title} بـ{match.stadium} يوم {when(match)}. صرت من اللاعبين!",
-        )
+            promoted = next(iter(_promote_waiting(match, 1)), None)
+    _announce_promotions(match, [promoted] if promoted else [])
     return promoted
 
 

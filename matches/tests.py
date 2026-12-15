@@ -14,7 +14,8 @@ from teams.balancer import Player, balance
 
 from .models import Match, Participant
 from .services import (
-    MatchError, check_in, join_match, leave_match, open_match, rate_player, vote_mvp,
+    MatchError, check_in, join_match, leave_match, open_match, organizer_cancel, rate_player, remove_player,
+    update_match, vote_mvp,
 )
 
 
@@ -190,6 +191,97 @@ class MatchViewTests(MatchSetup):
         response = self.client.post(reverse("matches:join", args=[match.pk]))
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse("accounts:login"), response.url)
+
+
+class OrganizerToolsTests(MatchSetup):
+    def setUp(self):
+        super().setUp()
+        self.match = self.open(capacity=4)
+        self.p2, self.p3, self.p4 = make_user("p2"), make_user("p3"), make_user("p4")
+        self.w1, self.w2 = make_user("w1"), make_user("w2")
+        for player in (self.p2, self.p3, self.p4, self.w1, self.w2):
+            join_match(self.match, player)
+
+    def status(self, player):
+        return Participant.objects.get(match=self.match, player=player).status
+
+    def edit(self, by=None, **kw):
+        data = {"title": "ودية", "level": "any", "capacity": 4, "fee": Decimal("0"), "description": ""}
+        data.update(kw)
+        return update_match(self.match, by=by or self.organizer, **data)
+
+    def test_raising_capacity_promotes_waiting_in_order(self):
+        _, promoted = self.edit(capacity=5)
+        self.assertEqual([e.player for e in promoted], [self.w1])
+        self.assertEqual(self.status(self.w2), Participant.Status.WAITING)
+        self.match.refresh_from_db()
+        self.assertEqual((self.match.capacity, self.match.title), (5, "ودية"))
+
+    def test_capacity_below_joined_rejected(self):
+        with self.assertRaises(MatchError):
+            self.edit(capacity=3)
+
+    def test_only_organizer_can_edit(self):
+        with self.assertRaises(MatchError):
+            self.edit(by=self.p2, capacity=6)
+
+    def test_no_edits_after_start(self):
+        self.move_to_past(self.match)
+        with self.assertRaises(MatchError):
+            self.edit(capacity=6)
+
+    def test_remove_joined_player_promotes_first_waiting(self):
+        entry = Participant.objects.get(match=self.match, player=self.p2)
+        remove_player(self.match, entry, by=self.organizer)
+        self.assertEqual(self.status(self.p2), Participant.Status.REMOVED)
+        self.assertEqual(self.status(self.w1), Participant.Status.JOINED)
+        self.assertTrue(Notification.objects.filter(user=self.p2, title="انشلت من المباراة").exists())
+
+    def test_removed_player_cannot_rejoin(self):
+        remove_player(self.match, Participant.objects.get(match=self.match, player=self.p2), by=self.organizer)
+        with self.assertRaises(MatchError):
+            join_match(self.match, self.p2)
+
+    def test_remove_waiting_player_promotes_nobody(self):
+        remove_player(self.match, Participant.objects.get(match=self.match, player=self.w1), by=self.organizer)
+        self.assertEqual(self.status(self.w2), Participant.Status.WAITING)
+        self.assertEqual(self.match.joined().count(), 4)
+
+    def test_cannot_remove_self_or_as_player(self):
+        with self.assertRaises(MatchError):
+            remove_player(self.match, Participant.objects.get(match=self.match, player=self.organizer), by=self.organizer)
+        with self.assertRaises(MatchError):
+            remove_player(self.match, Participant.objects.get(match=self.match, player=self.p3), by=self.p2)
+
+    def test_organizer_cancel_keeps_booking_and_notifies(self):
+        organizer_cancel(self.match, by=self.organizer, reason="ما كمل العدد")
+        self.match.refresh_from_db()
+        self.booking.refresh_from_db()
+        self.assertEqual(self.match.status, Match.Status.CANCELLED)
+        self.assertTrue(self.booking.is_confirmed)
+        self.assertTrue(Notification.objects.filter(user=self.p2, title="انلغت المباراة").exists())
+        with self.assertRaises(MatchError):
+            join_match(self.match, make_user("late"))
+
+    def test_views(self):
+        self.client.force_login(self.organizer)
+        url = reverse("matches:edit", args=[self.match.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.post(url, {"title": "جديدة", "level": "any", "capacity": 6, "fee": 10, "description": ""})
+        self.assertEqual(self.match.joined().count(), 6)
+        entry = Participant.objects.get(match=self.match, player=self.p2)
+        self.client.post(reverse("matches:remove", args=[self.match.pk, entry.pk]))
+        self.assertEqual(self.status(self.p2), Participant.Status.REMOVED)
+        self.client.post(reverse("matches:cancel", args=[self.match.pk]), {"reason": "مطر"})
+        self.match.refresh_from_db()
+        self.assertEqual((self.match.status, self.match.cancel_reason), (Match.Status.CANCELLED, "مطر"))
+
+    def test_views_reject_other_players(self):
+        self.client.force_login(self.p2)
+        self.assertEqual(self.client.get(reverse("matches:edit", args=[self.match.pk])).status_code, 403)
+        self.client.post(reverse("matches:cancel", args=[self.match.pk]))
+        self.match.refresh_from_db()
+        self.assertTrue(self.match.is_open)
 
 
 class BalancerTests(TestCase):
