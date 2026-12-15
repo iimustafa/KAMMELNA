@@ -1,0 +1,66 @@
+{% extends "player/base.html" %}
+
+{% block title %}فرقي | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">فرقي</h1>
+    <p class="muted">فرقك، دعواتك، وفرق ثانية تقدر تنضم لها.</p>
+  </div>
+  <a class="btn" href="{% url 'teams:create' %}">+ أسس فريق</a>
+</div>
+
+{% if invites %}
+<section class="card attention">
+  <h2 class="card__title">دعوات تنتظر ردك</h2>
+  {% for invite in invites %}
+    <div class="invite">
+      <span class="avatar avatar--sm">{{ invite.team.initials }}</span>
+      <div class="invite__body"><b><a href="{{ invite.team.get_absolute_url }}">{{ invite.team.name }}</a></b><small class="muted">من {{ invite.invited_by.first_name|default:invite.invited_by }} · {{ invite.team.city }}</small></div>
+      <div class="row-actions">
+        <form method="post" action="{% url 'teams:answer' invite.pk %}">{% csrf_token %}<input type="hidden" name="accept" value="1"><button class="btn btn--sm" type="submit">اقبل</button></form>
+        <form method="post" action="{% url 'teams:answer' invite.pk %}">{% csrf_token %}<input type="hidden" name="accept" value="0"><button class="btn btn--sm btn--ghost" type="submit">ارفض</button></form>
+      </div>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if teams %}
+  <div class="t-grid">
+    {% for team in teams %}
+      <a class="t-card" href="{{ team.get_absolute_url }}">
+        {% if team.logo %}<img class="avatar avatar--lg" src="{{ team.logo.url }}" alt="">{% else %}<span class="avatar avatar--lg">{{ team.initials }}</span>{% endif %}
+        <b>{{ team.name }}</b>
+        <small class="muted">{{ team.city }} · <span class="num">{{ team.members }}</span> لاعب</small>
+        {% if team.captain_id == user.pk %}<span class="chip-sm chip-sm--on">أنت القائد</span>{% else %}<span class="chip-sm">القائد: {{ team.captain.first_name|default:team.captain }}</span>{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-box">
+    <span class="empty-box__icon">◉</span>
+    <h2>مو في أي فريق للحين</h2>
+    <p class="muted">أسس فريقك وادعُ ربعك، أو انضم لفريق مفتوح تحت.</p>
+    <a class="btn" href="{% url 'teams:create' %}">أسس فريق</a>
+  </div>
+{% endif %}
+
+<section class="card">
+  <div class="card__head">
+    <h2 class="card__title">استكشف الفرق</h2>
+    <form method="get" class="o-filters o-filters--inline"><input type="search" name="q" value="{{ q }}" placeholder="اسم الفريق أو المدينة" aria-label="ابحث عن فريق"><button class="btn btn--sm btn--ghost" type="submit">ابحث</button></form>
+  </div>
+  <div class="t-grid">
+    {% for team in explore %}
+      <a class="t-card t-card--sm" href="{{ team.get_absolute_url }}">
+        <span class="avatar avatar--sm">{{ team.initials }}</span>
+        <b>{{ team.name }}</b>
+        <small class="muted">{{ team.city }} · <span class="num">{{ team.members }}</span> لاعب</small>
+        {% if team.is_open %}<span class="chip-sm chip-sm--on">انضمام مفتوح</span>{% else %}<span class="chip-sm">بالدعوة</span>{% endif %}
+      </a>
+    {% empty %}<p class="muted">ما لقينا فرق.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

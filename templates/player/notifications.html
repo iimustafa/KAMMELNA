@@ -1,0 +1,36 @@
+{% extends "player/base.html" %}
+
+{% block title %}الإشعارات | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">الإشعارات</h1>
+    <p class="muted">كل جديد عن مبارياتك وحجوزاتك وفرقك.</p>
+  </div>
+  <a class="btn btn--ghost btn--sm" href="{% url 'player:settings' %}">إعدادات الإشعارات</a>
+</div>
+
+{% if page.object_list %}
+  <ul class="n-list card card--flush">
+    {% for note in page.object_list %}
+      <li class="n-item{% if note.pk in unread_ids %} is-new{% endif %}">
+        <span class="n-item__icon" aria-hidden="true">{{ note.icon }}</span>
+        <div class="n-item__body">
+          <b>{{ note.title }}{% if note.pk in unread_ids %} <span class="sr-only">(جديد)</span>{% endif %}</b>
+          {% if note.body %}<p class="muted">{{ note.body }}</p>{% endif %}
+          <small class="muted">{{ note.get_kind_display }} · {{ note.created_at|timesince }}</small>
+        </div>
+        {% if note.url %}<a class="btn btn--ghost btn--sm" href="{{ note.url }}">افتح</a>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="empty-box">
+    <span class="empty-box__icon">◔</span>
+    <h2>ما عندك إشعارات</h2>
+    <p class="muted">لما تنضم لمباراة أو يوصلك تقييم أو دعوة، بتلقاها هنا.</p>
+  </div>
+{% endif %}
+{% endblock %}

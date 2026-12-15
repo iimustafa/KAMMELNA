@@ -168,6 +168,16 @@ class Booking(models.Model):
     def state_label(self):
         return self.STATE_LABELS[self.state]
 
+    PAYMENT_LABELS = {
+        "pending": "الدفع في الملعب", "upcoming": "الدفع في الملعب", "awaiting": "بانتظار تسجيل الدفع",
+        "completed": "مدفوع", "no_show": "ما انحسب حضور", "expired": "—", "cancelled": "—", "rejected": "—",
+    }
+
+    @property
+    def payment_label(self):
+        """For the player: has this booking been paid? Players pay at the stadium; the owner records it."""
+        return self.PAYMENT_LABELS[self.state]
+
     @property
     def cancel_deadline(self):
         return self.start - timedelta(hours=self.stadium.cancel_hours)

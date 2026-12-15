@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from django.views.decorators.http import require_POST
 
+from matches.models import Match
 from stadiums.models import Stadium
 
 from .forms import ReviewForm
@@ -92,7 +93,7 @@ def my_bookings(request):
         show = "upcoming"
     bookings = lists[show].select_related("review")
     page = Paginator(bookings, 10).get_page(request.GET.get("page"))
-    return render(request, "bookings/mine.html", {"page": page, "show": show, "counts": counts})
+    return render(request, "bookings/mine.html", {"section": "bookings", "page": page, "show": show, "counts": counts})
 
 
 @login_required
@@ -110,6 +111,7 @@ def booking_detail(request, reference):
         "review_form": ReviewForm() if booking.can_review(user) else None,
         "is_owner_view": user != booking.player,
         "cancel_hours": booking.stadium.cancel_hours,
+        "match": Match.objects.with_counts().filter(booking=booking).first(),
     })
 
 

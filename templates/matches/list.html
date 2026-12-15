@@ -1,0 +1,36 @@
+{% extends "player/base.html" %}
+
+{% block title %}استكشف المباريات | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">استكشف المباريات</h1>
+    <p class="muted">مباريات كرة قدم مفتوحة، انضم واكمل العدد.</p>
+  </div>
+  {% if can_open %}<a class="btn" href="{% url 'matches:choose' %}">+ افتح مباراة من حجزك</a>{% endif %}
+</div>
+
+<form method="get" class="o-filters m-filters">
+  {% for field in form %}
+    <label class="o-filters__f">{{ field.label }} {{ field }}</label>
+  {% endfor %}
+  <button class="btn btn--sm" type="submit">ابحث</button>
+  {% if request.GET %}<a class="btn btn--sm btn--ghost" href="{% url 'matches:list' %}">امسح</a>{% endif %}
+</form>
+<p class="muted small-note">كملنا حاليًا لكرة القدم بس، وتقدر تختار نوع الملعب (خماسي، سباعي…).</p>
+
+{% if page.object_list %}
+  <div class="m-grid">
+    {% for match in page.object_list %}{% include "matches/_card.html" %}{% endfor %}
+  </div>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="empty-box">
+    <span class="empty-box__icon">0</span>
+    <h2>ما لقينا مباريات بهالبحث</h2>
+    <p class="muted">جرّب مدينة أو يوم ثاني، أو افتح مباراة من حجزك وخلّ اللاعبين يكملونك.</p>
+    {% if can_open %}<a class="btn" href="{% url 'matches:choose' %}">افتح مباراة</a>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

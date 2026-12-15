@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block body_class %}player-page{% endblock %}
+
+{% block content %}
+{% if user.is_authenticated and not user.is_stadium_owner %}
+<div class="o-shell container">
+  <aside class="o-side p-side-nav" aria-label="لوحة اللاعب">
+    <div class="o-side__head">
+      <a class="p-me" href="{% url 'accounts:profile' %}">
+        {% if user.profile.avatar %}<img class="avatar avatar--sm" src="{{ user.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--sm">{{ user.initials }}</span>{% endif %}
+        <span><b>{{ user.get_full_name|default:user.username }}</b><small class="muted" dir="ltr">@{{ user.username }}</small></span>
+      </a>
+      <span class="p-slogan">YOUR GAME. YOUR PEOPLE.</span>
+    </div>
+    <nav class="o-nav">
+      <a href="{% url 'player:home' %}" class="{% if section == 'home' %}is-on{% endif %}"><i aria-hidden="true">◧</i>الرئيسية</a>
+      <a href="{% url 'matches:list' %}" class="{% if section == 'matches' %}is-on{% endif %}"><i aria-hidden="true">⚽</i>استكشف المباريات</a>
+      <a href="{% url 'bookings:mine' %}" class="{% if section == 'bookings' %}is-on{% endif %}"><i aria-hidden="true">▦</i>حجوزاتي</a>
+      <a href="{% url 'teams:mine' %}" class="{% if section == 'teams' %}is-on{% endif %}"><i aria-hidden="true">◉</i>فرقي</a>
+      <a href="{% url 'tournaments:list' %}" class="{% if section == 'tournaments' %}is-on{% endif %}"><i aria-hidden="true">♜</i>البطولات</a>
+      <a href="{% url 'market:list' %}" class="{% if section == 'market' %}is-on{% endif %}"><i aria-hidden="true">✦</i>السوق الرياضي</a>
+      {% if user.is_provider or user.is_staff %}
+        <a href="{% url 'market:mine' %}" class="{% if section == 'my_services' %}is-on{% endif %}"><i aria-hidden="true">✚</i>خدماتي</a>
+      {% endif %}
+      <a href="{% url 'player:passport' %}" class="{% if section == 'passport' %}is-on{% endif %}"><i aria-hidden="true">▣</i>جواز اللاعب</a>
+      <a href="{% url 'assistant:chat' %}" class="{% if section == 'assistant' %}is-on{% endif %}"><i aria-hidden="true">✺</i>المساعد الذكي</a>
+      <a href="{% url 'player:notifications' %}" class="{% if section == 'notifications' %}is-on{% endif %}"><i aria-hidden="true">◔</i>الإشعارات{% if unread_notifications %} <span class="count" title="إشعارات جديدة"><span class="num">{{ unread_notifications }}</span></span>{% endif %}</a>
+      <a href="{% url 'accounts:profile' %}" class="{% if section == 'profile' %}is-on{% endif %}"><i aria-hidden="true">☺</i>ملفي الشخصي</a>
+      <a href="{% url 'player:settings' %}" class="{% if section == 'settings' %}is-on{% endif %}"><i aria-hidden="true">⚙</i>الإعدادات</a>
+    </nav>
+    <form method="post" action="{% url 'accounts:logout' %}" class="o-side__out">
+      {% csrf_token %}
+      <button type="submit" class="btn btn--ghost btn--sm btn--block">تسجيل الخروج</button>
+    </form>
+  </aside>
+
+  <div class="o-main">
+{% else %}
+<div class="container p-plain">
+  <div class="o-main">
+{% endif %}
+    {% block panel %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

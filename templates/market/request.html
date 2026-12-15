@@ -1,0 +1,31 @@
+{% extends "player/base.html" %}
+
+{% block title %}طلب {{ item.service.title }} | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-narrow">
+  <a class="link-arrow" href="{% url 'market:requests' %}">→ الطلبات</a>
+  <h1 class="d o-title">{{ item.service.title }}</h1>
+  <article class="card">
+    <span class="tag status--{{ item.status }}">{{ item.get_status_display }}</span>
+    <dl class="pstats">
+      <div><dt>الموعد المطلوب</dt><dd>{{ item.needed_on|date:"l j F Y" }}</dd></div>
+      <div><dt>السعر</dt><dd><span class="num">{{ item.service.price|floatformat:"-2" }}</span> ر.س {{ item.service.get_unit_display }}</dd></div>
+      <div><dt>الطالب</dt><dd>{{ item.requester.get_full_name|default:item.requester }}</dd></div>
+      <div><dt>مقدم الخدمة</dt><dd>{{ item.service.provider.get_full_name|default:item.service.provider }}</dd></div>
+    </dl>
+    <h3 class="sub">التفاصيل</h3>
+    <p>{{ item.details|linebreaksbr }}</p>
+    {% if item.provider_note %}<h3 class="sub">رد مقدم الخدمة</h3><p>{{ item.provider_note }}</p>{% endif %}
+    {% if is_provider and item.status == "accepted" %}<p class="muted">تواصل مع الطالب: <span class="num">{{ item.requester.phone|default:item.requester.email }}</span></p>{% endif %}
+    {% if not is_provider and item.status == "accepted" %}<p class="muted">تواصل مع مقدم الخدمة: <span class="num">{{ item.service.provider.phone|default:item.service.provider.email }}</span></p>{% endif %}
+  </article>
+  {% if actions %}
+    <form method="post" action="{% url 'market:move' item.pk %}" class="card form form--tight">
+      {% csrf_token %}
+      {% if is_provider %}<label class="field"><span>ملاحظة للطالب (لو تبي)</span><input type="text" name="note" maxlength="300"></label>{% endif %}
+      <div class="row-actions">{% for to, label in actions %}<button class="btn btn--sm{% if to == 'declined' or to == 'cancelled' %} btn--ghost{% endif %}" type="submit" name="to" value="{{ to }}">{{ label }}</button>{% endfor %}</div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

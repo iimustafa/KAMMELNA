@@ -55,14 +55,27 @@ class KammelnaLogoutView(LogoutView):
 
 
 def profile_context(person):
-    if not person.is_stadium_owner:
-        return {}
-    return {"owner_stadiums": person.stadiums.public().order_by("name")}
+    if person.is_stadium_owner:
+        return {"owner_stadiums": person.stadiums.public().order_by("name")}
+    from matches.models import PlayerRating
+    from player.stats import summary
+
+    return {
+        "stats": summary(person),
+        "teams": person.team_memberships.select_related("team", "team__captain"),
+        "ratings": PlayerRating.objects.filter(rated=person).exclude(comment="").select_related("rater", "match")[:6],
+    }
+
+
+def profile_template(person):
+    return "accounts/profile.html" if person.is_stadium_owner else "player/profile.html"
 
 
 @login_required
 def my_profile(request):
-    return render(request, "accounts/profile.html", {"person": request.user, "is_owner": True, **profile_context(request.user)})
+    return render(request, profile_template(request.user), {
+        "person": request.user, "is_owner": True, "section": "profile", **profile_context(request.user),
+    })
 
 
 class PublicProfileView(DetailView):
@@ -70,7 +83,8 @@ class PublicProfileView(DetailView):
     slug_field = "username"
     slug_url_kwarg = "username"
     context_object_name = "person"
-    template_name = "accounts/profile.html"
+    def get_template_names(self):
+        return [profile_template(self.object)]
 
     def get_object(self, queryset=None):
         return get_object_or_404(User.objects.select_related("profile"), username=self.kwargs["username"], is_active=True)
@@ -78,6 +92,7 @@ class PublicProfileView(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["is_owner"] = self.request.user == self.object
+        context["section"] = "profile" if context["is_owner"] else ""
         context.update(profile_context(self.object))
         return context
 
@@ -100,4 +115,4 @@ def profile_edit(request):
     else:
         user_form = UserUpdateForm(instance=request.user)
         profile_form = ProfileUpdateForm(instance=profile, player=player)
-    return render(request, "accounts/profile_edit.html", {"user_form": user_form, "profile_form": profile_form, "player": player})
+    return render(request, "accounts/profile_edit.html", {"user_form": user_form, "profile_form": profile_form, "player": player, "section": "profile"})

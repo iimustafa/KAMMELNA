@@ -203,3 +203,50 @@
     sync();
   });
 })();
+
+// Player area
+(function () {
+  "use strict";
+  // Login: focus the field for the chosen method (phone or email).
+  document.querySelectorAll("[data-login-form]").forEach(function (form) {
+    form.querySelectorAll("input[name=method]").forEach(function (radio) {
+      radio.addEventListener("change", function () {
+        var box = form.querySelector('[data-method="' + radio.value + '"] input');
+        if (box) box.focus();
+      });
+    });
+  });
+
+  // Share: the system share sheet where there is one, otherwise copy the link.
+  document.querySelectorAll("[data-share]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var url = btn.dataset.share, note = btn.parentNode.parentNode.querySelector("[data-share-note]") || document.querySelector("[data-share-note]");
+      if (navigator.share) {
+        navigator.share({ title: btn.dataset.shareTitle || document.title, url: url }).catch(function () {});
+        return;
+      }
+      function shown(text) { if (note) { note.hidden = false; if (text) note.textContent = text; } }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(function () { shown("انسخ الرابط ✔"); btn.textContent = "انسخ الرابط ✔"; }, function () { shown(); });
+      } else { shown(); }
+    });
+  });
+
+  // Assistant: example questions, busy state, and keep the latest answer in view.
+  var chat = document.querySelector("[data-chat-form]");
+  if (chat) {
+    var box = chat.querySelector("textarea");
+    document.querySelectorAll("[data-ask]").forEach(function (b) {
+      b.addEventListener("click", function () { box.value = b.dataset.ask; chat.requestSubmit ? chat.requestSubmit() : chat.submit(); });
+    });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (box.value.trim()) chat.requestSubmit ? chat.requestSubmit() : chat.submit(); }
+    });
+    chat.addEventListener("submit", function () {
+      var idle = chat.querySelector("[data-idle]"), busy = chat.querySelector("[data-busy]");
+      if (idle && busy) { idle.hidden = true; busy.hidden = false; }
+    });
+    var log = document.querySelector(".chat__log");
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+})();

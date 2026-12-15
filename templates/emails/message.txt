@@ -1,0 +1,9 @@
+{% autoescape off %}هلا {{ name }}،
+
+{% for line in lines %}{{ line }}
+{% endfor %}{% if url %}
+{{ action }}: {{ url }}
+{% endif %}
+— فريق كملنا
+ناقصكم لاعب؟ كملنا.
+{% endautoescape %}

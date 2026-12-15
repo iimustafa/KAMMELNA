@@ -1,0 +1,29 @@
+{% extends "player/base.html" %}
+
+{% block title %}افتح مباراة | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-narrow">
+  <div>
+    <a class="link-arrow" href="{% url 'matches:choose' %}">→ حجوزاتك</a>
+    <h1 class="d o-title">افتح المباراة للاعبين</h1>
+    <p class="muted">{{ booking.stadium.name }} · {{ booking.start|date:"l j F" }} · <span class="num">{{ booking.start|time:"g:i A" }} – {{ booking.end|time:"g:i A" }}</span></p>
+  </div>
+  <form method="post" class="card form" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="alert alert--error">{{ error }}</div>{% endfor %}
+    {% include "partials/field.html" with field=form.title %}
+    <div class="form__row">
+      {% include "partials/field.html" with field=form.level %}
+      {% include "partials/field.html" with field=form.team %}
+    </div>
+    <div class="form__row">
+      {% include "partials/field.html" with field=form.capacity %}
+      {% include "partials/field.html" with field=form.fee %}
+    </div>
+    {% include "partials/field.html" with field=form.description %}
+    <p class="field__help">أنت المنظم: تنضاف للاعبين تلقائيًا، وتسجّل حضورهم بمسح رمز QR حقهم في الملعب. لو ألغيت حجز الملعب، تنلغي المباراة ونبلغ اللاعبين.</p>
+    <div class="form__actions"><button class="btn" type="submit">افتح المباراة</button></div>
+  </form>
+</div>
+{% endblock %}

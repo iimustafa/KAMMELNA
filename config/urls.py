@@ -3,6 +3,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from player.views import passport
 from stadiums.views import home
 
 admin.site.site_header = "إدارة كملنا"
@@ -15,6 +16,13 @@ urlpatterns = [
     path("bookings/", include("bookings.urls")),
     path("accounts/", include("accounts.urls")),
     path("owner/", include("owner.urls")),
+    path("me/", include("player.urls")),
+    path("p/<str:username>/", passport, name="passport"),
+    path("matches/", include("matches.urls")),
+    path("teams/", include("teams.urls")),
+    path("tournaments/", include("tournaments.urls")),
+    path("market/", include("market.urls")),
+    path("assistant/", include("assistant.urls")),
     path("admin/", admin.site.urls),
 ]
 

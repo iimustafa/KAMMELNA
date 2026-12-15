@@ -1,6 +1,6 @@
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.views import View
 
@@ -102,7 +102,7 @@ class SignUpTests(TestCase):
 
     def test_logged_in_user_redirected_from_signup(self):
         self.client.force_login(make_user())
-        self.assertRedirects(self.client.get(reverse("accounts:signup")), reverse("accounts:profile"))
+        self.assertRedirects(self.client.get(reverse("accounts:signup")), reverse("player:home"))
 
 
 class LoginLogoutTests(TestCase):
@@ -110,21 +110,39 @@ class LoginLogoutTests(TestCase):
         self.user = make_user(phone="0551234567")
 
     def test_login_with_phone(self):
-        response = self.client.post(reverse("accounts:login"), {"username": "0551234567", "password": PASSWORD})
-        self.assertRedirects(response, reverse("accounts:profile"))
+        response = self.client.post(reverse("accounts:login"), {"method": "phone", "phone": "0551234567", "password": PASSWORD})
+        self.assertRedirects(response, reverse("player:home"))
 
     def test_login_with_international_phone(self):
-        response = self.client.post(reverse("accounts:login"), {"username": "+966 55 123 4567", "password": PASSWORD})
-        self.assertRedirects(response, reverse("accounts:profile"))
+        response = self.client.post(reverse("accounts:login"), {"method": "phone", "phone": "+966 55 123 4567", "password": PASSWORD})
+        self.assertRedirects(response, reverse("player:home"))
 
     def test_login_with_email(self):
-        response = self.client.post(reverse("accounts:login"), {"username": "ALI@example.com", "password": PASSWORD})
-        self.assertRedirects(response, reverse("accounts:profile"))
+        response = self.client.post(reverse("accounts:login"), {"method": "email", "email": "ALI@example.com", "password": PASSWORD})
+        self.assertRedirects(response, reverse("player:home"))
+
+    def test_chosen_method_decides_which_field_counts(self):
+        # Email chosen: a phone left in the hidden phone box is ignored, and the email is required.
+        response = self.client.post(reverse("accounts:login"), {"method": "email", "phone": "0551234567", "password": PASSWORD})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("email", response.context["form"].errors)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_bad_phone_is_explained(self):
+        response = self.client.post(reverse("accounts:login"), {"method": "phone", "phone": "12345", "password": PASSWORD})
+        self.assertIn("phone", response.context["form"].errors)
+
+    def test_login_page_shows_saudi_prefix(self):
+        response = self.client.get(reverse("accounts:login"))
+        self.assertContains(response, "flag-sa.svg")
+        self.assertContains(response, "+966")
+        self.assertContains(response, 'value="email"')
 
     def test_wrong_password(self):
-        response = self.client.post(reverse("accounts:login"), {"username": "0551234567", "password": "nope"})
+        response = self.client.post(reverse("accounts:login"), {"method": "phone", "phone": "0551234567", "password": "nope"})
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertContains(response, "تأكد من الرقم وكلمة السر")
 
     def test_logout_requires_post(self):
         self.client.force_login(self.user)
@@ -156,7 +174,7 @@ class ProfileViewTests(TestCase):
         response = self.client.post(
             reverse("accounts:profile_edit"),
             {
-                "first_name": "علي",
+                "username": "ali", "first_name": "علي",
                 "last_name": "أحمد",
                 "email": "ali@example.com",
                 "phone": "0559876543",
@@ -181,7 +199,7 @@ class ProfileViewTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.post(
             reverse("accounts:profile_edit"),
-            {"first_name": "a", "last_name": "b", "email": "ali@example.com", "phone": "0559876543", "skill_level": 9},
+            {"username": "ali", "first_name": "a", "last_name": "b", "email": "ali@example.com", "phone": "0559876543", "skill_level": 9},
         )
         self.assertEqual(response.status_code, 200)
         self.user.profile.refresh_from_db()
@@ -190,7 +208,7 @@ class ProfileViewTests(TestCase):
     def test_birth_date_from_selects(self):
         self.client.force_login(self.user)
         self.client.post(reverse("accounts:profile_edit"), {
-            "first_name": "علي", "last_name": "أحمد", "email": "ali@example.com", "phone": "559876543",
+            "username": "ali", "first_name": "علي", "last_name": "أحمد", "email": "ali@example.com", "phone": "559876543",
             "city": "الرياض", "date_of_birth_day": "9", "date_of_birth_month": "3", "date_of_birth_year": "2001",
             "position": "fwd", "preferred_foot": "right", "skill_level": 3, "bio": "مهاجم",
         })
@@ -200,7 +218,7 @@ class ProfileViewTests(TestCase):
     def test_only_avatar_is_optional(self):
         self.client.force_login(self.user)
         response = self.client.post(reverse("accounts:profile_edit"), {
-            "first_name": "a", "last_name": "b", "email": "ali@example.com", "phone": "559876543", "skill_level": 3,
+            "username": "ali", "first_name": "a", "last_name": "b", "email": "ali@example.com", "phone": "559876543", "skill_level": 3,
         })
         form = response.context["profile_form"]
         self.assertEqual(set(form.errors), {"city", "date_of_birth", "position", "preferred_foot", "bio"})
@@ -209,7 +227,7 @@ class ProfileViewTests(TestCase):
     def test_unknown_city_rejected(self):
         self.client.force_login(self.user)
         response = self.client.post(reverse("accounts:profile_edit"), {
-            "first_name": "a", "last_name": "b", "email": "ali@example.com", "phone": "559876543",
+            "username": "ali", "first_name": "a", "last_name": "b", "email": "ali@example.com", "phone": "559876543",
             "city": "لندن", "skill_level": 3,
         })
         self.assertEqual(response.status_code, 200)
@@ -273,16 +291,16 @@ class OwnerAccountTests(TestCase):
         self.owner = make_user("owner", role=User.Role.STADIUM_OWNER, phone="551110000")
 
     def test_login_lands_on_role_home(self):
-        response = self.client.post(reverse("accounts:login"), {"username": "+966551110000", "password": PASSWORD})
+        response = self.client.post(reverse("accounts:login"), {"method": "phone", "phone": "+966551110000", "password": PASSWORD})
         self.assertRedirects(response, reverse("owner:overview"))
         make_user("player", phone="552220000")
         self.client.logout()
-        response = self.client.post(reverse("accounts:login"), {"username": "0552220000", "password": PASSWORD})
-        self.assertRedirects(response, reverse("accounts:profile"))
+        response = self.client.post(reverse("accounts:login"), {"method": "phone", "phone": "0552220000", "password": PASSWORD})
+        self.assertRedirects(response, reverse("player:home"))
 
     def test_login_keeps_next(self):
         response = self.client.post(
-            reverse("accounts:login") + "?next=/stadiums/mine/", {"username": "+966551110000", "password": PASSWORD},
+            reverse("accounts:login") + "?next=/stadiums/mine/", {"method": "phone", "phone": "+966551110000", "password": PASSWORD},
         )
         self.assertRedirects(response, "/stadiums/mine/")
 
@@ -319,3 +337,71 @@ class OwnerAccountTests(TestCase):
     def test_owner_bookings_list_redirects_to_dashboard(self):
         self.client.force_login(self.owner)
         self.assertRedirects(self.client.get(reverse("bookings:mine")), reverse("owner:overview"))
+
+
+@override_settings(SITE_URL="https://kammelna.example")
+class PasswordResetTests(TestCase):
+    def setUp(self):
+        self.user = make_user(phone="0551234567")
+
+    def request_link(self, email="ali@example.com"):
+        from django.core import mail
+
+        mail.outbox.clear()
+        response = self.client.post(reverse("accounts:password_reset"), {"email": email})
+        self.assertRedirects(response, reverse("accounts:password_reset_done"))
+        return mail.outbox
+
+    def link_path(self, outbox):
+        import re
+
+        match = re.search(r"https://kammelna\.example(/accounts/password/reset/[^\s\"<]+/)", outbox[0].body)
+        self.assertIsNotNone(match, outbox[0].body)
+        return match.group(1)
+
+    def test_login_page_links_to_reset(self):
+        self.assertContains(self.client.get(reverse("accounts:login")), reverse("accounts:password_reset"))
+
+    def test_full_flow(self):
+        outbox = self.request_link("ALI@example.com")
+        self.assertEqual(len(outbox), 1)
+        self.assertEqual(outbox[0].to, [self.user.email])
+        self.assertIn("رابط تغيير كلمة السر", outbox[0].subject)
+        self.assertIn('dir="rtl"', outbox[0].alternatives[0][0])
+        path = self.link_path(outbox)
+
+        # Django swaps the token into the session and redirects to a "set-password" URL.
+        response = self.client.get(path, follow=True)
+        self.assertContains(response, "اختر كلمة سر جديدة")
+        form_url = response.redirect_chain[-1][0]
+        response = self.client.post(form_url, {"new_password1": "Fresh-pass-2027", "new_password2": "Fresh-pass-2027"})
+        self.assertRedirects(response, reverse("accounts:password_reset_complete"))
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("Fresh-pass-2027"))
+        from django.core import mail
+        self.assertIn("تغيّرت كلمة السر", mail.outbox[-1].subject)
+        login = self.client.post(reverse("accounts:login"), {"method": "phone", "phone": "0551234567", "password": "Fresh-pass-2027"})
+        self.assertRedirects(login, reverse("player:home"))
+
+        # The link works once only.
+        self.client.logout()
+        self.assertContains(self.client.get(path, follow=True), "هالرابط ما عاد يشتغل")
+
+    def test_unknown_email_looks_the_same_but_sends_nothing(self):
+        self.assertEqual(len(self.request_link("nobody@example.com")), 0)
+
+    def test_tampered_link(self):
+        path = self.link_path(self.request_link())
+        bad = path.rstrip("/")[:-3] + "xyz/"
+        self.assertContains(self.client.get(bad, follow=True), "هالرابط ما عاد يشتغل")
+
+    def test_mismatch_and_weak_password(self):
+        response = self.client.get(self.link_path(self.request_link()), follow=True)
+        form_url = response.redirect_chain[-1][0]
+        response = self.client.post(form_url, {"new_password1": "Fresh-pass-2027", "new_password2": "Other-pass-2027"})
+        self.assertContains(response, "كلمتين السر مو نفس بعض")
+        response = self.client.post(form_url, {"new_password1": "12345678", "new_password2": "12345678"})
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(PASSWORD))

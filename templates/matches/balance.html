@@ -1,0 +1,27 @@
+{% extends "player/base.html" %}
+
+{% block title %}الموزّع الذكي | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div>
+    <a class="link-arrow" href="{{ match.get_absolute_url }}">→ {{ match.display_title }}</a>
+    <h1 class="d o-title">الموزّع الذكي للفرق</h1>
+    <p class="muted">يقسم <span class="num">{{ count }}</span> لاعب إلى فريقين متوازنين حسب التقييم والمستوى والمراكز.</p>
+  </div>
+</div>
+{% if count < 4 %}
+  <div class="empty-box"><h2>تحتاج ٤ لاعبين على الأقل</h2><p class="muted">شارك المباراة لين يكتمل العدد، وبعدها وزّع الفرق.</p></div>
+{% else %}
+  <form method="get" class="o-filters o-filters--inline">
+    <label class="o-filters__f">{{ form.priority.label }} {{ form.priority }}</label>
+    <button class="btn btn--sm btn--ghost" type="submit">وزّع من جديد</button>
+  </form>
+  <article class="card">{% include "matches/_balance_result.html" %}</article>
+  {% if is_organizer %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="priority" value="{{ form.priority.value|default:'level' }}">
+      <button class="btn" type="submit" name="save">اعتمد التوزيع وأعلنه للاعبين</button>
+    </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

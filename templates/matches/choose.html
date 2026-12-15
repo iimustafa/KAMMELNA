@@ -1,0 +1,28 @@
+{% extends "player/base.html" %}
+
+{% block title %}افتح مباراة | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-narrow">
+  <div>
+    <h1 class="d o-title">افتح مباراة من حجزك</h1>
+    <p class="muted">اختر حجز ملعب مؤكد، وحدد عدد اللاعبين ورسوم المشاركة. اللاعبين ينضمون ويكملون العدد.</p>
+  </div>
+  {% for booking in bookings %}
+    <a class="b-row" href="{% url 'matches:open' booking.reference %}">
+      <span class="b-row__date"><b class="num">{{ booking.start|date:"j" }}</b><small>{{ booking.start|date:"M" }}</small></span>
+      <span class="b-row__main">
+        <b>{{ booking.stadium.name }}</b>
+        <small class="muted">{{ booking.start|date:"l" }} · <span class="num">{{ booking.start|time:"g:i A" }}</span> · {{ booking.stadium.get_size_display }} · {{ booking.stadium.district }}</small>
+      </span>
+      <span class="b-row__price">افتحها ←</span>
+    </a>
+  {% empty %}
+    <div class="empty-box">
+      <h2>ما عندك حجز مؤكد جاي</h2>
+      <p class="muted">احجز ملعب أول، وبعدها افتحه كمباراة للاعبين.</p>
+      <a class="btn" href="{% url 'stadiums:list' %}">احجز ملعبًا</a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

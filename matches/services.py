@@ -1,0 +1,263 @@
+"""Match rules: opening a booking to players, joining, the waiting list, check-in, ratings and MVP votes."""
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+from django.utils.formats import date_format
+
+from bookings.models import Booking
+from notifications.models import Notification
+from notifications.services import notify
+
+from .models import Match, MvpVote, Participant, PlayerRating
+
+
+class MatchError(Exception):
+    pass
+
+
+def when(match):
+    start = timezone.localtime(match.start)
+    hour = date_format(start, "g:i A").replace("AM", "ص").replace("PM", "م")
+    return f"{date_format(start, 'l j F')}، {hour}"
+
+
+def _overlapping_entry(player, match):
+    return (
+        Participant.objects.filter(player=player, status=Participant.Status.JOINED, match__status=Match.Status.OPEN)
+        .exclude(match=match)
+        .filter(match__start__lt=match.end, match__end__gt=match.start)
+        .select_related("match", "match__stadium")
+        .first()
+    )
+
+
+# ---- Organizer ----
+
+def open_match(*, booking, by, title="", level="any", capacity=None, fee=0, description="", team=None, now=None):
+    now = now or timezone.now()
+    if booking.player_id != by.pk:
+        raise MatchError("تقدر تفتح مباراة من حجزك أنت بس.")
+    if not booking.is_confirmed:
+        raise MatchError("لازم يكون الحجز مؤكد قبل ما تفتحه للاعبين.")
+    if booking.start <= now:
+        raise MatchError("وقت الحجز بدأ أو خلص.")
+    if Match.objects.filter(booking=booking).exists():
+        raise MatchError("هالحجز مفتوح كمباراة من قبل.")
+    if team is not None and not team.is_member(by):
+        raise MatchError("تقدر تربط المباراة بفريق أنت عضو فيه بس.")
+    capacity = capacity or booking.stadium.players
+    with transaction.atomic():
+        match = Match.objects.create(
+            booking=booking, organizer=by, stadium=booking.stadium, start=booking.start, end=booking.end,
+            title=title.strip(), level=level, capacity=capacity, fee=fee, description=description.strip(), team=team,
+        )
+        Participant.objects.create(match=match, player=by, status=Participant.Status.JOINED, queued_at=now)
+    return match
+
+
+def cancel_match(match, *, reason=""):
+    """Called when the booking behind a match is cancelled or rejected: everyone who joined hears about it."""
+    if not match.is_open:
+        return
+    match.status = Match.Status.CANCELLED
+    match.cancel_reason = reason[:250]
+    match.save(update_fields=["status", "cancel_reason"])
+    for entry in match.participants.exclude(player=match.organizer).exclude(status=Participant.Status.LEFT).select_related("player"):
+        notify(
+            entry.player, Notification.Kind.MATCH, "انلغت المباراة",
+            f"{match.display_title} يوم {when(match)} انلغت لأن حجز الملعب انلغى.", match.get_absolute_url(),
+            email=("انلغت المباراة", [f"نعتذر، {match.display_title} في {match.stadium} يوم {when(match)} انلغت لأن حجز الملعب انلغى.",
+                                      "دوّر مباراة ثانية من كملنا."], "دوّر مباراة"),
+        )
+
+
+def booking_gone(booking):
+    match = Match.objects.filter(booking=booking).first()
+    if match:
+        cancel_match(match, reason=booking.cancel_reason)
+
+
+# ---- Players ----
+
+def join_match(match, player, now=None):
+    now = now or timezone.now()
+    if player.is_stadium_owner:
+        raise MatchError("حساب مالك الملعب للإدارة بس. سجّل بحساب لاعب عشان تلعب.")
+    with transaction.atomic():
+        match = Match.objects.select_for_update().get(pk=match.pk)
+        if not match.is_open:
+            raise MatchError("هالمباراة انلغت.")
+        if match.has_started(now):
+            raise MatchError("المباراة بدأت أو خلصت.")
+        entry = Participant.objects.filter(match=match, player=player).first()
+        if entry and entry.status != Participant.Status.LEFT:
+            raise MatchError("أنت مسجّل في هالمباراة من قبل.")
+        clash = _overlapping_entry(player, match)
+        if clash:
+            raise MatchError(f"عندك مباراة ثانية بنفس الوقت في {clash.match.stadium}.")
+        joined = match.participants.filter(status=Participant.Status.JOINED).count()
+        status = Participant.Status.JOINED if joined < match.capacity else Participant.Status.WAITING
+        if entry:
+            entry.status, entry.queued_at, entry.side, entry.no_show, entry.checked_in_at = status, now, "", False, None
+            entry.save(update_fields=["status", "queued_at", "side", "no_show", "checked_in_at"])
+        else:
+            entry = Participant.objects.create(match=match, player=player, status=status, queued_at=now)
+
+    if entry.is_joined:
+        notify(
+            player, Notification.Kind.MATCH, "تم تأكيد انضمامك للمباراة ✅",
+            f"{match.display_title} في {match.stadium} يوم {when(match)}.", match.get_absolute_url(),
+            email=("تم تأكيد انضمامك للمباراة", [
+                f"أنت الحين ضمن لاعبي {match.display_title}.",
+                f"الملعب: {match.stadium} — {match.stadium.city}، {match.stadium.district}",
+                f"الموعد: {when(match)}",
+                f"رسوم المشاركة: {match.fee.normalize():f} ر.س" if match.fee else "المشاركة مجانية.",
+                "رمز الحضور (QR) تلقاه في صفحة المباراة، ورّه للمنظم أول ما توصل.",
+            ], "افتح المباراة"),
+        )
+    else:
+        notify(
+            player, Notification.Kind.WAITLIST, "انضممت لقائمة الانتظار",
+            f"{match.display_title} مكتملة. ترتيبك {entry.waiting_position()} وبنعلمك أول ما يفضى مكان.", match.get_absolute_url(),
+        )
+    return entry
+
+
+def leave_match(match, player, now=None):
+    now = now or timezone.now()
+    promoted = None
+    with transaction.atomic():
+        match = Match.objects.select_for_update().get(pk=match.pk)
+        entry = Participant.objects.filter(match=match, player=player).exclude(status=Participant.Status.LEFT).first()
+        if entry is None:
+            raise MatchError("أنت مو مسجّل في هالمباراة.")
+        if player.pk == match.organizer_id:
+            raise MatchError("أنت المنظم. لو تبي توقف المباراة ألغِ حجز الملعب.")
+        if match.has_started(now):
+            raise MatchError("ما تقدر تنسحب بعد ما بدأت المباراة.")
+        was_joined = entry.is_joined
+        entry.status, entry.side = Participant.Status.LEFT, ""
+        entry.save(update_fields=["status", "side"])
+        if was_joined:
+            promoted = match.participants.filter(status=Participant.Status.WAITING).order_by("queued_at", "pk").first()
+            if promoted:
+                promoted.status = Participant.Status.JOINED
+                promoted.save(update_fields=["status"])
+    if promoted:
+        notify(
+            promoted.player, Notification.Kind.WAITLIST, "تم ترقيتك من قائمة الانتظار 🎉",
+            f"فضى مكان في {match.display_title} يوم {when(match)}، وصرت من اللاعبين.", match.get_absolute_url(),
+            email=("تم ترقيتك من قائمة الانتظار", [
+                f"فضى مكان في {match.display_title}، وأنت الحين من اللاعبين.",
+                f"الملعب: {match.stadium}", f"الموعد: {when(match)}",
+                "ما تقدر تحضر؟ انسحب من صفحة المباراة عشان ياخذ مكانك غيرك.",
+            ], "افتح المباراة"),
+            sms=f"فضى مكان لك في {match.display_title} بـ{match.stadium} يوم {when(match)}. صرت من اللاعبين!",
+        )
+    return promoted
+
+
+def check_in(match, code, *, by, now=None):
+    """The organizer scans a player's QR code at the pitch."""
+    now = now or timezone.now()
+    if by.pk != match.organizer_id and not by.is_staff:
+        raise MatchError("تسجيل الحضور يكون من منظم المباراة.")
+    entry = match.participants.filter(checkin_code=code).select_related("player").first()
+    if entry is None or not entry.is_joined:
+        raise MatchError("الرمز مو صحيح لهالمباراة.")
+    if not match.checkin_open(now):
+        raise MatchError("تسجيل الحضور يفتح قبل المباراة بساعتين ويقفل مع نهايتها.")
+    if entry.checked_in_at is None:
+        entry.checked_in_at, entry.no_show = now, False
+        entry.save(update_fields=["checked_in_at", "no_show"])
+    return entry
+
+
+def mark_no_show(match, entry, *, by, absent=True, now=None):
+    now = now or timezone.now()
+    if by.pk != match.organizer_id and not by.is_staff:
+        raise MatchError("تسجيل الغياب يكون من منظم المباراة.")
+    if not match.has_started(now):
+        raise MatchError("تسجّل الغياب بعد ما تبدأ المباراة.")
+    if not entry.is_joined or entry.match_id != match.pk:
+        raise MatchError("هاللاعب مو من المشاركين.")
+    entry.no_show = absent
+    if absent:
+        entry.checked_in_at = None
+    entry.save(update_fields=["no_show", "checked_in_at"])
+    return entry
+
+
+def save_sides(match, sides, *, by):
+    """Store the balancer's split: {participant_pk: "A"|"B"}."""
+    if by.pk != match.organizer_id and not by.is_staff:
+        raise MatchError("توزيع الفرق يعتمده منظم المباراة.")
+    joined = {p.pk: p for p in match.joined()}
+    for pk, side in sides.items():
+        if pk in joined and side in ("A", "B"):
+            joined[pk].side = side
+            joined[pk].save(update_fields=["side"])
+
+
+# ---- After the match ----
+
+def played_together(match, a, b):
+    ids = set(match.participants.filter(status=Participant.Status.JOINED, no_show=False, player__in=[a, b]).values_list("player_id", flat=True))
+    return a.pk in ids and b.pk in ids
+
+
+def rate_player(match, *, rater, rated, score, comment="", now=None):
+    if rater.pk == rated.pk:
+        raise MatchError("ما تقدر تقيّم نفسك.")
+    if not match.voting_open(now):
+        raise MatchError("التقييم يفتح بعد نهاية المباراة ويقفل بعد يومين.")
+    if not played_together(match, rater, rated):
+        raise MatchError("تقدر تقيّم بس اللاعبين اللي لعبت معهم في هالمباراة.")
+    if not 1 <= int(score) <= 5:
+        raise MatchError("التقييم من ١ إلى ٥.")
+    try:
+        with transaction.atomic():
+            rating = PlayerRating.objects.create(match=match, rater=rater, rated=rated, score=int(score), comment=comment.strip()[:300])
+    except IntegrityError:
+        raise MatchError("قيّمت هاللاعب في هالمباراة من قبل.")
+    notify(rated, Notification.Kind.RATING, "حصلت على تقييم جديد ⭐", f"لاعب قيّم أداءك في {match.display_title}.", "/me/passport/")
+    return rating
+
+
+def vote_mvp(match, *, voter, nominee, now=None):
+    if voter.pk == nominee.pk:
+        raise MatchError("ما تقدر تصوّت لنفسك.")
+    if not match.voting_open(now):
+        raise MatchError("التصويت يفتح بعد نهاية المباراة ويقفل بعد يومين.")
+    if not played_together(match, voter, nominee):
+        raise MatchError("تصوّت بس للاعبين اللي لعبت معهم في هالمباراة.")
+    try:
+        with transaction.atomic():
+            vote = MvpVote.objects.create(match=match, voter=voter, nominee=nominee)
+    except IntegrityError:
+        raise MatchError("صوّتت في هالمباراة من قبل.")
+    notify(
+        nominee, Notification.Kind.MVP, "تم ترشيحك لجائزة MVP 🏅",
+        f"لاعب رشّحك أفضل لاعب في {match.display_title}. النتيجة تطلع بعد ما يقفل التصويت.",
+        match.get_absolute_url(), key=f"mvp-nominated-{match.pk}",
+    )
+    return vote
+
+
+def announce_mvp(match):
+    for user, votes in match.mvp_winners():
+        notify(
+            user, Notification.Kind.MVP, "فزت بجائزة أفضل لاعب 🏆",
+            f"اللاعبين اختاروك MVP في {match.display_title} بـ{votes} صوت.", match.get_absolute_url(),
+            key=f"mvp-won-{match.pk}",
+            email=("فزت بجائزة أفضل لاعب", [f"مبروك! اللاعبين اختاروك أفضل لاعب في {match.display_title} بـ{votes} صوت.",
+                                           "الجائزة انضافت لجواز اللاعب حقك."], "شوف جوازك"),
+        )
+
+
+def bookable_for_match(user, now=None):
+    """The player's confirmed upcoming bookings that aren't open as a match yet."""
+    now = now or timezone.now()
+    return (
+        Booking.objects.filter(player=user, status=Booking.Status.CONFIRMED, start__gt=now, match__isnull=True)
+        .select_related("stadium").order_by("start")
+    )

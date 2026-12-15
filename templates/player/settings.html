@@ -1,0 +1,59 @@
+{% extends "player/base.html" %}
+
+{% block title %}الإعدادات | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">الإعدادات</h1>
+    <p class="muted">حسابك وإشعاراتك وكلمة السر.</p>
+  </div>
+</div>
+
+<div class="o-narrow">
+  <article class="card">
+    <div class="card__head">
+      <h2 class="card__title">بيانات الحساب</h2>
+      <a class="btn btn--ghost btn--sm" href="{% url 'accounts:profile_edit' %}">عدّل</a>
+    </div>
+    <dl class="pstats">
+      <div><dt>الاسم</dt><dd>{{ user.get_full_name }}</dd></div>
+      <div><dt>اسم المستخدم</dt><dd dir="ltr">@{{ user.username }}</dd></div>
+      <div><dt>الجوال</dt><dd class="num">{{ user.phone|default:"—" }}</dd></div>
+      <div><dt>الإيميل</dt><dd dir="ltr">{{ user.email }}</dd></div>
+    </dl>
+  </article>
+
+  <article class="card">
+    <h2 class="card__title">الإشعارات</h2>
+    {% if not outside_channels %}
+    <p class="muted">إشعارات التطبيق توصلك دائمًا 🔔</p>
+    <p class="field__help">التنبيهات بالإيميل والرسائل النصية بتتفعّل قريبًا.</p>
+    {% else %}
+    <p class="muted">إشعارات التطبيق توصلك دائمًا. اختر وش يوصلك برّا كملنا:</p>
+    <form method="post" class="form form--tight">
+      {% csrf_token %}
+      {% for field in prefs %}
+        <label class="check">{{ field }} <span>{{ field.label }}</span></label>
+      {% endfor %}
+      {% if not user.phone %}<p class="field__help">أضف رقم جوالك من «عدّل» عشان توصلك الرسائل النصية.</p>{% endif %}
+      <div class="form__actions"><button class="btn" type="submit" name="save_prefs">احفظ</button></div>
+    </form>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <h2 class="card__title">غيّر كلمة السر</h2>
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% for error in password.non_field_errors %}<div class="alert alert--error">{{ error }}</div>{% endfor %}
+      {% include "partials/field.html" with field=password.old_password %}
+      <div class="form__row">
+        {% include "partials/field.html" with field=password.new_password1 %}
+        {% include "partials/field.html" with field=password.new_password2 %}
+      </div>
+      <div class="form__actions"><button class="btn btn--vio" type="submit" name="change_password">غيّر كلمة السر</button></div>
+    </form>
+  </article>
+</div>
+{% endblock %}

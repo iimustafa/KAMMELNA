@@ -1,0 +1,33 @@
+{% extends "player/base.html" %}
+
+{% block title %}{% if t %}عدّل {{ t.name }}{% else %}بطولة جديدة{% endif %} | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-narrow">
+  <h1 class="d o-title">{% if t %}عدّل {{ t.name }}{% else %}أنشئ بطولة{% endif %}</h1>
+  <form method="post" class="card form" novalidate>
+    {% csrf_token %}
+    {% include "partials/field.html" with field=form.name %}
+    <div class="form__row">
+      {% include "partials/field.html" with field=form.city %}
+      {% include "partials/field.html" with field=form.stadium %}
+    </div>
+    <div class="form__row">
+      {% include "partials/field.html" with field=form.starts_on %}
+      {% include "partials/field.html" with field=form.registration_closes %}
+    </div>
+    <div class="form__row">
+      {% include "partials/field.html" with field=form.size %}
+      {% include "partials/field.html" with field=form.max_teams %}
+    </div>
+    <div class="form__row">
+      {% include "partials/field.html" with field=form.min_players %}
+      {% include "partials/field.html" with field=form.entry_fee %}
+    </div>
+    {% include "partials/field.html" with field=form.prize %}
+    {% include "partials/field.html" with field=form.description %}
+    {% include "partials/field.html" with field=form.rules %}
+    <div class="form__actions"><button class="btn" type="submit">احفظ</button></div>
+  </form>
+</div>
+{% endblock %}

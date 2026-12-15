@@ -86,7 +86,7 @@ class User(AbstractUser):
         """Where this account lands after login or signup: owners run their stadiums, everyone else plays."""
         if self.is_stadium_owner:
             return reverse("owner:overview")
-        return reverse("accounts:profile")
+        return reverse("player:home")
 
     @property
     def initials(self):
@@ -130,6 +130,9 @@ class Profile(models.Model):
     # Email notifications (stadium owners).
     notify_new_bookings = models.BooleanField("إيميل لما يوصلني حجز جديد", default=True)
     notify_cancellations = models.BooleanField("إيميل لما لاعب يلغي حجزه", default=True)
+    # Booking status and other important updates (players).
+    notify_email = models.BooleanField("وصلني حالة حجوزاتي والتحديثات المهمة على الإيميل", default=True)
+    notify_sms = models.BooleanField("وصلني حالة حجوزاتي برسالة نصية على جوالي", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

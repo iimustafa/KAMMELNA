@@ -1,0 +1,19 @@
+{% extends "player/base.html" %}
+
+{% block title %}{% if service %}عدّل الخدمة{% else %}اعرض خدمة{% endif %} | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-narrow">
+  <h1 class="d o-title">{% if service %}عدّل {{ service.title }}{% else %}اعرض خدمة جديدة{% endif %}</h1>
+  <form method="post" enctype="multipart/form-data" class="card form" novalidate>
+    {% csrf_token %}
+    <div class="form__row">{% include "partials/field.html" with field=form.category %}{% include "partials/field.html" with field=form.city %}</div>
+    {% include "partials/field.html" with field=form.title %}
+    <div class="form__row">{% include "partials/field.html" with field=form.price %}{% include "partials/field.html" with field=form.unit %}</div>
+    {% include "partials/field.html" with field=form.description %}
+    {% include "partials/field.html" with field=form.image %}
+    <label class="check">{{ form.is_active }} <span>{{ form.is_active.label }}</span></label>
+    <div class="form__actions"><a class="btn btn--ghost" href="{% url 'market:mine' %}">رجوع</a><button class="btn" type="submit">احفظ</button></div>
+  </form>
+</div>
+{% endblock %}

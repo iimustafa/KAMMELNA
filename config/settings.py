@@ -40,6 +40,13 @@ INSTALLED_APPS = [
     "stadiums",
     "bookings",
     "owner",
+    "notifications",
+    "player",
+    "matches",
+    "teams",
+    "tournaments",
+    "market",
+    "assistant",
 ]
 
 MIDDLEWARE = [
@@ -65,6 +72,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "notifications.context_processors.unread",
             ],
         },
     },
@@ -99,7 +107,7 @@ AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = ["accounts.backends.PhoneOrEmailBackend"]
 
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "accounts:profile"
+LOGIN_REDIRECT_URL = "player:home"
 LOGOUT_REDIRECT_URL = "home"
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -111,7 +119,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 
 LANGUAGE_CODE = "ar"
-LANGUAGES = [("ar", "العربية"), ("en", "English")]
+LANGUAGES = [("ar", "العربية")]  # Arabic-only UI: English browsers still get Arabic dates and messages
 TIME_ZONE = os.getenv("TIME_ZONE", "Asia/Riyadh")
 USE_I18N = True
 USE_TZ = True
@@ -127,14 +135,13 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
-AI_API_KEY = os.getenv("AI_API_KEY", "")
-
-
 def env_int(name, default):
     try:
         return int(os.getenv(name, default))
     except ValueError:
         return default
+
+PASSWORD_RESET_TIMEOUT = env_int("PASSWORD_RESET_TIMEOUT", 60 * 60)  # reset links work for one hour
 
 
 # Booking rules (Phase 2)
@@ -145,3 +152,39 @@ BOOKING_MAX_SLOTS = env_int("BOOKING_MAX_SLOTS", 4)  # most consecutive slots in
 # Email: printed to the console unless a real backend is configured.
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "KAMMELNA <no-reply@kammelna.local>")
+EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
+EMAIL_PORT = env_int("EMAIL_PORT", 587)
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_TIMEOUT = 10
+
+# Full address of the site, used for links in emails and SMS and for QR check-in codes.
+SITE_URL = os.getenv("SITE_URL", "http://127.0.0.1:8000")
+
+# Booking and match messages outside the app. Off until email and SMS are set up; in-app notifications always work.
+# Password-reset emails are sent either way.
+NOTIFY_BY_EMAIL = env_bool("NOTIFY_BY_EMAIL", False)
+NOTIFY_BY_SMS = env_bool("NOTIFY_BY_SMS", False)
+
+# SMS for booking status: console (print only), unifonic or taqnyat. See notifications/sms.py.
+SMS_BACKEND = os.getenv("SMS_BACKEND", "console")
+SMS_SENDER = os.getenv("SMS_SENDER", "KAMMELNA")
+SMS_UNIFONIC_APP_SID = os.getenv("SMS_UNIFONIC_APP_SID", "")
+SMS_TAQNYAT_TOKEN = os.getenv("SMS_TAQNYAT_TOKEN", "")
+
+# Smart assistant. ASSISTANT_PROVIDER picks the AI behind it:
+#   claude  : Claude API (paid). The SDK reads ANTHROPIC_API_KEY from the environment (.env).
+#   gemini, groq : free tiers of OpenAI-compatible APIs; need ASSISTANT_API_KEY.
+#   ollama  : a model running on this machine (free, no key).
+#   custom  : any OpenAI-compatible API; set ASSISTANT_BASE_URL and ASSISTANT_FREE_MODEL.
+ASSISTANT_ENABLED = env_bool("ASSISTANT_ENABLED", True)
+ASSISTANT_PROVIDER = os.getenv("ASSISTANT_PROVIDER", "claude").strip().lower()
+ASSISTANT_MODEL = os.getenv("ASSISTANT_MODEL", "claude-opus-5-5")  # Claude model
+ASSISTANT_API_KEY = os.getenv("ASSISTANT_API_KEY", "")  # key for gemini, groq or custom
+ASSISTANT_BASE_URL = os.getenv("ASSISTANT_BASE_URL", "")  # override the provider's address
+ASSISTANT_FREE_MODEL = os.getenv("ASSISTANT_FREE_MODEL", "")  # override the provider's default model
+ASSISTANT_MAX_TURNS = env_int("ASSISTANT_MAX_TURNS", 20)  # questions per conversation before starting a new one
+
+# Matches
+MATCH_VOTE_HOURS = env_int("MATCH_VOTE_HOURS", 48)  # ratings and MVP voting stay open this long after a match

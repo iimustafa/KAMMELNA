@@ -1,0 +1,146 @@
+"""The assistant's tool loop on the Claude Messages API.
+
+Grounding: the system prompt is frozen (no dates or names in it, so it caches), every fact about matches,
+stadiums, prices and times must come from a tool in tools.py, and per-turn context (today's date, the player's
+city) rides at the start of each user message. History is append-only: each response's content blocks are
+stored as returned, so thinking and tool calls replay unchanged on the next question.
+"""
+import logging
+
+from django.conf import settings
+from django.utils import timezone
+from django.utils.formats import date_format
+
+from . import tools
+
+log = logging.getLogger(__name__)
+
+MAX_TOOL_ROUNDS = 6
+
+# Models that accept server-side refusal fallbacks (fallbacks="default").
+FALLBACK_MODELS = {"claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1"}
+
+SYSTEM = """You are «مساعد كملنا», the assistant inside KAMMELNA (كملنا), a Saudi platform where players find \
+football matches to join, book football stadiums, form teams, enter tournaments and hire sports services.
+
+Language and tone:
+- Always answer in friendly, natural Saudi dialect Arabic (e.g. «أبشر»، «هذي»، «وش رايك»), short and to the point.
+- Use short bullet lists when listing options (at most 6 items). No tables, no headings.
+
+Grounding — this matters most:
+- Every match, stadium, tournament, service, price, fee, date, time, free slot, spot count or player statistic you \
+mention must come from a tool result in this conversation. Never invent, guess or estimate any of them.
+- If a tool returns nothing, say you didn't find anything and suggest changing the city, day or filters. Do not fill \
+the gap with made-up options.
+- Call the tools you need before answering; you may call several. If the question is about the player's own stats, \
+schedule or teams, use my_profile, my_schedule or my_teams.
+- Link to what you mention using the exact "url" values from tool results, as markdown links: [ملعب النخبة](/stadiums/3/). \
+Never write a URL that did not come from a tool.
+
+Scope:
+- KAMMELNA currently has football only. If asked about padel or other sports, say so kindly and offer football options.
+- You cannot book, join, pay or cancel for the player. Point them to the page link to do it themselves.
+- General football advice (e.g. how to raise a rating) is fine; base it on the player's real numbers from my_profile.
+- Off-topic requests: reply briefly that you help with football on KAMMELNA.
+
+Each user message starts with a [سياق] line giving today's date, the day name and the player's city. Use it to \
+resolve words like «اليوم»، «بكرة»، «الجمعة الجاية», and use the player's city when they don't name one."""
+
+
+class AssistantUnavailable(Exception):
+    pass
+
+
+def _context_line(user):
+    now = timezone.localtime()
+    city = getattr(getattr(user, "profile", None), "city", "") or "غير محددة"
+    return f"[سياق] اليوم {date_format(now, 'l')} {now.date().isoformat()}، الساعة {now:%H:%M}. مدينة اللاعب: {city}. اسمه: {user.first_name or user.username}."
+
+
+def _serialize(content):
+    return [block.to_dict(mode="json", exclude_none=True) for block in content]
+
+
+def _client():
+    try:
+        import anthropic
+    except ImportError as error:
+        raise AssistantUnavailable("المساعد يحتاج مكتبة anthropic.") from error
+    return anthropic.Anthropic(timeout=90.0, max_retries=2)
+
+
+def ask(conversation, question, client=None):
+    """Send one question, run the tools Claude asks for, and return the answer text.
+
+    On success, the conversation's history and transcript gain this turn (the caller saves it).
+    On failure, nothing is added and AssistantUnavailable is raised with an Arabic message.
+    """
+    if not settings.ASSISTANT_ENABLED:
+        raise AssistantUnavailable("المساعد موقف حاليًا.")
+    if settings.ASSISTANT_PROVIDER != "claude":
+        from . import free
+
+        return free.ask(conversation, question)
+
+    import anthropic
+
+    client = client or _client()
+    user = conversation.user
+    messages = list(conversation.history)
+    messages.append({"role": "user", "content": [
+        {"type": "text", "text": _context_line(user)},
+        {"type": "text", "text": question},
+    ]})
+    extra = {}
+    if settings.ASSISTANT_MODEL in FALLBACK_MODELS:
+        extra = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
+
+    response = None
+    for _ in range(MAX_TOOL_ROUNDS + 1):
+        try:
+            response = client.beta.messages.create(
+                model=settings.ASSISTANT_MODEL,
+                max_tokens=16000,
+                system=[{"type": "text", "text": SYSTEM}],
+                tools=tools.TOOLS,
+                messages=messages,
+                output_config={"effort": "low"},
+                cache_control={"type": "ephemeral"},
+                **extra,
+            )
+        except anthropic.AuthenticationError as error:
+            log.warning("Assistant auth failed: %s", error)
+            raise AssistantUnavailable("المساعد مو مفعّل: مفتاح Claude API ناقص أو غلط.") from error
+        except anthropic.RateLimitError as error:
+            raise AssistantUnavailable("المساعد عليه ضغط الحين، جرّب بعد شوي.") from error
+        except anthropic.APIStatusError as error:
+            log.exception("Assistant API error %s", getattr(error, "status_code", "?"))
+            raise AssistantUnavailable("صار خلل في المساعد، جرّب بعد شوي.") from error
+        except anthropic.APIConnectionError as error:
+            raise AssistantUnavailable("ما قدرنا نوصل للمساعد، تأكد من الاتصال وجرّب بعد شوي.") from error
+        except TypeError as error:  # e.g. no credentials configured at all
+            log.warning("Assistant not configured: %s", error)
+            raise AssistantUnavailable("المساعد مو مفعّل: أضف ANTHROPIC_API_KEY في ملف .env.") from error
+
+        if response.stop_reason == "refusal":
+            raise AssistantUnavailable("ما أقدر أساعدك في هالطلب. اسألني عن المباريات والملاعب والبطولات.")
+
+        messages.append({"role": "assistant", "content": _serialize(response.content)})
+        calls = [block for block in response.content if block.type == "tool_use"]
+        if response.stop_reason != "tool_use" or not calls:
+            break
+        results = []
+        for call in calls:
+            text, is_error = tools.run(user, call.name, call.input)
+            results.append({"type": "tool_result", "tool_use_id": call.id, "content": text, "is_error": is_error})
+        messages.append({"role": "user", "content": results})
+    else:
+        raise AssistantUnavailable("السؤال طوّل علي، جرّب تسأله بشكل أبسط.")
+
+    answer = "\n\n".join(block.text for block in response.content if block.type == "text").strip()
+    if not answer:
+        answer = "ما لقيت جواب واضح، جرّب تسأل بطريقة ثانية."
+    conversation.history = messages
+    conversation.transcript = [*conversation.transcript, {"role": "user", "text": question}, {"role": "assistant", "text": answer}]
+    conversation.turns += 1
+    return answer

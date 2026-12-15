@@ -253,7 +253,16 @@ Example:
 ```env
 SECRET_KEY=your-secret-key
 DEBUG=True
-AI_API_KEY=your-ai-api-key
+SITE_URL=http://127.0.0.1:8000
+# Email (booking status and match messages). Without EMAIL_BACKEND, emails are printed in the terminal.
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.example.com
+EMAIL_HOST_USER=no-reply@example.com
+EMAIL_HOST_PASSWORD=your-smtp-password
+# SMS: console (default, prints to the terminal), unifonic or taqnyat
+SMS_BACKEND=console
+# AI assistant (Claude API)
+ANTHROPIC_API_KEY=your-anthropic-api-key
 ```
 
 **Important:** Never upload your actual `.env` file or expose API keys.
@@ -276,7 +285,7 @@ python manage.py createsuperuser
 python manage.py seed_demo
 ```
 
-Creates `demo_player`, `demo_owner` and `demo_organizer`, plus five approved demo stadiums owned by `demo_owner` with a few bookings. The shared demo password is printed by the command. Development only.
+Creates `demo_player`, `demo_owner`, `demo_organizer` and `demo_provider`, five approved demo stadiums owned by `demo_owner` with a few bookings, and a filled player area: teams, open and finished matches with ratings and MVP votes, two tournaments, marketplace services and notifications. The shared demo password is printed by the command. Development only.
 
 ### 9. Start the development server
 
@@ -312,6 +321,53 @@ Open your browser:
 - Payment is collected at the stadium; online payment is a future enhancement.
 
 The three rule values are set in `.env` (see `.env.example`).
+
+**Booking status messages**
+
+Every status change (request received, confirmed, accepted, rejected, cancelled, attendance recorded) reaches the player in the app, and also by email and SMS, in Saudi dialect, once those are turned on with `NOTIFY_BY_EMAIL=True` and `NOTIFY_BY_SMS=True` in `.env` (both off for now; password-reset emails are sent either way). Players turn email or SMS off from `/me/settings/`. Emails and SMS go out after the booking is saved, and a failed send never breaks a booking.
+
+SMS uses `SMS_BACKEND`: `console` prints messages in the server terminal (the default, nothing is sent), `unifonic` needs `SMS_UNIFONIC_APP_SID` and `SMS_SENDER`, `taqnyat` needs `SMS_TAQNYAT_TOKEN` and `SMS_SENDER`.
+
+---
+
+## 👤 Player Area
+
+Players sign in with their phone number (the field starts with 🇸🇦 +966) or their email, and land on their dashboard. Forgot the password? «نسيت كلمة السر؟» on the login page emails a one-time reset link (valid for one hour).
+
+| Page | URL |
+|---|---|
+| Home: stats, next match, joined matches, team invites, suggested matches | `/me/` |
+| Find matches (city, district, pitch size, date, level, fee, free spots) | `/matches/` |
+| Match: players, join / leave, waiting list, QR check-in, ratings, MVP vote | `/matches/<id>/` |
+| Open one of my bookings as a match | `/matches/new/` |
+| My bookings (upcoming / completed / cancelled) | `/bookings/` |
+| Teams: create, invite, join, captain, history, AI team balancer | `/teams/` |
+| Tournaments: register a team, rules, schedule, results, knockout bracket | `/tournaments/` |
+| Sports marketplace: photographers, referees, commentators, kit designers | `/market/` |
+| Player passport (public, shareable) | `/p/<username>/` |
+| AI assistant | `/assistant/` |
+| Notifications and settings | `/me/notifications/`, `/me/settings/` |
+
+**Match rules**
+
+- A match is a confirmed booking its owner opens to other players. Cancelling or rejecting the booking cancels the match and tells everyone who joined.
+- When a match is full, new players join the waiting list. When a player leaves, the first in line is promoted and gets an SMS.
+- Each player gets a QR code; the organizer scans it from two hours before the start until the end.
+- After the match, players who played together can rate each other (1–5, with a comment) and vote for one MVP, for `MATCH_VOTE_HOURS` (48 by default). Nobody rates or votes for themselves. MVP results show once voting closes; ties share the award.
+
+**AI team balancer.** Splits players into two even sides from each player's level, position and the ratings other players gave them. It runs on the server and needs no API key.
+
+**AI assistant.** It answers only from the platform's data (matches, stadiums, free slots, tournaments, services and the player's own stats) through tools, and never makes up matches, prices or times. Pick the AI behind it with `ASSISTANT_PROVIDER` in `.env`:
+
+| Provider | Cost | Setup in `.env` |
+|---|---|---|
+| `claude` (default) | Paid | `ANTHROPIC_API_KEY` from https://console.anthropic.com (model: `ASSISTANT_MODEL`, default `claude-opus-5-5`) |
+| `gemini` | Free tier | `ASSISTANT_API_KEY` from https://aistudio.google.com/apikey |
+| `groq` | Free tier | `ASSISTANT_API_KEY` from https://console.groq.com/keys |
+| `ollama` | Free, runs on your computer | Install Ollama and run `ollama pull qwen3`; no key |
+| `custom` | Depends | Any OpenAI-compatible API: `ASSISTANT_BASE_URL`, `ASSISTANT_FREE_MODEL`, `ASSISTANT_API_KEY` |
+
+`ASSISTANT_FREE_MODEL` overrides the default model of `gemini`, `groq` or `ollama`. Free tiers have rate limits; when one is reached, players see a short "try again in a minute" message. Restart the server after changing `.env`.
 
 ---
 

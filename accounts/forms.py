@@ -1,7 +1,10 @@
 from datetime import date
 
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth import authenticate
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm, UserCreationForm
+from django.core.validators import RegexValidator
+from django.urls import reverse
 
 from .models import COUNTRY_CODE, Profile, User, normalize_phone, phone_validator
 
@@ -103,33 +106,95 @@ class SignUpForm(UserCreationForm):
 
 
 class LoginForm(AuthenticationForm):
-    username = forms.CharField(
-        label="رقم جوالك أو إيميلك",
-        widget=forms.TextInput(attrs={"autofocus": True, "dir": "ltr", "autocomplete": "username"}),
+    """Sign in with a Saudi mobile number or an email: the player picks which one."""
+
+    METHODS = [("phone", "رقم الجوال"), ("email", "الإيميل")]
+
+    method = forms.ChoiceField(label="وش تبي تدخل فيه؟", choices=METHODS, initial="phone", widget=forms.RadioSelect, required=False)
+    phone = forms.CharField(label="رقم جوالك", max_length=20, required=False, widget=PhoneInput(attrs={"autocomplete": "tel-national"}))
+    email = forms.CharField(
+        label="إيميلك", max_length=254, required=False,
+        widget=forms.EmailInput(attrs={"dir": "ltr", "autocomplete": "email", "placeholder": "name@example.com"}),
     )
     password = forms.CharField(
         label="كلمة السر", strip=False, error_messages={"required": "اكتب كلمة السر."},
         widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
     )
 
+    field_order = ["method", "phone", "email", "password"]
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["username"].error_messages["required"] = "اكتب رقم جوالك أو إيميلك."
+        del self.fields["username"]
+        self.error_messages["invalid_login"] = "البيانات غلط، تأكد من {what} وكلمة السر وجرّب مرة ثانية."
+        self.error_messages["inactive"] = "هالحساب موقوف. تواصل معنا."
+
+    @property
+    def chosen_method(self):
+        value = (self.data.get(self.add_prefix("method")) if self.is_bound else None) or self.initial.get("method") or "phone"
+        return value if value in dict(self.METHODS) else "phone"
+
+    def clean(self):
+        method = self.cleaned_data.get("method") or "phone"
+        password = self.cleaned_data.get("password")
+        identifier = ""
+        if method == "email":
+            identifier = (self.cleaned_data.get("email") or "").strip().lower()
+            if not identifier:
+                self.add_error("email", "اكتب إيميلك.")
+            elif "@" not in identifier:
+                self.add_error("email", "الإيميل مكتوب غلط.")
+                identifier = ""
+        else:
+            raw = self.cleaned_data.get("phone") or ""
+            identifier = normalize_phone(raw)
+            if not raw.strip():
+                self.add_error("phone", "اكتب رقم جوالك.")
+            else:
+                try:
+                    phone_validator(identifier)
+                except forms.ValidationError as error:
+                    self.add_error("phone", error)
+                    identifier = ""
+        if identifier and password:
+            self.user_cache = authenticate(self.request, username=identifier, password=password)
+            if self.user_cache is None:
+                what = "الإيميل" if method == "email" else "الرقم"
+                raise forms.ValidationError(self.error_messages["invalid_login"].format(what=what), code="invalid_login")
+            self.confirm_login_allowed(self.user_cache)
+        return self.cleaned_data
+
+
+USERNAME_HELP = "حروف إنجليزية صغيرة وأرقام و _ بس، من ٣ إلى ٢٠ حرف. يطلع في رابط جوازك."
 
 
 class UserUpdateForm(forms.ModelForm):
     phone = PhoneField()
+    username = forms.CharField(
+        label="اسم المستخدم", min_length=3, max_length=20, help_text=USERNAME_HELP,
+        widget=forms.TextInput(attrs={"dir": "ltr", "autocomplete": "username"}),
+        validators=[RegexValidator(r"^[a-z0-9_]+$", "استخدم حروف إنجليزية صغيرة وأرقام و _ بس.")],
+        error_messages={"required": "اكتب اسم مستخدم.", "min_length": "اسم المستخدم ٣ حروف على الأقل."},
+    )
 
     class Meta:
         model = User
-        fields = ("first_name", "last_name", "email", "phone")
+        fields = ("first_name", "last_name", "username", "email", "phone")
         labels = {"first_name": "اسمك", "last_name": "اسم العايلة", "email": "إيميلك"}
         widgets = {"email": forms.EmailInput(attrs={"dir": "ltr"})}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, with_username=True, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["first_name"].required = True
         self.fields["last_name"].required = True
+        if not with_username:
+            del self.fields["username"]
+
+    def clean_username(self):
+        username = self.cleaned_data["username"].strip().lower()
+        if User.objects.filter(username__iexact=username).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("اسم المستخدم مأخوذ، جرّب غيره.")
+        return username
 
     def clean_phone(self):
         phone = self.cleaned_data["phone"]
@@ -192,3 +257,61 @@ class ProfileUpdateForm(forms.ModelForm):
             self.fields["date_of_birth"].error_messages["invalid"] = "التاريخ غلط، تأكد من اليوم والشهر."
             with_placeholder(self.fields["position"], "اختر مركزك")
             with_placeholder(self.fields["preferred_foot"], "اختر")
+
+
+# ---- Forgotten password ----
+
+def _reset_minutes():
+    from django.conf import settings
+
+    return settings.PASSWORD_RESET_TIMEOUT // 60
+
+
+class ResetRequestForm(PasswordResetForm):
+    """Ask for the account's email and send a one-time reset link, in the site's Arabic email style.
+
+    Like Django's form, it never says whether the email has an account, so nobody can use it to find users.
+    """
+
+    email = forms.EmailField(
+        label="إيميلك", max_length=254,
+        widget=forms.EmailInput(attrs={"autocomplete": "email", "dir": "ltr", "placeholder": "name@example.com"}),
+        error_messages={"required": "اكتب إيميلك.", "invalid": "اكتب إيميل صحيح، مثل name@example.com"},
+    )
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email, html_email_template_name=None):
+        from notifications.services import send_email
+
+        user = context["user"]
+        link = reverse("accounts:password_reset_confirm", kwargs={"uidb64": context["uid"], "token": context["token"]})
+        send_email(user, "رابط تغيير كلمة السر", [
+            "وصلنا طلب لتغيير كلمة السر حقت حسابك في كملنا.",
+            "اضغط الزر تحت واختر كلمة سر جديدة.",
+            f"الرابط يشتغل مرة وحدة بس، وينتهي بعد {_reset_minutes()} دقيقة.",
+            "ما طلبت هالشي؟ تجاهل الإيميل، وكلمة السر حقتك ما بتتغير.",
+        ], link, "غيّر كلمة السر", always=True)
+
+
+class NewPasswordForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["new_password1"].label = "كلمة السر الجديدة"
+        self.fields["new_password1"].help_text = PASSWORD_HELP
+        self.fields["new_password2"].label = "أكّد كلمة السر الجديدة"
+        self.fields["new_password2"].help_text = ""
+        self.fields["new_password1"].error_messages["required"] = "اكتب كلمة السر الجديدة."
+        self.fields["new_password2"].error_messages["required"] = "أكّد كلمة السر الجديدة."
+        self.error_messages["password_mismatch"] = "كلمتين السر مو نفس بعض."
+
+    def save(self, commit=True):
+        from notifications.services import send_email
+
+        user = super().save(commit)
+        if commit:
+            # Tell the owner, in case it wasn't them.
+            send_email(user, "تغيّرت كلمة السر", [
+                "تم تغيير كلمة السر حقت حسابك في كملنا.",
+                "لو أنت اللي غيّرتها فما عليك شي.",
+                "ما غيّرتها أنت؟ غيّرها الحين من «نسيت كلمة السر» وتواصل معنا.",
+            ], reverse("accounts:login"), "سجّل دخول", always=True)
+        return user

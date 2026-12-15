@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ subject }}</title></head>
+<body style="margin:0;padding:0;background:#f3f2f7;font-family:Tahoma,'Segoe UI',Arial,sans-serif;color:#15131c;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f2f7;padding:24px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:8px;overflow:hidden;">
+        <tr><td style="background:#07060B;padding:20px 28px;text-align:right;">
+          <span style="font-size:22px;font-weight:bold;color:#ffffff;">كملنا</span>
+          <span style="font-size:12px;color:#19F2B4;letter-spacing:1px;">&nbsp; KAMMELNA</span>
+        </td></tr>
+        <tr><td style="padding:28px;text-align:right;direction:rtl;">
+          <h1 style="margin:0 0 16px;font-size:20px;line-height:1.5;color:#15131c;">{{ subject }}</h1>
+          <p style="margin:0 0 12px;font-size:15px;line-height:1.9;">هلا {{ name }}،</p>
+          {% for line in lines %}<p style="margin:0 0 10px;font-size:15px;line-height:1.9;">{{ line }}</p>{% endfor %}
+          {% if url %}
+          <p style="margin:22px 0 6px;"><a href="{{ url }}" style="display:inline-block;background:#19F2B4;color:#06110D;text-decoration:none;font-weight:bold;padding:12px 26px;border-radius:4px;">{{ action }}</a></p>
+          {% endif %}
+        </td></tr>
+        <tr><td style="padding:16px 28px;background:#faf9fc;color:#6b6878;font-size:12px;text-align:right;line-height:1.8;">
+          وصلك هالإيميل لأن عندك حساب في كملنا. تقدر توقف الإيميلات من الإعدادات في حسابك.<br>
+          ناقصكم لاعب؟ كملنا.
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>
