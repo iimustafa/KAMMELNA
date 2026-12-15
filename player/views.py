@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import User
 from notifications.services import mark_read
 from teams.models import Invite
+from wallet.services import panel as wallet_panel
 
 from . import stats
 from .forms import NotificationPrefsForm
@@ -121,4 +122,5 @@ def passport(request, username):
         "teams": person.team_memberships.select_related("team"),
         "is_me": request.user == person,
         "share_url": request.build_absolute_uri(),
+        "wallet": wallet_panel(person) if request.user == person else None,
     })

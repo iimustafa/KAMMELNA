@@ -229,3 +229,10 @@ __marimo__/
 
 # macOS
 .DS_Store
+
+# Wallet signing material and service account keys: keep them outside the repo
+*.p12
+*.pkpass
+*.cer
+wallet-secrets/
+*service-account*.json

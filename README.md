@@ -418,6 +418,120 @@ Tests: `python manage.py test scouting`.
 
 ---
 
+## 🪪 Digital Player Passport (Apple Wallet & Google Wallet)
+
+Players can save their KAMMELNA Player Passport as a membership card in **Apple Wallet** or **Google Wallet**.
+The section **«جوازي الرقمي»** sits on the player's own passport page (`/me/passport/`): a live preview of the
+card, the membership number, and the *Add to Apple Wallet* / *Add to Google Wallet* buttons.
+
+**On the card:** name, photo (or initials), membership number (`KM-XXXXXXXX`, random — never the database id),
+sport, position, city, matches played, MVP awards, average rating (only once the player has ratings), member
+since, and a QR code that opens the public passport. It shows only what the public passport already shows:
+no phone, email, notes or private data. KAMMELNA doesn't record goals or assists and has no player
+verification, so those are **not** on the card (never shown as zero). Scouts and stadium owners get no card.
+
+**Code:** the `wallet` app — `data.py` (card content and fingerprint), `apple.py` (PassKit), `google.py`
+(Wallet API), `services.py` (issue + sync), `signals.py`, `views.py`. No duplicate player models: one
+`WalletPass` per player (membership number, Apple auth token, sync state) plus `AppleDevice`/`AppleRegistration`
+for Apple's update protocol.
+
+### Apple Wallet
+
+Real `.pkpass` files (Generic pass): `pass.json`, icon/logo/thumbnail images at @1x/@2x/@3x, `manifest.json`
+(SHA-1 of each file) and a detached PKCS #7 `signature` made with your Pass Type ID certificate and Apple's WWDR
+intermediate (using `cryptography`). Without configuration the button is hidden and the page says so.
+
+1. In an **Apple Developer Program** account: *Certificates, IDs & Profiles → Identifiers → Pass Type IDs* →
+   register one (e.g. `pass.com.yourcompany.kammelna`). Note your **Team ID** (Membership page).
+2. Create the **Pass Type ID certificate** for it (upload a CSR made in Keychain Access), download it, open it in
+   Keychain, and export certificate + private key as a **.p12** with a password.
+3. Download Apple's **WWDR intermediate certificate (G4)** from https://www.apple.com/certificateauthority/.
+4. Put both files on the server outside the repo (e.g. `/etc/kammelna/wallet/`, readable only by the app) and set
+   `APPLE_WALLET_PASS_TYPE_ID`, `APPLE_WALLET_TEAM_ID`, `APPLE_WALLET_CERT_PATH`, `APPLE_WALLET_CERT_PASSWORD`,
+   `APPLE_WALLET_WWDR_PATH`.
+5. `python manage.py wallet_check` → should print *Apple Wallet: ready, certificate loads*.
+
+**Updates:** passes carry `webServiceURL` (`SITE_URL/wallet/apple`, or `APPLE_WALLET_WEB_SERVICE_URL`) and a
+per-pass token, so Wallet registers the device with `/wallet/apple/v1/...` (Apple's web-service protocol:
+register/unregister, changed serials, latest pass with `If-Modified-Since`, log). Apple requires **HTTPS**; on
+plain http the pass is issued without it and simply doesn't auto-update. When a card changes, KAMMELNA sends an
+empty APNs push to the registered devices; that needs HTTP/2, so install `h2` (`pip install h2`) in production —
+without it pushes are skipped (logged) and the player gets the new card when they refresh it in Wallet.
+
+### Google Wallet
+
+A Generic **class** (`<issuer>.kammelna_player_passport`) and one Generic **object** per player
+(`<issuer>.<membership number>`), created/updated through the Wallet REST API with a service account, and a signed
+**Save to Google Wallet** link (JWT, RS256, `typ: savetowallet`). If the API is unreachable, the link carries the
+class and object itself, which Google creates when the player saves. The page never claims the card was added:
+saving is finished by the player in Google Wallet.
+
+1. **Google Pay & Wallet Console** (https://pay.google.com/business/console) → *Google Wallet API* → note the
+   **Issuer ID**. New issuers can create passes for test users right away; request **publishing access** before
+   real players can save.
+2. **Google Cloud Console**: enable the *Google Wallet API*, create a **service account**, and download a JSON key.
+3. In the Wallet console → *Users*, invite the service account's email as a **Developer**.
+4. Put the JSON key on the server outside the repo and set `GOOGLE_WALLET_ISSUER_ID` and
+   `GOOGLE_WALLET_SERVICE_ACCOUNT_FILE`. Optionally `GOOGLE_WALLET_ORIGINS` (defaults to `SITE_URL`).
+5. `python manage.py wallet_check --google-class` → creates/updates the class and prints *Google Wallet: ready*.
+
+Google downloads the card pictures from `SITE_URL/wallet/img/...` (the player picture, addressed by the
+random membership number, and a banner), so `SITE_URL` must be a public **https** address in production.
+
+### Adding from the phone by scanning
+
+On a computer, the section also shows a QR code: the player points the iPhone camera at it and Safari opens
+Apple's "Add to Apple Wallet" sheet directly (Android goes to Google Wallet), with no login on the phone. The
+code is a signed link (`/wallet/add/<token>/`, Django signing) that names only the membership number — never the
+database id — and expires after 15 minutes; an expired or altered link shows a page to refresh or log in
+(`/me/wallet/add/`). Like the buttons, it appears only when a wallet is configured.
+
+### Free alternative: the home-screen card
+
+Apple Wallet needs a paid Apple Developer Program membership (the pass certificate and even the official
+badge are licensed only to members). Without it, players still get their card on the phone for free: scanning
+the code (or *افتح بطاقتي على الجوال* on a phone) opens `/wallet/card/<membership number>/<secret>/`, a
+full-screen card they add to the iPhone home screen (Share → Add to Home Screen) or install on Android. It
+has its own icon and web manifest, refreshes on every open, and a small service worker keeps the last copy for
+offline use. The link's secret (`WalletPass.card_key`) is separate from the Apple token; the player can retire
+it from the passport page («ألغِ رابط بطاقتي القديم»). The page is `noindex`, private-cached, and shows only
+what the public passport shows. When a wallet is configured, phones of that kind get the real wallet instead.
+
+### Official buttons
+
+Apple and Google require their official artwork for the add buttons. Download the Arabic badges from
+https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/ and
+https://developers.google.com/wallet/generic/resources/brand-guidelines and save them as
+`static/wallet/badges/apple-wallet-ar.svg` and `static/wallet/badges/google-wallet-ar.svg`; the page uses them
+automatically (until then it shows plain black buttons with the same wording).
+
+### Keeping cards current
+
+The card is always rebuilt from platform data. After a change that can affect it (name, photo, position, city,
+ratings, matches, bookings) is committed, the player's card is re-synced: only if its content fingerprint
+changed, Apple devices are pushed and the Google object is patched. Failures are logged and kept on the
+`WalletPass` (visible in admin) and never stop the profile save. Run the catch-up job hourly, since a match
+*ending* changes the played count without any save:
+
+```bash
+python manage.py sync_wallet_passes   # cron, e.g. every hour
+```
+
+### Local development and tests
+
+Without credentials everything else works and the section explains the wallet isn't enabled. The tests build
+throwaway signing material (a fake WWDR CA, a pass certificate in a password-protected .p12, a Google service
+account key), verify the pass signature with `openssl cms -verify`, and mock every Apple/Google call:
+
+```bash
+python manage.py test wallet
+```
+
+To try real passes locally you need real Apple/Google credentials as above; an iPhone opens `.pkpass` files only
+when they are signed by a genuine Pass Type ID certificate.
+
+---
+
 ## 🤝 Contributing & Team Collaboration
 
 KAMMELNA is developed collaboratively using GitHub.
