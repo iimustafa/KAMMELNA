@@ -29,3 +29,24 @@ def role_required(*roles):
         return wrapper
 
     return decorator
+
+
+def not_for_scouts(view_func):
+    """Matches and tournaments are for playing: a scout's account goes back to its own dashboard."""
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if request.user.is_authenticated and request.user.is_scout:
+            from django.contrib import messages
+            from django.shortcuts import redirect
+
+            messages.info(request, "حساب الكشّاف لاكتشاف المواهب، والمباريات والبطولات للاعبين.")
+            return redirect("scouting:dashboard")
+        return view_func(request, *args, **kwargs)
+
+    return wrapper
+
+
+def close_to_scouts(urlpatterns):
+    for pattern in urlpatterns:
+        pattern.callback = not_for_scouts(pattern.callback)
+    return urlpatterns

@@ -7,8 +7,6 @@
   <a href="{% url 'scouting:alerts' %}" class="{% if n == 'alerts' %}is-on{% endif %}"><i aria-hidden="true">⏰</i>تنبيهات النشاطات</a>
   <a href="{% url 'scouting:notes' %}" class="{% if n == 'notes' or n == 'note' %}is-on{% endif %}"><i aria-hidden="true">✎</i>ملاحظاتي</a>
   <a href="{% url 'scouting:requests' %}" class="{% if n == 'requests' %}is-on{% endif %}"><i aria-hidden="true">✉</i>الطلبات والدعوات</a>
-  <a href="{% url 'matches:list' %}" class="{% if ns == 'matches' %}is-on{% endif %}"><i aria-hidden="true">⚽</i>المباريات</a>
-  <a href="{% url 'tournaments:list' %}" class="{% if ns == 'tournaments' %}is-on{% endif %}"><i aria-hidden="true">♜</i>البطولات</a>
   <a href="{% url 'notifications:center' %}" class="{% if n == 'notifications' %}is-on{% endif %}"><i aria-hidden="true">◔</i>الإشعارات{% if unread_notifications %} <span class="count" title="إشعارات جديدة"><span class="num">{{ unread_notifications }}</span></span>{% endif %}</a>
   <a href="{% url 'scouting:profile' %}" class="{% if n == 'profile' and ns == 'scouting' %}is-on{% endif %}"><i aria-hidden="true">☺</i>ملفي ككشّاف</a>
   <a href="{% url 'player:settings' %}" class="{% if n == 'settings' %}is-on{% endif %}"><i aria-hidden="true">⚙</i>الإعدادات</a>
