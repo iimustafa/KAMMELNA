@@ -135,10 +135,10 @@ def seed_player_area(player, organizer, owner, stdout=None):
 
     # Teams
     others = [p for p in people if p != player]
-    falcons = _team("صقور النرجس", player, others[0:5], description="فريق خماسي نلعب كل خميس بالنرجس.")
-    stars = _team("نجوم الملقا", others[5], others[6:11], is_open=True, description="فريق مفتوح، حيّاك تنضم.")
-    lions = _team("أسود حطين", others[11], others[12:16] + [others[1]])
-    hawks = _team("شواهين الرياض", others[2], others[3:4] + others[7:10] + [others[15]])
+    falcons = _team("النرجس الرياضي", player, others[0:5], description="فريق خماسي نلعب كل خميس بالنرجس.")
+    stars = _team("اتحاد الملقا", others[5], others[6:11], is_open=True, description="فريق مفتوح، حيّاك تنضم.")
+    lions = _team("نادي حطين", others[11], others[12:16] + [others[1]])
+    hawks = _team("شباب العارض", others[2], others[3:4] + others[7:10] + [others[15]])
     Invite.objects.get_or_create(team=stars, invited=player, status=Invite.Status.PENDING, defaults={"invited_by": stars.captain})
 
     # Played matches: one with voting closed (MVP decided), one that ended yesterday (voting open now).
@@ -183,7 +183,7 @@ def seed_player_area(player, organizer, owner, stdout=None):
     # The demo player's own next booking, opened as a team match.
     mine = Booking.objects.confirmed().filter(player=player, start__gt=now).order_by("start").first()
     if mine:
-        _match_from(mine, [m.player for m in falcons.memberships.select_related("player")] + people, rng, title="تمرين صقور النرجس",
+        _match_from(mine, [m.player for m in falcons.memberships.select_related("player")] + people, rng, title="تمرين النرجس الرياضي",
                     team=falcons, joined=4)
 
     # Tournaments by the organizer.
