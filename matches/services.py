@@ -6,6 +6,7 @@ from django.utils.formats import date_format
 
 from bookings.models import Booking
 from notifications.models import Notification
+from notifications import routing
 from notifications.services import notify
 
 from .models import Match, MvpVote, Participant, PlayerRating
@@ -132,11 +133,15 @@ def update_match(match, *, by, title="", level="any", capacity, fee=0, descripti
         joined = match.participants.filter(status=Participant.Status.JOINED).count()
         if capacity < joined:
             raise MatchError(f"فيه {joined} لاعب منضمين، ما تقدر تخلي العدد أقل منهم. استبعد أحد أول.")
+        labels = {"title": "الاسم", "level": "المستوى", "capacity": "عدد اللاعبين", "fee": "الرسوم", "description": "الوصف"}
+        new = {"title": title.strip(), "level": level, "capacity": capacity, "fee": fee, "description": description.strip()}
+        changed = [labels[name] for name, value in new.items() if getattr(match, name) != value]
         match.title, match.level, match.capacity = title.strip(), level, capacity
         match.fee, match.description = fee, description.strip()
         match.save(update_fields=["title", "level", "capacity", "fee", "description"])
         promoted = _promote_waiting(match, capacity - joined)
     _announce_promotions(match, promoted)
+    routing.match_updated(match, changed)
     return match, promoted
 
 
@@ -222,6 +227,7 @@ def join_match(match, player, now=None):
             player, Notification.Kind.WAITLIST, "انضممت لقائمة الانتظار",
             f"{match.display_title} مكتملة. ترتيبك {entry.waiting_position()} وبنعلمك أول ما يفضى مكان.", match.get_absolute_url(),
         )
+    routing.match_joined(match, entry)
     return entry
 
 
@@ -245,6 +251,7 @@ def leave_match(match, player, now=None):
         if was_joined:
             promoted = next(iter(_promote_waiting(match, 1)), None)
     _announce_promotions(match, [promoted] if promoted else [])
+    routing.match_left(match, player, promoted)
     return promoted
 
 

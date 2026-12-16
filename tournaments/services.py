@@ -3,6 +3,7 @@ import random
 from django.db import IntegrityError, transaction
 
 from notifications.models import Notification
+from notifications import routing
 from notifications.services import notify
 
 from .models import Entry, Fixture, Tournament
@@ -48,6 +49,7 @@ def register(tournament, team, *, by, today=None):
     for player in _team_members(team):
         notify(player, Notification.Kind.TOURNAMENT, f"فريقك تسجّل في {tournament}",
                f"{by} سجّل {team} في البطولة. تبدأ {tournament.starts_on:%Y-%m-%d}.", tournament.get_absolute_url())
+    routing.tournament_registered(tournament, team)
     return entry
 
 
@@ -56,7 +58,8 @@ def withdraw(tournament, team, *, by):
         raise TournamentError("سحب الفريق يكون من القائد.")
     if tournament.status != Tournament.Status.OPEN:
         raise TournamentError("ما تقدر تنسحب بعد بداية البطولة.")
-    Entry.objects.filter(tournament=tournament, team=team).delete()
+    if Entry.objects.filter(tournament=tournament, team=team).delete()[0]:
+        routing.tournament_withdrawn(tournament, team)
 
 
 def _advance(fixture):

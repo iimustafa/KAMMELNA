@@ -170,6 +170,21 @@ SITE_URL = os.getenv("SITE_URL", "http://127.0.0.1:8000")
 NOTIFY_BY_EMAIL = env_bool("NOTIFY_BY_EMAIL", False)
 NOTIFY_BY_SMS = env_bool("NOTIFY_BY_SMS", False)
 
+# Web Push (browsers and the iPhone Home Screen app). Generate the keys with
+# `python manage.py generate_vapid_keys`; the private key stays on the server. Push is off while they're empty.
+WEBPUSH_VAPID_PUBLIC_KEY = os.getenv("WEBPUSH_VAPID_PUBLIC_KEY", "")
+WEBPUSH_VAPID_PRIVATE_KEY = os.getenv("WEBPUSH_VAPID_PRIVATE_KEY", "")
+WEBPUSH_VAPID_SUBJECT = os.getenv("WEBPUSH_VAPID_SUBJECT", "")  # mailto:you@example.com or https://your-site
+WEBPUSH_TIMEOUT = env_int("WEBPUSH_TIMEOUT", 5)
+WEBPUSH_BACKGROUND = env_bool("WEBPUSH_BACKGROUND", True)  # send pushes off the request thread
+# Push services the server may post to (the subscription endpoint comes from the browser).
+WEBPUSH_ALLOWED_HOSTS = env_list(
+    "WEBPUSH_ALLOWED_HOSTS",
+    "fcm.googleapis.com,updates.push.services.mozilla.com,push.services.mozilla.com,.push.apple.com,.notify.windows.com",
+)
+WEBPUSH_MAX_DEVICES = env_int("WEBPUSH_MAX_DEVICES", 10)
+PWA_VERSION = "1"  # bump to refresh what the service worker keeps for offline use
+
 # SMS for booking status: console (print only), unifonic or taqnyat. See notifications/sms.py.
 SMS_BACKEND = os.getenv("SMS_BACKEND", "console")
 SMS_SENDER = os.getenv("SMS_SENDER", "KAMMELNA")

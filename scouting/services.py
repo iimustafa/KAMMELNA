@@ -7,6 +7,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from notifications.models import Notification
+from notifications import routing
 from notifications.services import notify
 
 from . import policy
@@ -263,3 +264,4 @@ def report(player, request, reason):
     request.save(update_fields=["reported", "report_reason", "status", "responded_at"])
     block(player, request.scout)
     audit(player, ScoutAuditLog.Action.REPORT, request.scout, request.report_reason)
+    routing.scout_reported(request)

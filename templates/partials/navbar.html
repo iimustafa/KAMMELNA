@@ -30,12 +30,10 @@
 
       <div class="nav__actions">
         {% if user.is_authenticated %}
-          {% if not user.is_stadium_owner %}
-            <a class="nav__bell" href="{% url 'player:notifications' %}" aria-label="الإشعارات{% if unread_notifications %}: {{ unread_notifications }} جديدة{% endif %}">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>
-              {% if unread_notifications %}<span class="nav__dot num">{{ unread_notifications }}</span>{% endif %}
-            </a>
-          {% endif %}
+          <a class="nav__bell" href="{% url 'notifications:center' %}" aria-label="الإشعارات{% if unread_notifications %}: {{ unread_notifications }} جديدة{% endif %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>
+            {% if unread_notifications %}<span class="nav__dot num">{{ unread_notifications }}</span>{% endif %}
+          </a>
           <a class="nav__user" href="{% url 'accounts:profile' %}">
             {% if user.profile.avatar %}
               <img class="avatar avatar--sm" src="{{ user.profile.avatar.url }}" alt="">

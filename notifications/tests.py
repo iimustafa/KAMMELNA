@@ -52,9 +52,10 @@ class NotifyTests(TestCase):
         note = notify(self.user, Notification.Kind.TEAM, "دعوة فريق")
         self.client.force_login(self.user)
         self.assertEqual(self.client.get(reverse("player:home")).context["unread_notifications"], 1)
-        self.assertContains(self.client.get(reverse("player:notifications")), "دعوة فريق")
+        self.assertContains(self.client.get(reverse("notifications:center")), "دعوة فريق")
         note.refresh_from_db()
-        self.assertIsNotNone(note.read_at)  # the page marks them read
+        self.assertIsNone(note.read_at)  # viewing the list doesn't mark them read; opening or "mark all" does
+        self.assertEqual(mark_read(self.user), 1)
         self.assertEqual(mark_read(self.user), 0)
 
 

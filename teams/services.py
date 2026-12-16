@@ -2,6 +2,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from notifications.models import Notification
+from notifications import routing
 from notifications.services import notify
 
 from .models import Invite, Membership, Team
@@ -83,6 +84,7 @@ def leave_team(team, player):
     deleted, _ = Membership.objects.filter(team=team, player=player).delete()
     if not deleted:
         raise TeamError("أنت مو عضو في هالفريق.")
+    routing.team_member_left(team, player)
 
 
 def remove_member(team, *, by, player):
@@ -90,7 +92,8 @@ def remove_member(team, *, by, player):
         raise TeamError("إدارة الأعضاء للقائد بس.")
     if player.pk == by.pk:
         raise TeamError("ما تقدر تشيل نفسك. سلّم القيادة أول.")
-    Membership.objects.filter(team=team, player=player).delete()
+    if Membership.objects.filter(team=team, player=player).delete()[0]:
+        routing.team_member_removed(team, player, by)
 
 
 def make_captain(team, *, by, player):

@@ -3,6 +3,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from notifications import views as notification_views
 from player.views import passport
 from stadiums.views import home
 
@@ -28,6 +29,10 @@ urlpatterns = [
     path("assistant/", include("assistant.urls")),
     path("posters/", include("posters.urls")),
     path("scouting/", include("scouting.urls")),
+    path("notifications/", include("notifications.urls")),
+    path("manifest.webmanifest", notification_views.manifest, name="manifest"),
+    path("sw.js", notification_views.service_worker, name="service_worker"),
+    path("offline/", notification_views.offline, name="offline"),
     path("admin/", admin.site.urls),
 ]
 

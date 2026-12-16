@@ -7,6 +7,8 @@ from django.utils import timezone
 
 from stadiums.models import Stadium
 
+from notifications import routing
+
 from . import notify as notifications
 from .models import Booking, Review
 
@@ -157,10 +159,12 @@ def record_attendance(booking, *, by, attendance, now=None):
 def add_review(booking, *, by, overall, cleanliness, pitch, facilities, comment=""):
     if not booking.can_review(by):
         raise BookingError("التقييم متاح لصاحب الحجز بعد ما يلعب، ومرة وحدة بس.")
-    return Review.objects.create(
+    review = Review.objects.create(
         booking=booking, stadium=booking.stadium, player=by, overall=overall, cleanliness=cleanliness,
         pitch=pitch, facilities=facilities, comment=comment.strip(),
     )
+    routing.stadium_reviewed(review)
+    return review
 
 
 def reply_review(review, *, by, text, now=None):

@@ -1,5 +1,7 @@
 from django.contrib import admin, messages
 
+from notifications import routing
+
 from .models import Closure, Stadium, StadiumPhoto, WorkingHours
 
 
@@ -29,12 +31,22 @@ class StadiumAdmin(admin.ModelAdmin):
     inlines = [WorkingHoursInline, ClosureInline, PhotoInline]
     actions = ["approve", "reject"]
 
+    def _decide(self, queryset, status, **fields):
+        stadiums = list(queryset.select_related("owner"))
+        for stadium in stadiums:
+            stadium.status = status
+            for name, value in fields.items():
+                setattr(stadium, name, value)
+            stadium.save(update_fields=["status", *fields])
+            routing.stadium_decided(stadium)
+        return len(stadiums)
+
     @admin.action(description="اعتماد الملاعب المحددة")
     def approve(self, request, queryset):
-        count = queryset.update(status=Stadium.Status.APPROVED, review_note="")
+        count = self._decide(queryset.exclude(status=Stadium.Status.APPROVED), Stadium.Status.APPROVED, review_note="")
         self.message_user(request, f"اعتمدنا {count} ملعب.", messages.SUCCESS)
 
     @admin.action(description="رفض الملاعب المحددة")
     def reject(self, request, queryset):
-        count = queryset.update(status=Stadium.Status.REJECTED)
+        count = self._decide(queryset.exclude(status=Stadium.Status.REJECTED), Stadium.Status.REJECTED)
         self.message_user(request, f"رفضنا {count} ملعب. اكتب سبب الرفض في ملاحظة المراجعة.", messages.WARNING)

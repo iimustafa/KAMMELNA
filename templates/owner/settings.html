@@ -32,6 +32,7 @@
     <p class="fine">نرسلها على إيميلك: {{ user.email }}</p>
     <label class="check">{{ notify_form.notify_new_bookings }} <span>{{ notify_form.notify_new_bookings.label }}</span></label>
     <label class="check">{{ notify_form.notify_cancellations }} <span>{{ notify_form.notify_cancellations.label }}</span></label>
+    <p class="fine"><a class="link" href="{% url 'notifications:preferences' %}">إشعارات ملاعبك والتنبيهات على جوالك ←</a></p>
   </fieldset>
 
   <div class="form__actions"><button type="submit" class="btn">احفظ الإعدادات</button></div>

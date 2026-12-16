@@ -52,7 +52,7 @@ def _player(booking, title, lines, sms, action="شوف حجزك"):
 def _owner(booking, title, body):
     owner = booking.stadium.owner
     url = booking.get_absolute_url()
-    notify(owner, Notification.Kind.BOOKING, title, body, url)
+    notify(owner, Notification.Kind.STADIUM, title, body, url, event="stadium.booking")
     return owner, url
 
 

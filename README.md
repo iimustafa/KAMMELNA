@@ -457,6 +457,150 @@ python manage.py test wallet
 
 ---
 
+## 🔔 Smart Notifications, iPhone App & Apple Watch
+
+One notification system for the website, the installable iPhone/Android app (PWA) and Apple Watch (through
+the iPhone). It needs **no Apple Developer membership**: it uses standard Web Push.
+
+### Architecture
+
+Everything goes through `notifications.services.notify(user, kind, title, body, url, key=...)`. In order:
+
+1. **Relevance:** the category of `kind` must apply to the account (`notifications/categories.py`). A scout
+   never gets booking notes, a stadium owner never gets match notes, only staff get admin notes.
+2. **Preferences:** the user's choice for that category and channel (`notifications/preferences.py`).
+3. **Idempotency:** a non-empty `key` is unique per user (database constraint), so a reminder, a "match is
+   full" or an MVP result is sent once.
+4. **Safe destination:** only internal paths are kept (`safe_url`); anything else is dropped.
+5. **Delivery after commit:** push, email and SMS run in `transaction.on_commit`. If the business transaction
+   rolls back, nothing is sent; if delivery fails, the booking or match join stays saved.
+
+**Who receives what** is decided by the user's real relationship to the event, in `notifications/routing.py`
+(plus the existing `notify` calls in each app). It does not depend on the dashboard the user is on.
+`notify_many` sends to several users once each, so someone reached through two relationships gets one
+notification.
+
+| Event | Player | Organizer of the match/tournament | Stadium owner (own stadium only) | Scout | Admin (staff) |
+|---|---|---|---|---|---|
+| Join match / waiting list / promoted / removed | ✓ | joined, waiting, left, full | – | only with the player's consent (existing scouting alerts) | – |
+| Match details changed / cancelled | ✓ joined & waiting | – | – | consent-based | – |
+| Booking created / accepted / rejected / cancelled / attendance | ✓ | – | ✓ new & cancelled | consent-based | – |
+| Reminders before matches and bookings | ✓ (time chosen by the player) | – | – | consent-based (existing) | – |
+| Team invitation, joined, left, removed, captaincy | ✓ | captain: joined / left | – | – | – |
+| Tournament registration, start, champion | ✓ team members | registered, withdrawn, full | – | – | – |
+| Rating received, MVP nomination, MVP result | ✓ | – | – | – | – |
+| Scout contact request / trial invitation | ✓ | – | – | answer accepted / declined | – |
+| Scout verification decision | – | – | – | ✓ | – |
+| Stadium submitted / resubmitted | – | – | – | – | ✓ |
+| Stadium approved / needs changes, new review | – | – | ✓ | – | – |
+| Player reports a scout | – | – | – | – | ✓ |
+| Marketplace request and status | requester | – | – | – | – |
+| Password changed (account safety) | ✓ every account | | | | |
+
+A provider receives marketplace requests for their own services. Scout notifications about a player's
+activity keep every existing rule: the player's explicit sharing consent, revocation, blocks, and no venue
+details without consent (see *Scouts & Talent Discovery*).
+
+**Not wired, because the platform has no such feature yet:** booking or match rescheduling, payments,
+attendance issue reports, scout verification requests, and scouts' saved searches.
+
+### Categories and preferences
+
+`/notifications/settings/` lists only the categories that apply to the account. For each category there are
+three switches: **in the site** (off means nothing is sent at all), **push**, and **email**. The email switch
+appears only when `NOTIFY_BY_EMAIL` is on.
+
+Other settings:
+- **Quiet hours:** no pushes in that window. Notifications are still saved in the site.
+- **Reminder time:** off, 1 h, 3 h (the default) or 24 h before a match or booking.
+- **Lock-screen previews:** when off, the lock screen and the watch show only "you have a new notification".
+
+*Account safety* and *Admin* can't be turned off, and they ignore quiet hours. A preference can only reduce
+notifications: it never overrides privacy or consent.
+
+Categories: المباريات، الحجوزات، التذكيرات، الفرق، البطولات، أدائي، الكشافين، ملاعبي، السوق الرياضي،
+إعلانات كملنا، الإدارة، أمان الحساب.
+
+### Notification center
+
+`/notifications/` works for every role, including stadium owners, inside their own dashboard. It has:
+- category tabs with unread counts, and an all / unread filter
+- open (marks as read, then goes to the page), mark one as read, mark all as read (per category), and dismiss
+- 20 per page, with indexes on `(user, -created_at)` and `(user, kind, -created_at)`
+
+Viewing the list doesn't mark notifications as read. The bell in the top bar shows the unread count. The
+old address `/me/notifications/` redirects here.
+
+### Installable app (PWA)
+
+- `/manifest.webmanifest` (standalone, RTL, theme `#07060B`, icons 192/512 and maskable)
+- `/sw.js` (scope `/`)
+- `/offline/`
+- `apple-touch-icon` and the Apple web-app meta tags in `base.html`
+
+The service worker always loads pages from the network. Offline, it shows the offline page. It never stores
+signed-in pages, so nothing private stays on the device. **HTTPS is required in production**: service
+workers and push only work on `https://` (or `localhost`).
+
+**Install on iPhone:** open the site in Safari → Share → **Add to Home Screen** → open KAMMELNA from the
+icon. On Android, Chrome offers **Install app**.
+
+### Web Push
+
+The code is `notifications/push.py`, using only `cryptography`:
+- payload encryption to RFC 8291 (aes128gcm), checked against the RFC's test vector
+- VAPID signing to RFC 8292 (ES256)
+
+The flow:
+1. The browser subscribes only after the user presses **فعّل التنبيهات على هالجهاز**.
+2. The subscription is saved for that user (`PushSubscription`, several devices per user, at most
+   `WEBPUSH_MAX_DEVICES`).
+3. The page says notifications are on only after the server confirmed it.
+
+Delivery rules:
+- Endpoints must be `https` addresses of known push services (`WEBPUSH_ALLOWED_HOSTS`). The server never
+  posts anywhere else.
+- `404`/`410` removes the device. `429`/`5xx`/network errors are retried (3 attempts). A device is removed
+  after 5 failed deliveries in a row.
+- Payloads are short (title ≤ 48 characters, body ≤ 120), with no email, phone or internal ids.
+- Tapping a notification opens its KAMMELNA page. Pushes run on a background thread
+  (`WEBPUSH_BACKGROUND`).
+
+Set it up:
+
+```bash
+python manage.py generate_vapid_keys     # prints the three lines below; put them in the server's .env
+# WEBPUSH_VAPID_PUBLIC_KEY=...
+# WEBPUSH_VAPID_PRIVATE_KEY=...   (secret, never commit)
+# WEBPUSH_VAPID_SUBJECT=mailto:you@example.com
+python manage.py send_notification_reminders   # cron every 15 minutes: reminders + MVP results; prints push status
+```
+
+### iOS and Apple Watch
+
+- iPhone Web Push needs **iOS/iPadOS 16.4 or later**, and KAMMELNA **added to the Home Screen** and opened
+  from there. Safari tabs can't receive pushes.
+- The user must allow notifications. If they deny it, the settings page explains how to re-enable it in
+  iOS Settings.
+- **Apple Watch:** there is no watchOS app. A paired Apple Watch shows KAMMELNA notifications through iOS
+  notification mirroring. iOS decides where a notification appears (usually the watch when the iPhone is
+  locked and the watch is worn). Django can't control or guarantee that, and the same notification may not
+  appear on both devices. Short titles and bodies keep them readable on the watch.
+- Behavior differs between iOS versions and browsers. Nothing promises identical delivery everywhere.
+
+### Local testing
+
+```bash
+python manage.py migrate
+python manage.py test notifications      # routing, preferences, center, push (mocked), PWA
+```
+
+Push works on `localhost` in desktop Chrome or Firefox once VAPID keys are set. To test on an iPhone you
+need an `https` address, for example a tunnel. Add it to `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` and
+`SITE_URL`.
+
+---
+
 ## 🤝 Contributing & Team Collaboration
 
 KAMMELNA is developed collaboratively using GitHub.

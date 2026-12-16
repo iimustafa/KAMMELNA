@@ -39,7 +39,7 @@ class ScoutAccountTests(ScoutCase):
         self.assertContains(page, "قوائم المتابعة")  # the scout sidebar
         self.assertNotContains(page, reverse("bookings:mine"))  # no player items
         self.assertNotContains(page, reverse("player:passport"))
-        for url in (reverse("player:notifications"), reverse("player:settings"), reverse("accounts:profile_edit")):
+        for url in (reverse("notifications:center"), reverse("player:settings"), reverse("accounts:profile_edit")):
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
     def test_players_cannot_open_scout_pages(self):
