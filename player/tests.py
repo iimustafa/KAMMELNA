@@ -62,7 +62,7 @@ class PlayerAreaTests(TestCase):
 
     def test_pages_load(self):
         self.client.force_login(self.player)
-        for name in ("player:notifications", "player:settings", "bookings:mine", "matches:list", "teams:mine",
+        for name in ("player:settings", "bookings:mine", "matches:list", "teams:mine",
                      "tournaments:list", "market:list", "accounts:profile", "accounts:profile_edit"):
             self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
 

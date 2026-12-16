@@ -454,11 +454,11 @@ class ReviewAndNotificationTests(TestCase):
         to_owner = [m for m in mail.outbox if m.to == [self.owner.email]]
         to_player = [m for m in mail.outbox if m.to == [self.player.email]]
         self.assertIn("ينتظر موافقتك", to_owner[-1].body)
-        self.assertIn("وصل طلب حجزك", to_player[-1].subject)
+        self.assertIn("طلبك وصل للملعب", to_player[-1].subject)
         with self.captureOnCommitCallbacks(execute=True):
             accept_booking(booking, by=self.owner)
         self.assertEqual(mail.outbox[-1].to, [self.player.email])
-        self.assertIn("انقبل حجزك", mail.outbox[-1].subject)
+        self.assertIn("الملعب وافق", mail.outbox[-1].subject)
         self.owner.profile.notify_cancellations = False
         self.owner.profile.save()
         sent = len(mail.outbox)

@@ -1,0 +1,8 @@
+{% extends layout %}
+{% load static %}
+
+{% block title %}إعدادات الإشعارات | كملنا{% endblock %}
+{% block head %}<script src="{% static 'js/push.js' %}?v=1" defer></script>{% endblock %}
+
+{% block panel %}{% include "notifications/_preferences.html" %}{% endblock %}
+{% block owner %}{% include "notifications/_preferences.html" %}{% endblock %}

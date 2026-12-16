@@ -27,14 +27,16 @@ def place_request(service, *, by, needed_on, details, today=None):
         raise MarketError("اختر تاريخ جاي.")
     request = ServiceRequest.objects.create(service=service, requester=by, needed_on=needed_on, details=details.strip())
     notify(
-        service.provider, Notification.Kind.SERVICE, f"طلب جديد على {service}", f"{by} يحتاج الخدمة يوم {needed_on:%Y-%m-%d}.",
-        request.get_absolute_url(), email=(f"طلب جديد على {service}", [f"{by} طلب خدمتك ليوم {needed_on:%Y-%m-%d}.", details.strip()[:300]], "رد على الطلب"),
+        service.provider, Notification.Kind.SERVICE, "جاك طلب جديد، شوف التفاصيل 👀", f"{by} يبي {service} يوم {needed_on:%Y-%m-%d}.",
+        request.get_absolute_url(),
+        details=[("الخدمة", service), ("طالب الخدمة", by), ("التاريخ المطلوب", f"{needed_on:%Y-%m-%d}"), ("التفاصيل", details.strip())],
+        email=(f"طلب جديد على {service}", [f"{by} طلب خدمتك ليوم {needed_on:%Y-%m-%d}.", details.strip()[:300]], "رد على الطلب"),
     )
     return request
 
 
 LABELS = {
-    S.ACCEPTED: "انقبل طلبك ✅", S.DECLINED: "ما انقبل طلبك", S.COMPLETED: "اكتمل طلبك 🙌", S.CANCELLED: "انلغى الطلب",
+    S.ACCEPTED: "كفو! طلبك انقبل ✅", S.DECLINED: "طلبك ما انقبل", S.COMPLETED: "خلصت الخدمة، يعطيك العافية 🙌", S.CANCELLED: "العميل ألغى الطلب",
 }
 
 

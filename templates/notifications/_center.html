@@ -1,0 +1,62 @@
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">الإشعارات</h1>
+    <p class="muted">{% if unread_total %}عندك <span class="num">{{ unread_total }}</span> إشعار جديد.{% else %}كل جديد عن نشاطك في كملنا.{% endif %}</p>
+  </div>
+  <div class="n-head__actions">
+    {% if unread_total %}
+      <form method="post" action="{% url 'notifications:read_all' %}">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ here }}">{% if chosen %}<input type="hidden" name="c" value="{{ chosen.slug }}">{% endif %}
+        <button class="btn btn--ghost btn--sm" type="submit">{% if chosen %}علّم {{ chosen.label }} كمقروءة{% else %}علّم الكل كمقروء{% endif %}</button>
+      </form>
+    {% endif %}
+    <a class="btn btn--ghost btn--sm" href="{% url 'notifications:preferences' %}">الإعدادات والتنبيهات</a>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="نوع الإشعارات">
+  <a href="?{% if unread_only %}s=unread{% endif %}" class="{% if not chosen %}is-on{% endif %}">الكل</a>
+  {% for tab in tabs %}
+    <a href="?c={{ tab.category.slug }}{% if unread_only %}&s=unread{% endif %}" class="{% if chosen == tab.category %}is-on{% endif %}">{{ tab.category.label }}{% if tab.unread %} <span class="num">{{ tab.unread }}</span>{% endif %}</a>
+  {% endfor %}
+</nav>
+<div class="n-filter">
+  <a class="chip-sm{% if not unread_only %} chip-sm--on{% endif %}" href="?{% if chosen %}c={{ chosen.slug }}{% endif %}">الكل</a>
+  <a class="chip-sm{% if unread_only %} chip-sm--on{% endif %}" href="?{% if chosen %}c={{ chosen.slug }}&{% endif %}s=unread">غير المقروءة</a>
+</div>
+
+{% if page.object_list %}
+  <ul class="n-list card card--flush">
+    {% for note in page.object_list %}
+      <li class="n-item{% if not note.is_read %} is-new{% endif %}">
+        <span class="n-item__icon" aria-hidden="true">{{ note.icon }}</span>
+        <div class="n-item__body">
+          <b>{{ note.title }}{% if not note.is_read %} <span class="sr-only">(جديد)</span>{% endif %}</b>
+          {% if note.body %}<p class="muted">{{ note.body }}</p>{% endif %}
+          {% if note.details %}
+            <details class="n-more">
+              <summary>التفاصيل</summary>
+              <dl>{% for label, value in note.details %}<div><dt>{{ label }}</dt><dd dir="auto">{{ value|linebreaksbr }}</dd></div>{% endfor %}</dl>
+            </details>
+          {% endif %}
+          <small class="muted">{{ note.category.label }} · <time datetime="{{ note.created_at|date:'c' }}" title="{{ note.created_at|date:'j F Y، g:i A' }}">قبل {{ note.created_at|timesince }}</time></small>
+        </div>
+        <div class="n-item__actions">
+          {% if note.url %}
+            <form method="post" action="{% url 'notifications:open' note.pk %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">افتح</button></form>
+          {% elif not note.is_read %}
+            <form method="post" action="{% url 'notifications:read' note.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}"><button class="btn btn--ghost btn--sm" type="submit">قريته</button></form>
+          {% endif %}
+          <form method="post" action="{% url 'notifications:dismiss' note.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}"><button class="n-item__x" type="submit" aria-label="احذف الإشعار: {{ note.title }}">&times;</button></form>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="empty-box">
+    <span class="empty-box__icon">◔</span>
+    <h2>{% if unread_only %}ما عندك إشعارات جديدة{% else %}ما عندك إشعارات{% endif %}</h2>
+    <p class="muted">لما يصير شي يخصك في كملنا، بتلقاه هنا.</p>
+  </div>
+{% endif %}

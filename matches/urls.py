@@ -1,10 +1,12 @@
 from django.urls import path
 
+from accounts.permissions import close_to_scouts
+
 from . import views
 
 app_name = "matches"
 
-urlpatterns = [
+urlpatterns = close_to_scouts([
     path("", views.match_list, name="list"),
     path("new/", views.choose_booking, name="choose"),
     path("new/<str:reference>/", views.open_match, name="open"),
@@ -20,4 +22,4 @@ urlpatterns = [
     path("<int:pk>/rate/", views.rate, name="rate"),
     path("<int:pk>/vote/", views.vote, name="vote"),
     path("<int:pk>/players/<int:entry_pk>/no-show/", views.no_show, name="no_show"),
-]
+])

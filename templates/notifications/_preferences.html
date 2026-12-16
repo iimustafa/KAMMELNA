@@ -1,0 +1,121 @@
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">إعدادات الإشعارات</h1>
+    <p class="muted">اختر وش يوصلك وكيف. تشوف هنا بس اللي يخص حسابك.</p>
+  </div>
+  <a class="btn btn--ghost btn--sm" href="{% url 'notifications:center' %}">رجوع للإشعارات</a>
+</div>
+
+<div class="o-narrow">
+  <article class="card" id="push" data-push
+           data-key="{{ vapid_key }}"
+           data-subscribe="{% url 'notifications:push_subscribe' %}"
+           data-unsubscribe="{% url 'notifications:push_unsubscribe' %}"
+           data-test="{% url 'notifications:push_test' %}">
+    {% csrf_token %}
+    <h2 class="card__title">التنبيهات على جوالك وساعتك</h2>
+    {% if not push_on %}
+      <p class="muted">التنبيهات خارج الموقع مو مفعّلة في كملنا للحين. إشعاراتك توصلك هنا في الموقع.</p>
+    {% else %}
+      <div class="push-state" data-push-state="checking"><p class="muted">نتأكد من جهازك…</p></div>
+
+      <div class="push-state" data-push-state="install" hidden>
+        <p><b>أضف كملنا لشاشتك الرئيسية أول</b></p>
+        <p class="muted">في الآيفون، التنبيهات تشتغل لكملنا بعد ما تضيفه للشاشة الرئيسية (iOS 16.4 أو أحدث):</p>
+        <ol class="push-steps">
+          <li>افتح كملنا من <b>Safari</b>.</li>
+          <li>اضغط زر <b>المشاركة</b> <span aria-hidden="true">⎋</span> تحت.</li>
+          <li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</li>
+          <li>افتح كملنا من أيقونته، وارجع لهالصفحة وفعّل التنبيهات.</li>
+        </ol>
+      </div>
+
+      <div class="push-state" data-push-state="unsupported" hidden>
+        <p class="muted">هالمتصفح ما يدعم التنبيهات. جرّب Safari على الآيفون (بعد إضافة كملنا للشاشة الرئيسية)، أو Chrome أو Firefox أو Edge.</p>
+      </div>
+
+      <div class="push-state" data-push-state="denied" hidden>
+        <p class="muted">رفضت التنبيهات لكملنا على هالجهاز. عشان تفعّلها: في الآيفون من <b>الإعدادات ← الإشعارات ← كملنا</b>، وفي المتصفح من إعدادات الموقع. بعدها ارجع هنا.</p>
+      </div>
+
+      <div class="push-state" data-push-state="ready" hidden>
+        <p class="muted">بيوصلك تنبيه لما يصير شي يخصك، حتى لو كملنا مقفل.</p>
+        <button class="btn" type="button" data-push-enable>فعّل التنبيهات على هالجهاز</button>
+      </div>
+
+      <div class="push-state" data-push-state="on" hidden>
+        <p><b>التنبيهات شغالة على هالجهاز ✓</b></p>
+        <div class="form__actions">
+          <button class="btn btn--ghost btn--sm" type="button" data-push-test>أرسل تنبيه تجريبي</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-push-disable>وقّفها على هالجهاز</button>
+        </div>
+      </div>
+      <p class="muted small" data-push-status role="status" aria-live="polite"></p>
+
+      <p class="field__help">⌚ إذا عندك Apple Watch مربوطة بالآيفون، تنبيهات كملنا توصلها حسب إعدادات الإشعارات في الآيفون والساعة. الآيفون هو اللي يقرر: إذا كنت تستخدمه وقتها يطلع التنبيه عليه بس، وإذا كان مقفل وأنت لابس الساعة يطلع على الساعة.</p>
+    {% endif %}
+
+    {% if devices %}
+      <h3 class="card__sub">أجهزتك</h3>
+      <ul class="push-devices">
+        {% for device in devices %}
+          <li>
+            <span>{{ device.label|default:"جهاز" }} <small class="muted">· من {{ device.created_at|date:"j F Y" }}</small></span>
+            <form method="post" action="{% url 'notifications:push_unsubscribe' %}">{% csrf_token %}<input type="hidden" name="id" value="{{ device.pk }}"><button class="link-btn" type="submit">شيله</button></form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </article>
+
+  <form method="post" class="card form">
+    {% csrf_token %}
+    <h2 class="card__title">وش يوصلك</h2>
+    <div class="pref-table" role="table" aria-label="أنواع الإشعارات">
+      <div class="pref-row pref-row--h" role="row">
+        <span role="columnheader">النوع</span>
+        <span role="columnheader">في الموقع</span>
+        <span role="columnheader">تنبيه</span>
+        {% if email_on %}<span role="columnheader">إيميل</span>{% endif %}
+      </div>
+      {% for row in rows %}
+        <div class="pref-row" role="row">
+          <span role="cell"><b>{{ row.category.label }}</b><small class="muted">{{ row.category.hint }}</small></span>
+          {% if row.category.locked %}
+            <span role="cell" class="pref-row__locked" title="ضروري لأمان حسابك">دائمًا</span>
+            <span role="cell" class="pref-row__locked">دائمًا</span>
+          {% else %}
+            <label role="cell" class="check"><input type="checkbox" name="{{ row.category.slug }}-on" {% if row.on %}checked{% endif %}><span class="sr-only">{{ row.category.label }} في الموقع</span></label>
+            <label role="cell" class="check"><input type="checkbox" name="{{ row.category.slug }}-push" {% if row.push %}checked{% endif %}><span class="sr-only">{{ row.category.label }} كتنبيه</span></label>
+          {% endif %}
+          {% if email_on %}<label role="cell" class="check"><input type="checkbox" name="{{ row.category.slug }}-email" {% if row.email %}checked{% endif %}><span class="sr-only">{{ row.category.label }} بالإيميل</span></label>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <p class="field__help">إذا قفلت «في الموقع» لنوع، ما يوصلك منه شي أبد. إعداداتك ما تغيّر خصوصيتك: الكشّاف ما يوصله نشاطك إلا إذا سمحت له من «الكشافين وخصوصيتي».</p>
+
+    <h3 class="card__sub">وقت الهدوء</h3>
+    <label class="check"><input type="checkbox" name="quiet" {% if prefs.quiet_start and prefs.quiet_end %}checked{% endif %}> <span>لا ترسل تنبيهات بين</span></label>
+    <div class="form__row">
+      <div class="field"><label for="quiet_start">من</label><input id="quiet_start" type="time" name="quiet_start" value="{{ prefs.quiet_start|time:'H:i'|default:'23:00' }}"></div>
+      <div class="field"><label for="quiet_end">إلى</label><input id="quiet_end" type="time" name="quiet_end" value="{{ prefs.quiet_end|time:'H:i'|default:'07:00' }}"></div>
+    </div>
+    <p class="field__help">في وقت الهدوء تنحفظ الإشعارات هنا بدون تنبيه. تنبيهات أمان الحساب توصلك دائمًا.</p>
+
+    {% if plays %}
+      <h3 class="card__sub">التذكير</h3>
+      <div class="field">
+        <label for="remind_hours">ذكّرني بمبارياتي وحجوزاتي</label>
+        <select id="remind_hours" name="remind_hours">
+          {% for value, label in remind_choices %}<option value="{{ value }}" {% if prefs.remind_hours == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+    {% endif %}
+
+    <h3 class="card__sub">الخصوصية على الشاشة</h3>
+    <label class="check"><input type="checkbox" name="push_preview" {% if prefs.push_preview %}checked{% endif %}> <span>اعرض تفاصيل التنبيه على شاشة القفل والساعة</span></label>
+    <p class="field__help">إذا قفلتها، يطلع «عندك إشعار جديد» بس، والتفاصيل تشوفها لما تفتح كملنا.</p>
+
+    <div class="form__actions"><button class="btn" type="submit">احفظ</button></div>
+  </form>
+</div>

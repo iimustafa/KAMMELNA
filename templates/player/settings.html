@@ -25,7 +25,10 @@
   </article>
 
   <article class="card">
-    <h2 class="card__title">الإشعارات</h2>
+    <div class="card__head">
+      <h2 class="card__title">الإشعارات</h2>
+      <a class="btn btn--ghost btn--sm" href="{% url 'notifications:preferences' %}">أنواع الإشعارات والتنبيهات</a>
+    </div>
     {% if not outside_channels %}
     <p class="muted">إشعارات التطبيق توصلك دائمًا 🔔</p>
     <p class="field__help">التنبيهات بالإيميل والرسائل النصية بتتفعّل قريبًا.</p>

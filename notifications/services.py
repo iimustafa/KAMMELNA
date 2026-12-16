@@ -1,6 +1,9 @@
-"""One place to tell a user something: an in-app notification, plus email and SMS when asked for.
+"""One place to tell a user something: an in-app notification, then push, email and SMS.
 
-Email and SMS go out after the surrounding transaction commits, and never raise.
+Every notification in KAMMELNA goes through ``notify``. It applies, in order: the category must be relevant
+to the account (categories.relevant), the user's preferences for that category, idempotency (``key``), and
+a safe destination URL. Push, email and SMS go out after the surrounding transaction commits, and never
+raise, so a failed delivery can't undo a booking or a match join.
 """
 import logging
 
@@ -9,7 +12,10 @@ from django.core.mail import EmailMultiAlternatives
 from django.db import IntegrityError, transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
+from . import preferences, push
+from .categories import of_kind
 from .models import Notification
 from .sms import send_sms
 
@@ -56,36 +62,87 @@ def wants(user, channel):
     return value is None or value
 
 
-def notify(user, kind, title, body="", url="", *, key="", email=None, sms=None):
-    """Create an in-app notification for ``user``.
+def safe_url(url):
+    """Only addresses inside KAMMELNA: a path like /matches/3/, or a full link to SITE_URL."""
+    if not url:
+        return ""
+    url = str(url).strip()
+    site = settings.SITE_URL.rstrip("/")
+    if url.startswith(site + "/"):
+        url = url[len(site):]
+    if not url.startswith("/") or url.startswith("//") or "\\" in url:
+        return ""
+    return url if url_has_allowed_host_and_scheme(url, allowed_hosts=None) else ""
 
-    email: (subject, [lines], action label) to also send an email, if the user wants emails.
+
+def _details(rows):
+    """[(label, value), ...] → what the notification center shows under "التفاصيل". Empty values are left out."""
+    clean = []
+    for label, value in rows or ():
+        value = str(value or "").strip()
+        if value:
+            clean.append([str(label)[:40], value[:1500]])
+    return clean[:12]
+
+
+def notify(user, kind, title, body="", url="", *, key="", email=None, sms=None, event="", data=None, details=None):
+    """Create an in-app notification for ``user`` and deliver it where they want it.
+
+    email: (subject, [lines], action label) to also send an email, if the user wants emails for this category.
     sms:   text to also send by SMS, if the user wants SMS and has a phone number.
+    details: [(label, value), ...] shown in full in the notification center (the push stays short).
     A non-empty ``key`` makes the call idempotent: the same key for the same user is sent once.
-    Returns the notification, or None when it was already sent.
+    Returns the notification, or None when it was already sent or the user doesn't receive this category.
     """
-    if not user:
+    if not user or not getattr(user, "is_active", True):
         return None
+    choice = preferences.decide(user, of_kind(kind).slug)
+    if not choice["on"]:
+        return None
+    url = safe_url(url)
+    data = dict(data or {})
+    if details:
+        data["details"] = _details(details)
     try:
         with transaction.atomic():
-            note = Notification.objects.create(user=user, kind=kind, title=title[:140], body=body[:400], url=url, key=key)
+            note = Notification.objects.create(
+                user=user, kind=kind, title=title[:140], body=body[:400], url=url, key=key[:80],
+                event=event[:40], data=data,
+            )
     except IntegrityError:
         return None
 
     def deliver():
-        if email and wants(user, "email"):
+        if choice["push"]:
+            push.deliver(note, preview=choice["preview"])
+        if email and choice["email"] and wants(user, "email"):
             subject, lines, action = (list(email) + [""])[:3]
             send_email(user, subject, lines, url, action)
         if sms and user.phone and wants(user, "sms"):
             send_sms(user.phone, f"كملنا: {sms}")
 
-    if email or sms:
-        transaction.on_commit(deliver)
+    transaction.on_commit(deliver)
     return note
 
 
-def mark_read(user, pk=None):
+def notify_many(users, kind, title, body="", url="", *, exclude=(), key="", **options):
+    """The same notification for several users, once each (a user reached through two roles gets one)."""
+    seen = {getattr(u, "pk", u) for u in exclude}
+    sent = []
+    for user in users:
+        if user is None or user.pk in seen:
+            continue
+        seen.add(user.pk)
+        note = notify(user, kind, title, body, url, key=key, **options)
+        if note:
+            sent.append(note)
+    return sent
+
+
+def mark_read(user, pk=None, kinds=None):
     qs = Notification.objects.filter(user=user).unread()
     if pk is not None:
         qs = qs.filter(pk=pk)
+    if kinds:
+        qs = qs.filter(kind__in=kinds)
     return qs.update(read_at=timezone.now())

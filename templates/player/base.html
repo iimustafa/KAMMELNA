@@ -29,7 +29,7 @@
       <a href="{% url 'player:passport' %}" class="{% if section == 'passport' %}is-on{% endif %}"><i aria-hidden="true">▣</i>جواز اللاعب</a>
       <a href="{% url 'scouts_me:inbox' %}" class="{% if section == 'scouts_me' %}is-on{% endif %}"><i aria-hidden="true">◌</i>الكشافين وخصوصيتي</a>
       <a href="{% url 'assistant:chat' %}" class="{% if section == 'assistant' %}is-on{% endif %}"><i aria-hidden="true">✺</i>المساعد الذكي</a>
-      <a href="{% url 'player:notifications' %}" class="{% if section == 'notifications' %}is-on{% endif %}"><i aria-hidden="true">◔</i>الإشعارات{% if unread_notifications %} <span class="count" title="إشعارات جديدة"><span class="num">{{ unread_notifications }}</span></span>{% endif %}</a>
+      <a href="{% url 'notifications:center' %}" class="{% if section == 'notifications' %}is-on{% endif %}"><i aria-hidden="true">◔</i>الإشعارات{% if unread_notifications %} <span class="count" title="إشعارات جديدة"><span class="num">{{ unread_notifications }}</span></span>{% endif %}</a>
       <a href="{% url 'accounts:profile' %}" class="{% if section == 'profile' %}is-on{% endif %}"><i aria-hidden="true">☺</i>ملفي الشخصي</a>
       <a href="{% url 'player:settings' %}" class="{% if section == 'settings' %}is-on{% endif %}"><i aria-hidden="true">⚙</i>الإعدادات</a>
     </nav>

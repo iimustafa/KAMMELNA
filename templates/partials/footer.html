@@ -6,7 +6,7 @@
     </div>
     <div class="footer__col">
       <h4>المنصة</h4>
-      <a href="{% url 'stadiums:list' %}">الملاعب</a>
+      {% if not user.is_scout %}<a href="{% url 'stadiums:list' %}">الملاعب</a>{% endif %}
       <a href="{% url 'home' %}#features">المميزات</a>
       <a href="{% url 'home' %}#how">كيف تشتغل</a>
       <a href="{% url 'home' %}#roles">أنواع الحسابات</a>

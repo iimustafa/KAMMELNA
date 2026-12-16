@@ -8,10 +8,16 @@
   <title>{% block title %}كملنا | ناقصكم لاعب؟ كملنا{% endblock %}</title>
   <meta name="description" content="كملنا: منصة تجمع اللاعبين والملاعب والبطولات والخدمات الرياضية في مكان واحد.">
   <link rel="icon" href="{% static 'img/logo-mark.svg' %}" type="image/svg+xml">
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="apple-touch-icon" href="{% url 'wallet:icon' 180 %}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="كملنا">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800;900&family=Oswald:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/site.css' %}?v=20">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}?v=22">
   {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -37,5 +43,6 @@
   {% block footer %}{% include "partials/footer.html" %}{% endblock %}
 
   <script src="{% static 'js/site.js' %}?v=7" defer></script>
+  <script src="{% static 'js/pwa.js' %}?v=1" defer></script>
 </body>
 </html>

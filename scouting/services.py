@@ -7,6 +7,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from notifications.models import Notification
+from notifications import routing
 from notifications.services import notify
 
 from . import policy
@@ -67,7 +68,7 @@ def decide_verification(profile, *, by, approve, note=""):
     profile.save(update_fields=["verification", "verification_note", "verified_at", "verified_by"])
     audit(by, ScoutAuditLog.Action.VERIFIED if approve else ScoutAuditLog.Action.REJECTED, profile.user, note)
     notify(profile.user, Notification.Kind.SCOUT,
-           "رجع توثيق حسابك ككشّاف ✔" if approve else "انوقف توثيق حسابك ككشّاف",
+           "أبشر! حسابك صار موثّق ✅" if approve else "انوقف توثيق حسابك ككشّاف",
            note or ("تقدر تكتشف اللاعبين وتتواصل معهم من جديد." if approve else "تواصل مع إدارة كملنا لو عندك استفسار."),
            "/scouting/profile/")
 
@@ -212,11 +213,44 @@ def send_request(scout, player, kind, **fields):
     except IntegrityError:
         raise ScoutError("أرسلت له طلب من نفس النوع وللحين ما رد.")
     audit(scout, ScoutAuditLog.Action.REQUEST, player, kind)
-    title = "دعوة تجربة أداء من كشّاف" if kind == ScoutRequest.Kind.TRIAL else "كشّاف يبي يتواصل معك"
-    badge = " (موثّق)" if profile.is_verified else ""
-    notify(player, Notification.Kind.SCOUT, title, f"{profile.display_name}{badge} — {request.organization or 'بدون جهة'}",
-           "/me/scouts/")
+    _announce_request(request, profile)
     return request
+
+
+def _when(moment):
+    from django.utils.formats import date_format
+
+    moment = timezone.localtime(moment)
+    return f"{date_format(moment, 'l j F Y')}، {date_format(moment, 'g:i A').replace('AM', 'ص').replace('PM', 'م')}"
+
+
+def _announce_request(request, profile):
+    """The player sees who is asking and why, the scout's message, and how to reach the scout. Nothing about
+    the player goes the other way: the player decides whether to get in touch."""
+    trial = request.kind == ScoutRequest.Kind.TRIAL
+    name = profile.display_name
+    who = name
+    if trial:
+        title = f"{name} يبيك تجرّب معهم ⚽"
+        body = " · ".join(part for part in (request.title or request.get_trial_type_display(), request.organization) if part)
+    else:
+        title = f"{name} عينه عليك 👀"
+        body = request.organization or "كشّاف مستقل"
+    details = [
+        ("الكشّاف", who),
+        ("الجهة", request.organization),
+        ("سبب التواصل", request.reason),
+        ("نوع الدعوة", request.get_trial_type_display() if trial else ""),
+        ("الفرصة", request.title),
+        ("الموعد المقترح", _when(request.proposed_at) if request.proposed_at else ""),
+        ("المكان", request.venue),
+        ("الرسالة", request.message),
+        ("تعليمات إضافية", request.instructions),
+        ("طريقة التواصل مع الكشّاف", request.scout_contact),
+        ("ملاحظة", "رقمك وإيميلك ما ينعطون للكشّاف. إذا تبي، تواصل معه أنت على طريقته، أو رد على الطلب من «الكشافين وخصوصيتي»."),
+    ]
+    notify(request.player, Notification.Kind.SCOUT, title, body, "/me/scouts/",
+           key=f"scout-request-{request.pk}", event=f"scout.{request.kind}", details=details)
 
 
 def expire_old(now=None):
@@ -225,6 +259,14 @@ def expire_old(now=None):
     ScoutRequest.objects.filter(status=ScoutRequest.Status.PENDING, created_at__lt=cutoff).update(status=ScoutRequest.Status.EXPIRED)
     ScoutRequest.objects.filter(status=ScoutRequest.Status.PENDING, kind=ScoutRequest.Kind.TRIAL,
                                 proposed_at__lt=now).update(status=ScoutRequest.Status.EXPIRED)
+
+
+RESPONSE_TITLES = {  # (is a trial, accepted)
+    (False, True): "أبشر! اللاعب وافق يتواصل معك 🤝",
+    (False, False): "اللاعب اعتذر عن التواصل هالمرة",
+    (True, True): "ممتاز! اللاعب وافق على فرصة التجربة 🔥",
+    (True, False): "اللاعب اعتذر عن فرصة التجربة",
+}
 
 
 def respond(player, request, accept):
@@ -241,8 +283,14 @@ def respond(player, request, accept):
     audit(player, ScoutAuditLog.Action.RESPONSE, request.scout, request.status)
     name = player.get_full_name() or player.username
     notify(request.scout, Notification.Kind.SCOUT,
-           f"{name} {'قبل' if accept else 'اعتذر عن'} {request.get_kind_display()}",
-           "بيتواصل معك على طريقة التواصل اللي كتبتها." if accept else "", "/scouting/requests/")
+           RESPONSE_TITLES[(request.kind == ScoutRequest.Kind.TRIAL, accept)],
+           f"{name} — بيكلّمك على طريقة التواصل اللي كتبتها." if accept else f"{name} — فيه مواهب غيره في «اكتشاف».",
+           "/scouting/requests/", event=f"scout.{request.kind}.{request.status}", details=[
+               ("اللاعب", name),
+               ("الطلب", request.title or request.reason or request.get_kind_display()),
+               ("أرسلته", _when(request.created_at)),
+               ("طريقة التواصل اللي كتبتها", request.scout_contact if accept else ""),
+           ])
 
 
 def cancel_request(scout, request):
@@ -263,3 +311,4 @@ def report(player, request, reason):
     request.save(update_fields=["reported", "report_reason", "status", "responded_at"])
     block(player, request.scout)
     audit(player, ScoutAuditLog.Action.REPORT, request.scout, request.report_reason)
+    routing.scout_reported(request)

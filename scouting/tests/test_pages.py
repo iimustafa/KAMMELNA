@@ -23,5 +23,5 @@ class PageSmokeTests(ScoutCase):
                     reverse("scouting:contact", args=["p1"]) + "?kind=trial"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
         self.client.force_login(self.player)
-        for url in [reverse("scouts_me:inbox"), reverse("scouts_me:privacy"), reverse("player:notifications")]:
+        for url in [reverse("scouts_me:inbox"), reverse("scouts_me:privacy"), reverse("notifications:center")]:
             self.assertEqual(self.client.get(url).status_code, 200, url)

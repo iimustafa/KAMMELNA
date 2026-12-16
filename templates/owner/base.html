@@ -19,6 +19,7 @@
       <a href="{% url 'owner:customers' %}" class="{% if section == 'customers' %}is-on{% endif %}"><i aria-hidden="true">◉</i>العملاء</a>
       <a href="{% url 'owner:reports' %}" class="{% if section == 'reports' %}is-on{% endif %}"><i aria-hidden="true">▥</i>التقارير المالية</a>
       <a href="{% url 'owner:reviews' %}" class="{% if section == 'reviews' %}is-on{% endif %}"><i aria-hidden="true">★</i>التقييمات</a>
+      <a href="{% url 'notifications:center' %}" class="{% if section == 'notifications' %}is-on{% endif %}"><i aria-hidden="true">◔</i>الإشعارات{% if unread_notifications %} <span class="count" title="إشعارات جديدة"><span class="num">{{ unread_notifications }}</span></span>{% endif %}</a>
       <a href="{% url 'owner:settings' %}" class="{% if section == 'settings' %}is-on{% endif %}"><i aria-hidden="true">⚙</i>الإعدادات</a>
     </nav>
     <form method="post" action="{% url 'accounts:logout' %}" class="o-side__out">

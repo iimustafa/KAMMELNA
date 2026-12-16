@@ -52,9 +52,10 @@ class NotifyTests(TestCase):
         note = notify(self.user, Notification.Kind.TEAM, "دعوة فريق")
         self.client.force_login(self.user)
         self.assertEqual(self.client.get(reverse("player:home")).context["unread_notifications"], 1)
-        self.assertContains(self.client.get(reverse("player:notifications")), "دعوة فريق")
+        self.assertContains(self.client.get(reverse("notifications:center")), "دعوة فريق")
         note.refresh_from_db()
-        self.assertIsNotNone(note.read_at)  # the page marks them read
+        self.assertIsNone(note.read_at)  # viewing the list doesn't mark them read; opening or "mark all" does
+        self.assertEqual(mark_read(self.user), 1)
         self.assertEqual(mark_read(self.user), 0)
 
 
@@ -81,29 +82,29 @@ class BookingStatusMessageTests(TestCase):
 
     def test_confirmed(self):
         booking = self.book()
-        self.assertTrue(any("تم تأكيد حجزك" in s for s in self.player_subjects()))
+        self.assertTrue(any("حجزك تأكد" in s for s in self.player_subjects()))
         self.assertIn(booking.reference, self.player_texts()[-1])
 
     def test_pending_then_accepted(self):
         booking = self.book(requires_approval=True)
-        self.assertTrue(any("وصل طلب حجزك" in s for s in self.player_subjects()))
+        self.assertTrue(any("طلبك وصل للملعب" in s for s in self.player_subjects()))
         with self.captureOnCommitCallbacks(execute=True):
             accept_booking(booking, by=self.owner)
-        self.assertIn("انقبل حجزك", self.player_subjects()[-1])
+        self.assertIn("الملعب وافق", self.player_subjects()[-1])
         self.assertEqual(len(self.player_texts()), 2)
 
     def test_rejected(self):
         booking = self.book(requires_approval=True)
         with self.captureOnCommitCallbacks(execute=True):
             reject_booking(booking, by=self.owner, reason="صيانة")
-        self.assertIn("ما انقبل", self.player_subjects()[-1])
+        self.assertIn("ما وافق", self.player_subjects()[-1])
         self.assertIn("صيانة", self.player_texts()[-1])
 
     def test_cancelled_by_owner(self):
         booking = self.book()
         with self.captureOnCommitCallbacks(execute=True):
             cancel_booking(booking, by=self.owner, reason="مطر")
-        self.assertIn("الملعب ألغى حجزك", self.player_subjects()[-1])
+        self.assertIn("حجزك انلغى", self.player_subjects()[-1])
         self.assertIn("مطر", self.player_texts()[-1])
 
     def test_sms_off_keeps_email(self):

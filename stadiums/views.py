@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import User
 from accounts.permissions import role_required
 from bookings.models import Booking
+from notifications import routing
 
 from .forms import ClosureForm, PhotoForm, PricingForm, StadiumFilterForm, StadiumForm, WorkingHoursFormSet
 from .models import Closure, PitchSize, Stadium, StadiumPhoto, create_default_hours
@@ -140,6 +141,8 @@ def stadium_create(request):
                 stadium.status = Stadium.Status.APPROVED
             stadium.save()
             create_default_hours(stadium)
+            if stadium.status == Stadium.Status.PENDING:
+                transaction.on_commit(lambda: routing.stadium_submitted(stadium))
         messages.success(request, "تمام، أضفنا ملعبك. ضبط أوقات العمل، وبيظهر للاعبين بعد ما نراجعه.")
         return redirect("stadiums:hours", pk=stadium.pk)
     return render(request, "stadiums/form.html", {"form": form, "is_new": True, "section": "stadiums"})
@@ -151,10 +154,13 @@ def stadium_edit(request, pk):
     form = StadiumForm(request.POST or None, request.FILES or None, instance=stadium)
     if request.method == "POST" and form.is_valid():
         stadium = form.save(commit=False)
-        if stadium.status == Stadium.Status.REJECTED:
+        resubmitted = stadium.status == Stadium.Status.REJECTED
+        if resubmitted:
             stadium.status = Stadium.Status.PENDING
             stadium.review_note = ""
         stadium.save()
+        if resubmitted:
+            routing.stadium_submitted(stadium, again=True)
         messages.success(request, "انحفظت بيانات الملعب.")
         return redirect("stadiums:mine")
     return render(request, "stadiums/form.html", {"form": form, "stadium": stadium, "is_new": False, "section": "stadiums"})
