@@ -16,6 +16,7 @@ from accounts.models import User
 
 from . import services
 from .models import Fixture, FixtureEvent, Tournament
+from .rules import DEFAULT_RULES, parse_rules
 from .stats import tournament_stats
 
 
@@ -28,7 +29,7 @@ class TournamentForm(forms.ModelForm):
             "starts_on": forms.DateInput(attrs={"type": "date"}),
             "registration_closes": forms.DateInput(attrs={"type": "date"}),
             "description": forms.Textarea(attrs={"rows": 3}),
-            "rules": forms.Textarea(attrs={"rows": 6, "placeholder": "مثلاً: مدة الشوط ٢٠ دقيقة، التبديل مفتوح، البطاقة الحمراء إيقاف مباراة."}),
+            "rules": forms.Textarea(attrs={"rows": 16}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -36,6 +37,9 @@ class TournamentForm(forms.ModelForm):
         self.fields["stadium"].queryset = Stadium.objects.public().order_by("city", "name")
         self.fields["stadium"].required = False
         self.fields["stadium"].empty_label = "يتحدد لاحقًا"
+        if not self.instance.pk:
+            self.fields["rules"].initial = DEFAULT_RULES
+        self.fields["rules"].help_text = "كتبنا لك شروط جاهزة، عدّل عليها براحتك. العنوان ينتهي بـ : وكل شرط في سطر يبدأ بـ -"
         self.fields["city"].choices = [("", "اختر المدينة")] + [c for c in self.fields["city"].choices if c[0]]
 
     def clean(self):
@@ -89,6 +93,7 @@ def detail(request, pk):
         "can_register": tournament.registration_open() and tournament.spots_left > 0,
         "upcoming": tournament.fixtures.filter(winner__isnull=True, home__isnull=False, away__isnull=False).select_related("tournament", "home__team", "away__team").order_by("scheduled_at", "round", "slot"),
         "stats": tournament_stats(tournament) if tournament.bracket_size else None,
+        "rules": parse_rules(tournament.rules),
         "results": tournament.fixtures.filter(winner__isnull=False, is_bye=False).select_related("tournament", "home__team", "away__team").order_by("-round", "slot"),
     })
 

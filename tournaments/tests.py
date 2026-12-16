@@ -234,3 +234,26 @@ class PlayerStatsTests(TournamentSetup):
         self.assertNotContains(self.client.get(url), "سجّل حدث")
         self.client.post(reverse("tournaments:remove_event", args=[self.tournament.pk, self.final.pk, event.pk]))
         self.assertTrue(FixtureEvent.objects.exists())
+
+
+class RulesTests(TestCase):
+    def test_parse_sections_and_items(self):
+        from .rules import parse_rules
+
+        sections = parse_rules("المباراة:\n- شوطين\n- التبديل مفتوح\n\nعامة:\n• الروح الرياضية\nسطر بدون عنوان")
+        self.assertEqual([s["title"] for s in sections], ["المباراة", "عامة"])
+        self.assertEqual(sections[0]["items"], ["شوطين", "التبديل مفتوح"])
+        self.assertEqual(sections[1]["items"], ["الروح الرياضية", "سطر بدون عنوان"])
+        self.assertEqual(parse_rules("شرط واحد")[0], {"title": "", "items": ["شرط واحد"]})
+        self.assertEqual(parse_rules(""), [])
+
+    def test_default_rules_prefilled_for_new_tournaments_only(self):
+        from .rules import DEFAULT_RULES, parse_rules
+        from .views import TournamentForm
+
+        self.assertEqual(TournamentForm().fields["rules"].initial, DEFAULT_RULES)
+        self.assertEqual(len(parse_rules(DEFAULT_RULES)), 4)
+        organizer = make_user("org2", User.Role.ORGANIZER)
+        today = timezone.localdate()
+        t = Tournament.objects.create(name="ب", organizer=organizer, city="الرياض", starts_on=today, registration_closes=today, rules="")
+        self.assertIsNone(TournamentForm(instance=t).fields["rules"].initial)

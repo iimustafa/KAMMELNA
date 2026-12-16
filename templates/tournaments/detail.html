@@ -167,7 +167,12 @@
   </section>
   <section class="card">
     <h2 class="card__title">الشروط والقوانين</h2>
-    {% if t.rules %}<div class="rules">{{ t.rules|linebreaks }}</div>{% else %}<p class="muted">ما أضاف المنظم شروط.</p>{% endif %}
+    {% for section in rules %}
+      <div class="t-rules">
+        {% if section.title %}<h3>{{ section.title }}</h3>{% endif %}
+        <ol>{% for item in section.items %}<li>{{ item }}</li>{% endfor %}</ol>
+      </div>
+    {% empty %}<p class="muted">ما أضاف المنظم شروط.</p>{% endfor %}
   </section>
 </div>
 {% endblock %}

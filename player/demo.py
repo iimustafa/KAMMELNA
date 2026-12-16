@@ -17,6 +17,7 @@ from matches.models import Level, Match, MvpVote, Participant, PlayerRating
 from notifications.models import Notification
 from teams.models import Invite, Membership, Team
 from tournaments.models import Entry, Fixture, Tournament
+from tournaments.rules import DEFAULT_RULES
 
 POSITIONS = ["gk", "def", "def", "mid", "mid", "mid", "fwd", "fwd"]
 EXTRA_PLAYERS = [
@@ -192,14 +193,14 @@ def seed_player_area(player, organizer, owner, stdout=None):
         starts_on=today + timedelta(days=18), registration_closes=today + timedelta(days=14), max_teams=8, min_players=5,
         entry_fee=Decimal("400"), prize="٥٠٠٠ ريال وكأس", status=Tournament.Status.OPEN,
         description="بطولة خروج المغلوب لفرق الخماسي بالرياض.",
-        rules="مدة الشوط ٢٠ دقيقة.\nالتبديل مفتوح.\nالبطاقة الحمراء إيقاف مباراة.\nالتعادل يحسم بركلات الترجيح.",
+        rules=DEFAULT_RULES,
     )
     for team in (stars, lions):
         Entry.objects.create(tournament=cup, team=team, registered_by=team.captain)
     past = Tournament.objects.create(
         name="بطولة رمضان الودية", organizer=organizer, city="الرياض", size="5", starts_on=today - timedelta(days=12),
         registration_closes=today - timedelta(days=16), max_teams=4, min_players=5, prize="كأس وميداليات", status=Tournament.Status.ONGOING,
-        description="بطولة ودية بين فرق الحي.", rules="شوطين كل شوط ١٥ دقيقة.",
+        description="بطولة ودية بين فرق الحي.", rules=DEFAULT_RULES,
     )
     entries = [Entry.objects.create(tournament=past, team=team, registered_by=team.captain) for team in (falcons, lions, stars, hawks)]
     _knockout(past, entries, rng)
