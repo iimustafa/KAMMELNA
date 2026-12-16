@@ -91,3 +91,13 @@ class TeamViewTests(TestCase):
         team = user.captained_teams.get()
         self.assertEqual(team.name, "نجوم")
         self.assertTrue(team.is_member(user))
+
+
+class TeamNameIdeasTests(TestCase):
+    def test_create_form_offers_name_ideas(self):
+        from .names import NAME_IDEAS
+
+        self.client.force_login(make_user("namer"))
+        response = self.client.get(reverse("teams:create"))
+        self.assertContains(response, 'list="team-name-ideas"')
+        self.assertContains(response, f'<option value="{NAME_IDEAS[0]}">', html=False)

@@ -3,6 +3,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Case, Count, Q, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
 from accounts.models import User, normalize_phone
@@ -11,17 +13,30 @@ from tournaments.services import team_history
 from . import services
 from .balancer import balance, players_from_users
 from .models import Invite, Team
+from .names import NAME_IDEAS
+
+
+class NameInput(forms.TextInput):
+    def render(self, name, value, attrs=None, renderer=None):
+        attrs = {**(attrs or {}), "list": "team-name-ideas", "autocomplete": "off"}
+        options = "".join(format_html('<option value="{}">', idea) for idea in NAME_IDEAS)
+        return mark_safe(super().render(name, value, attrs, renderer) + f'<datalist id="team-name-ideas">{options}</datalist>')
 
 
 class TeamForm(forms.ModelForm):
     class Meta:
         model = Team
         fields = ("name", "city", "description", "logo", "is_open")
-        widgets = {"logo": forms.FileInput(attrs={"accept": "image/*"}), "description": forms.Textarea(attrs={"rows": 3})}
+        widgets = {
+            "name": NameInput(attrs={"placeholder": "مثلاً: اتحاد الحي"}),
+            "logo": forms.FileInput(attrs={"accept": "image/*"}),
+            "description": forms.Textarea(attrs={"rows": 3}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["city"].choices = [("", "اختر المدينة")] + [c for c in self.fields["city"].choices if c[0]]
+        self.fields["name"].help_text = "محتار؟ اضغط على الخانة وتطلع لك أفكار، وبدّل كلمة \"الحي\" باسم حيّك."
 
 
 class InviteForm(forms.Form):

@@ -17,6 +17,7 @@ from matches.models import Level, Match, MvpVote, Participant, PlayerRating
 from notifications.models import Notification
 from teams.models import Invite, Membership, Team
 from tournaments.models import Entry, Fixture, Tournament
+from tournaments.rules import DEFAULT_RULES
 
 POSITIONS = ["gk", "def", "def", "mid", "mid", "mid", "fwd", "fwd"]
 EXTRA_PLAYERS = [
@@ -134,10 +135,10 @@ def seed_player_area(player, organizer, owner, stdout=None):
 
     # Teams
     others = [p for p in people if p != player]
-    falcons = _team("صقور النرجس", player, others[0:5], description="فريق خماسي نلعب كل خميس بالنرجس.")
-    stars = _team("نجوم الملقا", others[5], others[6:11], is_open=True, description="فريق مفتوح، حيّاك تنضم.")
-    lions = _team("أسود حطين", others[11], others[12:16] + [others[1]])
-    hawks = _team("شواهين الرياض", others[2], others[3:4] + others[7:10] + [others[15]])
+    falcons = _team("النرجس الرياضي", player, others[0:5], description="فريق خماسي نلعب كل خميس بالنرجس.")
+    stars = _team("اتحاد الملقا", others[5], others[6:11], is_open=True, description="فريق مفتوح، حيّاك تنضم.")
+    lions = _team("نادي حطين", others[11], others[12:16] + [others[1]])
+    hawks = _team("شباب العارض", others[2], others[3:4] + others[7:10] + [others[15]])
     Invite.objects.get_or_create(team=stars, invited=player, status=Invite.Status.PENDING, defaults={"invited_by": stars.captain})
 
     # Played matches: one with voting closed (MVP decided), one that ended yesterday (voting open now).
@@ -182,7 +183,7 @@ def seed_player_area(player, organizer, owner, stdout=None):
     # The demo player's own next booking, opened as a team match.
     mine = Booking.objects.confirmed().filter(player=player, start__gt=now).order_by("start").first()
     if mine:
-        _match_from(mine, [m.player for m in falcons.memberships.select_related("player")] + people, rng, title="تمرين صقور النرجس",
+        _match_from(mine, [m.player for m in falcons.memberships.select_related("player")] + people, rng, title="تمرين النرجس الرياضي",
                     team=falcons, joined=4)
 
     # Tournaments by the organizer.
@@ -192,14 +193,14 @@ def seed_player_area(player, organizer, owner, stdout=None):
         starts_on=today + timedelta(days=18), registration_closes=today + timedelta(days=14), max_teams=8, min_players=5,
         entry_fee=Decimal("400"), prize="٥٠٠٠ ريال وكأس", status=Tournament.Status.OPEN,
         description="بطولة خروج المغلوب لفرق الخماسي بالرياض.",
-        rules="مدة الشوط ٢٠ دقيقة.\nالتبديل مفتوح.\nالبطاقة الحمراء إيقاف مباراة.\nالتعادل يحسم بركلات الترجيح.",
+        rules=DEFAULT_RULES,
     )
     for team in (stars, lions):
         Entry.objects.create(tournament=cup, team=team, registered_by=team.captain)
     past = Tournament.objects.create(
         name="بطولة رمضان الودية", organizer=organizer, city="الرياض", size="5", starts_on=today - timedelta(days=12),
         registration_closes=today - timedelta(days=16), max_teams=4, min_players=5, prize="كأس وميداليات", status=Tournament.Status.ONGOING,
-        description="بطولة ودية بين فرق الحي.", rules="شوطين كل شوط ١٥ دقيقة.",
+        description="بطولة ودية بين فرق الحي.", rules=DEFAULT_RULES,
     )
     entries = [Entry.objects.create(tournament=past, team=team, registered_by=team.captain) for team in (falcons, lions, stars, hawks)]
     _knockout(past, entries, rng)

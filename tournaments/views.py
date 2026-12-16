@@ -12,8 +12,12 @@ from accounts.models import SAUDI_CITIES
 from stadiums.models import Stadium
 from teams.models import Team
 
+from accounts.models import User
+
 from . import services
-from .models import Fixture, Tournament
+from .models import Fixture, FixtureEvent, Tournament
+from .rules import DEFAULT_RULES, parse_rules
+from .stats import tournament_stats
 
 
 class TournamentForm(forms.ModelForm):
@@ -25,7 +29,7 @@ class TournamentForm(forms.ModelForm):
             "starts_on": forms.DateInput(attrs={"type": "date"}),
             "registration_closes": forms.DateInput(attrs={"type": "date"}),
             "description": forms.Textarea(attrs={"rows": 3}),
-            "rules": forms.Textarea(attrs={"rows": 6, "placeholder": "مثلاً: مدة الشوط ٢٠ دقيقة، التبديل مفتوح، البطاقة الحمراء إيقاف مباراة."}),
+            "rules": forms.Textarea(attrs={"rows": 16}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -33,6 +37,9 @@ class TournamentForm(forms.ModelForm):
         self.fields["stadium"].queryset = Stadium.objects.public().order_by("city", "name")
         self.fields["stadium"].required = False
         self.fields["stadium"].empty_label = "يتحدد لاحقًا"
+        if not self.instance.pk:
+            self.fields["rules"].initial = DEFAULT_RULES
+        self.fields["rules"].help_text = "كتبنا لك شروط جاهزة، عدّل عليها براحتك. العنوان ينتهي بـ : وكل شرط في سطر يبدأ بـ -"
         self.fields["city"].choices = [("", "اختر المدينة")] + [c for c in self.fields["city"].choices if c[0]]
 
     def clean(self):
@@ -85,6 +92,8 @@ def detail(request, pk):
         "my_entered": [team for team in my_teams if team.pk in entered],
         "can_register": tournament.registration_open() and tournament.spots_left > 0,
         "upcoming": tournament.fixtures.filter(winner__isnull=True, home__isnull=False, away__isnull=False).select_related("tournament", "home__team", "away__team").order_by("scheduled_at", "round", "slot"),
+        "stats": tournament_stats(tournament) if tournament.bracket_size else None,
+        "rules": parse_rules(tournament.rules),
         "results": tournament.fixtures.filter(winner__isnull=False, is_bye=False).select_related("tournament", "home__team", "away__team").order_by("-round", "slot"),
     })
 
@@ -167,3 +176,61 @@ def result(request, pk, fixture_pk):
     return _run(request, tournament, lambda: services.record_result(
         fixture, by=request.user, home_score=home, away_score=away, penalties_winner=request.POST.get("penalties") or None,
     ), "انحفظت النتيجة وتأهل الفائز.")
+
+
+def fixture_page(request, pk, fixture_pk):
+    fixture = get_object_or_404(
+        Fixture.objects.select_related("tournament", "home__team", "away__team", "winner"), pk=fixture_pk, tournament_id=pk,
+    )
+    tournament = fixture.tournament
+    if not fixture.is_played:
+        messages.info(request, "تفاصيل المباراة تطلع بعد ما تنسجّل نتيجتها.")
+        return redirect(tournament)
+    user = request.user
+    is_organizer = user.is_authenticated and (user.pk == tournament.organizer_id or user.is_staff)
+    sides = [
+        {"entry": entry, "players": [m.player for m in entry.team.memberships.select_related("player").order_by("player__first_name")]}
+        for entry in (fixture.home, fixture.away)
+    ]
+    return render(request, "tournaments/fixture.html", {
+        "section": "tournaments", "t": tournament, "f": fixture, "is_organizer": is_organizer, "sides": sides,
+        "events": fixture.events.select_related("player", "assist", "entry__team"), "kinds": FixtureEvent.Kind.choices,
+    })
+
+
+@login_required
+@require_POST
+def add_event(request, pk, fixture_pk):
+    fixture = get_object_or_404(Fixture.objects.select_related("tournament", "home__team", "away__team"), pk=fixture_pk, tournament_id=pk)
+    entry = fixture.home if request.POST.get("side") == "home" else fixture.away
+    player = User.objects.filter(pk=request.POST.get("player") or 0).first()
+    assist = User.objects.filter(pk=request.POST.get("assist") or 0).first()
+    minute = request.POST.get("minute") or ""
+    kind = request.POST.get("kind")
+    back = redirect("tournaments:fixture", pk, fixture_pk)
+    if player is None or kind not in FixtureEvent.Kind.values:
+        messages.error(request, "اختر اللاعب ونوع الحدث.")
+        return back
+    if minute and not (minute.isdigit() and 1 <= int(minute) <= 130):
+        messages.error(request, "الدقيقة لازم تكون رقم من ١ إلى ١٣٠.")
+        return back
+    try:
+        services.add_event(fixture, by=request.user, entry=entry, kind=kind, player=player, assist=assist, minute=int(minute) if minute else None)
+    except services.TournamentError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "انضاف الحدث.")
+    return back
+
+
+@login_required
+@require_POST
+def remove_event(request, pk, fixture_pk, event_pk):
+    event = get_object_or_404(FixtureEvent.objects.select_related("fixture__tournament"), pk=event_pk, fixture_id=fixture_pk, fixture__tournament_id=pk)
+    try:
+        services.remove_event(event, by=request.user)
+    except services.TournamentError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "انحذف الحدث.")
+    return redirect("tournaments:fixture", pk, fixture_pk)
