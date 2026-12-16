@@ -3,29 +3,121 @@
 {% block title %}طلب {{ item.service.title }} | كملنا{% endblock %}
 
 {% block panel %}
-<div class="o-narrow">
-  <a class="link-arrow" href="{% url 'market:requests' %}">→ الطلبات</a>
-  <h1 class="d o-title">{{ item.service.title }}</h1>
-  <article class="card">
-    <span class="tag status--{{ item.status }}">{{ item.get_status_display }}</span>
-    <dl class="pstats">
-      <div><dt>الموعد المطلوب</dt><dd>{{ item.needed_on|date:"l j F Y" }}</dd></div>
-      <div><dt>السعر</dt><dd><span class="num">{{ item.service.price|floatformat:"-2" }}</span> ر.س {{ item.service.get_unit_display }}</dd></div>
-      <div><dt>الطالب</dt><dd>{{ item.requester.get_full_name|default:item.requester }}</dd></div>
-      <div><dt>مقدم الخدمة</dt><dd>{{ item.service.provider.get_full_name|default:item.service.provider }}</dd></div>
-    </dl>
-    <h3 class="sub">التفاصيل</h3>
-    <p>{{ item.details|linebreaksbr }}</p>
-    {% if item.provider_note %}<h3 class="sub">رد مقدم الخدمة</h3><p>{{ item.provider_note }}</p>{% endif %}
-    {% if is_provider and item.status == "accepted" %}<p class="muted">تواصل مع الطالب: <span class="num">{{ item.requester.phone|default:item.requester.email }}</span></p>{% endif %}
-    {% if not is_provider and item.status == "accepted" %}<p class="muted">تواصل مع مقدم الخدمة: <span class="num">{{ item.service.provider.phone|default:item.service.provider.email }}</span></p>{% endif %}
-  </article>
-  {% if actions %}
-    <form method="post" action="{% url 'market:move' item.pk %}" class="card form form--tight">
-      {% csrf_token %}
-      {% if is_provider %}<label class="field"><span>ملاحظة للطالب (لو تبي)</span><input type="text" name="note" maxlength="300"></label>{% endif %}
-      <div class="row-actions">{% for to, label in actions %}<button class="btn btn--sm{% if to == 'declined' or to == 'cancelled' %} btn--ghost{% endif %}" type="submit" name="to" value="{{ to }}">{{ label }}</button>{% endfor %}</div>
-    </form>
-  {% endif %}
+<a class="link-arrow" href="{% if who == 'provider' %}{% url 'market:mine' %}{% else %}{% url 'market:requests' %}{% endif %}">→ {% if who == 'provider' %}لوحة خدماتي{% else %}طلباتي{% endif %}</a>
+<div class="o-head">
+  <div><h1 class="d o-title">{{ item.service.title }}</h1>
+    <span class="muted">{% if who == "provider" %}من {{ item.requester.get_full_name|default:item.requester }}{% else %}مع <a href="{% url 'market:provider' item.service.provider.username %}">{{ item.service.provider.get_full_name|default:item.service.provider }}</a>{% endif %}</span></div>
+  <span class="tag status--{{ item.status }}">{{ item.get_status_display }}</span>
+</div>
+
+<div class="o-grid o-grid--side">
+  <div class="dash-main">
+    <article class="card">
+      <div class="mini-row mini-row--wide"><span>اليوم</span><b>{{ item.needed_on|date:"l j F Y" }}{% if item.start_time %} · <span class="num">{{ item.start_time|time:"H:i" }}</span>{% endif %}</b></div>
+      {% if item.duration_minutes %}<div class="mini-row mini-row--wide"><span>المدة</span><b><span class="num">{{ item.duration_minutes }}</span> دقيقة</b></div>{% endif %}
+      {% if item.location %}<div class="mini-row mini-row--wide"><span>المكان</span><b>{{ item.location }}</b></div>{% endif %}
+      {% if item.match %}<div class="mini-row mini-row--wide"><span>المباراة</span><a href="{{ item.match.get_absolute_url }}">{{ item.match.display_title }}</a></div>{% endif %}
+      {% if item.tournament %}<div class="mini-row mini-row--wide"><span>البطولة</span><a href="{{ item.tournament.get_absolute_url }}">{{ item.tournament }}</a></div>{% endif %}
+      {% if options %}<div class="mini-row mini-row--wide"><span>الإضافات</span><b>{% for o in options %}{{ o.label }}{% if not forloop.last %}، {% endif %}{% endfor %}</b></div>{% endif %}
+      <div class="mini-row mini-row--wide"><span>{% if item.agreed_price is not None %}السعر المتفق عليه{% else %}السعر التقديري{% endif %}</span><b>{% if item.price_for_display is not None %}<span class="num">{{ item.price_for_display|floatformat:"-2" }}</span> ر.س{% else %}بانتظار عرض السعر{% endif %}</b></div>
+      <h3 class="sub">التفاصيل</h3>
+      <p>{{ item.details|linebreaksbr }}</p>
+      {% if item.provider_note %}<p class="muted">ملاحظة مقدم الخدمة: {{ item.provider_note }}</p>{% endif %}
+      {% if item.cancel_reason %}<p class="muted">سبب الإلغاء: {{ item.cancel_reason }}</p>{% endif %}
+      <p class="field__help">كملنا ما يستلم مدفوعات. الدفع تتفقون عليه بينكم بعد تأكيد الحجز.</p>
+    </article>
+
+    {% if item.design_snapshot %}
+    <article class="card">
+      <div class="card__head"><h2 class="card__title">التصميم المرفق: {{ item.design_snapshot.name }}</h2>{% if item.design %}<a class="link-arrow" href="{{ item.design.get_absolute_url }}">افتح التصميم ←</a>{% endif %}</div>
+      {% if item.design %}
+        <div class="kit-previews">
+          {% if item.design.preview %}<img src="{% url 'kits:file' item.design.pk 'front' %}" alt="الوجه الأمامي">{% endif %}
+          {% if item.design.preview_back %}<img src="{% url 'kits:file' item.design.pk 'back' %}" alt="الظهر">{% endif %}
+        </div>
+      {% else %}<p class="muted">صاحب الطلب حذف التصميم، وهذي إعداداته وقت الإرسال.</p>{% endif %}
+      {% if design_rows %}
+        <dl class="pstats">{% for label, value in design_rows %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+        <div class="kit-swatches">{% for label, value in design_colors %}<span class="kit-swatch"><i style="background: {{ value }}"></i>{{ label }} <code dir="ltr">{{ value }}</code></span>{% endfor %}</div>
+      {% endif %}
+      {% if item.design %}<a class="btn btn--ghost btn--sm" href="{% url 'kits:spec' item.design.pk %}">نزّل مواصفات التصميم (JSON)</a>{% endif %}
+    </article>
+    {% endif %}
+
+    {% if quotes %}
+    <article class="card">
+      <h2 class="card__title">عروض الأسعار</h2>
+      {% for q in quotes %}
+        <div class="mini-row mini-row--wide"><span><b class="num">{{ q.price|floatformat:"-2" }}</b> ر.س{% if q.proposed_day %} · يقترح {{ q.proposed_day|date:"j/n/Y" }}{% if q.proposed_time %} <span class="num">{{ q.proposed_time|time:"H:i" }}</span>{% endif %}{% endif %}{% if q.note %} · {{ q.note }}{% endif %}</span><span class="tag status--{% if q.status == 'accepted' %}accepted{% elif q.status == 'sent' %}pending{% else %}cancelled{% endif %}">{{ q.get_status_display }}</span></div>
+      {% endfor %}
+    </article>
+    {% endif %}
+
+    {% if contact %}
+    <article class="card">
+      <h2 class="card__title">التواصل</h2>
+      {% if who == "provider" %}<p>{{ item.requester.get_full_name|default:item.requester }}: <span class="num" dir="ltr">{{ item.requester.phone|default:item.requester.email }}</span></p>
+      {% else %}<p>{{ item.service.provider.get_full_name|default:item.service.provider }}: <span class="num" dir="ltr">{{ item.service.provider.phone|default:item.service.provider.email }}</span></p>{% endif %}
+    </article>
+    {% elif who %}<p class="field__help">وسائل التواصل تنفتح بعد تأكيد الحجز.</p>{% endif %}
+
+    {% if review %}
+      <article class="card"><h2 class="card__title">التقييم</h2>
+        <p><b class="num">{{ review.rating }}</b>★ {{ review.comment }}</p>
+        {% if review.quality or review.punctuality or review.communication %}<p class="muted">{% if review.quality %}الجودة <span class="num">{{ review.quality }}</span>★ {% endif %}{% if review.punctuality %}· الالتزام <span class="num">{{ review.punctuality }}</span>★ {% endif %}{% if review.communication %}· التواصل <span class="num">{{ review.communication }}</span>★{% endif %}</p>{% endif %}
+        {% if review.response %}<p class="muted">رد مقدم الخدمة: {{ review.response }}</p>{% endif %}
+        {% if who == "provider" %}
+          <form method="post" action="{% url 'market:review_reply' review.pk %}" class="form form--tight">{% csrf_token %}
+            <div class="field"><label for="response">ردك على التقييم</label><textarea id="response" name="response" rows="2" maxlength="500">{{ review.response }}</textarea></div>
+            <button class="btn btn--sm" type="submit">احفظ الرد</button></form>
+          {% if not review.reported_at %}<form method="post" action="{% url 'market:review_reply' review.pk %}" class="fx__form">{% csrf_token %}<input type="hidden" name="report" value="1"><input type="text" name="reason" maxlength="300" placeholder="ليش تبلّغ عن التقييم؟" aria-label="سبب البلاغ"><button class="btn btn--ghost btn--sm" type="submit">بلّغ</button></form>{% else %}<p class="field__help">بلّغت عن التقييم والإدارة تراجعه.</p>{% endif %}
+        {% endif %}
+      </article>
+    {% elif review_form %}
+      <form method="post" action="{% url 'market:review' item.pk %}" class="card form form--tight">
+        {% csrf_token %}
+        <h2 class="card__title">قيّم الخدمة</h2>
+        <div class="form__row">{% include "partials/field.html" with field=review_form.rating %}{% include "partials/field.html" with field=review_form.quality %}</div>
+        <div class="form__row">{% include "partials/field.html" with field=review_form.punctuality %}{% include "partials/field.html" with field=review_form.communication %}</div>
+        {% include "partials/field.html" with field=review_form.comment %}
+        <button class="btn btn--sm" type="submit">أرسل التقييم</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <aside class="dash-main">
+    {% if actions %}
+    <article class="card">
+      <h2 class="card__title">وش تبي تسوي؟</h2>
+      {% for action, label in actions %}
+        {% if action == "quote" %}
+          <details class="mk-act"{% if item.status == "pending" and not item.estimated_price %} open{% endif %}>
+            <summary class="btn btn--sm btn--block">{{ label }}</summary>
+            <form method="post" action="{% url 'market:act' item.pk %}" class="form form--tight">{% csrf_token %}<input type="hidden" name="action" value="quote">
+              {% include "partials/field.html" with field=quote_form.price %}
+              <div class="form__row">{% include "partials/field.html" with field=quote_form.proposed_day %}{% include "partials/field.html" with field=quote_form.proposed_time %}</div>
+              {% include "partials/field.html" with field=quote_form.note %}
+              <button class="btn btn--sm" type="submit">أرسل العرض</button>
+            </form>
+          </details>
+        {% else %}
+          <form method="post" action="{% url 'market:act' item.pk %}" class="form form--tight"{% if action == "cancel" or action == "decline" %} data-confirm="متأكد؟"{% endif %}>
+            {% csrf_token %}<input type="hidden" name="action" value="{{ action }}">
+            {% if action == "decline" or action == "cancel" or action == "revision" or action == "accept" %}<input type="text" name="note" maxlength="400" placeholder="{% if action == 'revision' %}وش التعديل المطلوب؟{% elif action == 'accept' %}ملاحظة للعميل (لو تبي){% else %}السبب (لو تبي){% endif %}" aria-label="ملاحظة"{% if action == "revision" %} required{% endif %}>{% endif %}
+            <button class="btn btn--sm btn--block{% if action == 'decline' or action == 'cancel' or action == 'reject_quote' %} btn--ghost{% endif %}" type="submit">{{ label }}</button>
+          </form>
+        {% endif %}
+      {% endfor %}
+      {% if who == "requester" and item.status == "confirmed" %}<p class="field__help">الإلغاء متاح قبل الموعد بـ{{ settings_cancel|default:"٢٤" }} ساعة.</p>{% endif %}
+    </article>
+    {% endif %}
+
+    <article class="card">
+      <h2 class="card__title">سجل الطلب</h2>
+      <ol class="mk-log">
+        {% for e in events %}<li><b>{{ e.label }}</b><small class="muted">{{ e.at|date:"j/n H:i" }}{% if e.by %} · {{ e.by.first_name|default:e.by }}{% endif %}{% if e.note %} · {{ e.note }}{% endif %}</small></li>{% endfor %}
+      </ol>
+    </article>
+  </aside>
 </div>
 {% endblock %}

@@ -77,9 +77,9 @@ class Notification(models.Model):
 
     @property
     def category(self):
-        from .categories import of_kind
+        from .categories import of_kind, worded
 
-        return of_kind(self.kind)
+        return worded(of_kind(self.kind), self.user)
 
 
 class NotificationPreference(models.Model):

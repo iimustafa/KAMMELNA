@@ -26,9 +26,20 @@ ORGANIZER_FOLLOW_UPS = {
 ORGANIZER_DEFAULT = ["وش ينتظرني في بطولاتي؟", "أبي حكام ومعلقين لبطولتي", "كيف أنظم القرعة والمواعيد؟"]
 
 
-def follow_ups(tools_used, limit=3, organizer=False):
-    audience = "organizer" if organizer else "player"
-    table, default = {"organizer": (ORGANIZER_FOLLOW_UPS, ORGANIZER_DEFAULT)}.get(audience, (FOLLOW_UPS, DEFAULT))
+PROVIDER_FOLLOW_UPS = {
+    "my_requests": ["وش حجوزاتي الجاية؟", "كيف أرسل عرض سعر؟", "متى يتأكد الحجز؟"],
+    "my_listings": ["كم يسعّرون غيري نفس خدمتي؟", "كيف أوقف خدمة مؤقتًا؟", "وش الطلبات اللي تنتظر ردي؟"],
+    "my_reviews": ["كيف أرد على تقييم؟", "وش الطلبات اللي تنتظر ردي؟"],
+    "market_prices": ["وش خدماتي وأسعارها؟", "كيف أعدّل سعر خدمتي؟"],
+    "platform_help": ["وش الطلبات اللي تنتظر ردي؟", "وش حجوزاتي الجاية؟"],
+}
+PROVIDER_DEFAULT = ["وش الطلبات اللي تنتظر ردي؟", "وش حجوزاتي الجاية؟", "كم يسعّرون غيري نفس خدمتي؟"]
+
+
+def follow_ups(tools_used, limit=3, organizer=False, audience=None):
+    audience = audience or ("organizer" if organizer else "player")
+    table, default = {"organizer": (ORGANIZER_FOLLOW_UPS, ORGANIZER_DEFAULT),
+                      "provider": (PROVIDER_FOLLOW_UPS, PROVIDER_DEFAULT)}.get(audience, (FOLLOW_UPS, DEFAULT))
     picked = []
     for name in tools_used or ():
         for question in table.get(name, ()):

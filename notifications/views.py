@@ -53,7 +53,7 @@ def _back(request):
 def center(request):
     user = request.user
     categories = for_user(user)
-    chosen = BY_SLUG.get(request.GET.get("c", "")) if request.GET.get("c") in {c.slug for c in categories} else None
+    chosen = {c.slug: c for c in categories}.get(request.GET.get("c", ""))
     unread_only = request.GET.get("s") == "unread"
     items = user.notifications.all()
     if chosen:

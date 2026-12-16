@@ -6,7 +6,7 @@ booked, they organize, they own the stadium, they watch the player...). On top o
 last guard: a category that makes no sense for an account (a scout can't play, so no booking notes) is
 never delivered to it, whatever a call site asks for.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -39,10 +39,15 @@ OF_KIND = {kind: c for c in CATEGORIES for kind in c.kinds}
 
 PLAYING = {"matches", "bookings", "reminders", "teams", "tournaments", "performance", "scouting", "market", "professionals"}
 ALWAYS = {"platform", "security"}
+# Organizers don't play: no matches, bookings, reminders, teams, performance or scouts. They hear about their
+# tournaments, the crew they invite and what they order from the market. Providers hear about requests on their
+# listings and on their crew profile (their booking reminders come in those same categories).
+ORGANIZING = {"tournaments", "professionals", "market"}
+PROVIDING = {"market", "professionals"}
 BY_ROLE = {
     "player": PLAYING,
-    "organizer": PLAYING,
-    "provider": PLAYING,
+    "organizer": ORGANIZING,
+    "provider": PROVIDING,
     "stadium_owner": {"stadium", "market"},
     "scout": {"scouting"},
 }
@@ -62,5 +67,29 @@ def relevant(user):
     return [c.slug for c in CATEGORIES if c.slug in slugs]
 
 
+# The same category reads differently for each kind of account.
+ROLE_TEXT = {
+    "organizer": {
+        "tournaments": ("بطولاتي", "طلبات تسجيل الفرق، الفرق اللي تنسحب، قفل التسجيل وانتهاء البطولة."),
+        "professionals": ("طاقم البطولات", "ردود الحكام والمعلقين والمصورين على دعواتك، وتذكير قبل شغلهم."),
+        "market": ("طلباتي من السوق", "عروض الأسعار وقبول طلباتك وإلغاؤها من مقدمي الخدمات."),
+    },
+    "provider": {
+        "market": ("طلبات خدماتي", "طلبات جديدة على خدماتك، قبول عروضك، تأكيد الحجوزات وإلغاؤها، التذكير قبل الشغل وتقييمات العملاء."),
+        "professionals": ("ملفي في الطاقم", "طلبات على ملفك في طاقم المباريات، نتائج الأكاديمية والشارات وتقييمات عملك."),
+    },
+}
+
+
+def worded(category, user):
+    """The category as this user's kind of account calls it."""
+    texts = {} if user.is_staff or user.is_superuser else ROLE_TEXT.get(user.role, {})
+    if category.slug not in texts:
+        return category
+    label, hint = texts[category.slug]
+    return replace(category, label=label, hint=hint)
+
+
 def for_user(user):
-    return [BY_SLUG[slug] for slug in relevant(user)]
+    """The user's categories, worded for their kind of account."""
+    return [worded(BY_SLUG[slug], user) for slug in relevant(user)]

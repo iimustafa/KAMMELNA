@@ -818,6 +818,176 @@ They cover: roles and permissions, invitations, squad limits, last-captain prote
 
 ---
 
+## 🛍️ Sports Services Marketplace (Phase 6)
+
+The marketplace extends the existing `market` app (a listing is a `Service`, a booking is a `ServiceRequest`). A new `kits` app holds the jersey customizer. Crew profiles from `professionals` («طاقم المباريات») are reused: they are not copied.
+
+### Who can do what
+
+| Role | Browse | Request / book | List services | Customizer |
+|---|---|---|---|---|
+| Player | ✅ | ✅ | Only the crew kinds they hold a profile for (photographer / commentator / referee) | ✅ |
+| Provider | ✅ | ✅ | Every category | ✅ |
+| Organizer | ✅ | ✅. Can link a request to their own match or tournament | ❌ | ✅ |
+| Stadium owner, scout | ✅ | ❌ | ❌ | ❌ |
+
+Every rule is checked in `market/services.py` and `kits/services.py`. Hiding a button is never the only protection.
+
+### Listings
+
+- Categories: photography, commentary, refereeing, jersey design, other.
+- Status: `draft`, `published`, `paused`, `archived`. Only published listings of active accounts appear in discovery. Before the migration, a listing with `is_active=False` was hidden; it becomes `paused`.
+- Pricing models:
+  - `fixed`: an exact price.
+  - `from`: "starts from".
+  - `quote`: no price; the provider quotes each request. A database constraint requires a price unless the listing is `quote`.
+- Units: per match, hour, day, event, item, project.
+- Other listing fields:
+  - Duration, delivery days, photo count (photography), revisions and kit types (jersey design), sports.
+  - Cities served and working weekdays.
+  - Gallery: up to 8 images, checked with Pillow, re-encoded as JPEG, 5 MB maximum.
+  - Add-ons: up to 10. An add-on without a price turns the request into a quote.
+- Blocked days: on these days the provider gets no requests.
+- A crew member's listing links to their crew profile. Its page then shows real material only:
+  - public portfolio photos;
+  - published voice samples, each labelled "assessed by the KAMMELNA academy" or "not assessed" (scores only when the commentator chose to show them, and never mixed with customer ratings);
+  - active public KAMMELNA badges, with the note that they are internal skill badges, not official licenses;
+  - verified official qualifications only.
+
+### Discovery
+
+`/market/` supports:
+- search, category, city (including cities served), maximum price, minimum rating, and "available on a date" (working days minus blocked days);
+- category filters: specialty for crew kinds, language and "has an assessed recording" for commentators, KAMMELNA badge for commentators and referees, verified qualification for referees, kit type for jersey design, and sport;
+- sorting by relevance, rating, price (both directions) or newest;
+- pagination, and comparing up to 4 listings (`/market/compare/`).
+
+The `design`, `tournament` and `match` query parameters carry through to the request form, so "send to a designer" and "add crew from the market" arrive pre-filled.
+
+### Booking lifecycle
+
+```
+pending ──accept (known price)──▶ accepted ──customer confirms──▶ confirmed ──▶ in_progress ──▶ completed
+   │  └──quote──▶ quoted ──customer accepts quote──▶ confirmed
+   │                 └──customer rejects──▶ pending (provider may quote again)
+   ├──decline──▶ declined
+   └──cancel (either side)──▶ cancelled
+```
+
+- **A booking is only confirmed after both sides agree.** The provider accepts or quotes, then the customer confirms or accepts the quote.
+- A quote can propose another date and time. Accepting the quote moves the booking to that date and time.
+- The guard rules:
+  - no past dates;
+  - working days and blocked days are respected;
+  - no duplicate open request for the same listing on the same day (checked under a row lock);
+  - no overlap with the provider's booked work for exclusive categories (referee, commentator, photographer);
+  - at most `MARKET_REQUESTS_PER_DAY` requests per customer per day;
+  - customers can cancel a confirmed booking only up to `MARKET_CANCEL_HOURS` before it starts.
+- "Complete" is available only once the start time has passed.
+- Every step is stored in `RequestEvent` (history with who, when, from/to status and note). Quotes are kept in `ServiceQuote`.
+- Contact details are shown only after confirmation.
+- **Payments: none.** KAMMELNA has no payment provider. The workflow ends at an agreed price, and both sides settle payment between themselves. Nothing on the site claims a payment was made.
+
+### Matches and tournaments
+
+- Organizers can link a request to their own upcoming match or open tournament. The date and place are filled in from the event.
+- The tournament crew page links to market listings of the same kind with the tournament pre-filled.
+- Cancelling a tournament (`tournaments.services.cancel`) or a match (`matches.services.cancel_match`) cancels the open marketplace bookings and crew requests linked to it, and tells the providers.
+- Editing a tournament's dates or city notifies the providers booked for it.
+
+### Reviews
+
+- Customers can review only after completion, once per booking.
+- A review has an overall rating plus optional quality, punctuality and communication scores, and a comment.
+- Providers can reply once and can report a review; staff are notified and can hide it in the admin.
+- Ratings shown in the marketplace come from these reviews only. AI assessment scores are never part of them.
+
+### Jersey customizer (`/kits/`)
+
+- **Editor**: live SVG, front, back or both sides, drawn by `static/js/kits.js`.
+- **Patterns**: 10 base patterns, with density where it applies.
+- **Colours**: 10 slots (main, pattern, secondary, details, sleeves, collar, name, number, shorts, socks).
+- **Shape**: 4 collars, short or long sleeves, shorts and socks.
+- **Text**: team name, player name and number, captain armband. Three fonts that the site already loads, three number styles, and size and position sliders.
+- **Logos**: team logo upload, or the team's own logo (leaders only), with spot and size; sponsor logo with size.
+- **Editing tools**: undo/redo (also Ctrl+Z / Ctrl+Shift+Z), reset, swap colours, and an unsaved-changes warning.
+- **Saving**: the config is validated by `kits/schema.py` against `kits/catalog.py`:
+  - enums, `#rrggbb` colours, text length and allowed characters, number 0–99, slider ranges;
+  - unknown keys are dropped.
+- **Logo files**: logos are re-encoded to PNG (2 MB maximum). Front and back preview PNGs are stored with the design.
+- **Storage**: all files are stored privately and served by `/kits/<id>/files/…` after a permission check.
+- **Visibility**: private, or shared with a team the owner belongs to. Team leaders can edit team designs. Only the owner can delete.
+- **Export**: front and back PNG downloads (1600×1960, fonts embedded), plus a JSON specification (`/kits/<id>/spec/`).
+  - The specification says clearly that it is a design preview, **not a manufacturing-ready file**.
+- **Duplicate**: creates a private copy, including the logos.
+- **Sending to a designer**: a design can be attached to a request for a jersey-design listing.
+  - The request stores a snapshot of the config, so the designer keeps it even if the design is later deleted.
+  - The designer can open the design and its preview files.
+  - The designer can ask for a revision; the customer re-sends the updated design.
+  - The designer can quote, and the customer accepts the quote.
+
+### URLs
+
+| URL | Purpose |
+|---|---|
+| `/market/` · `/market/compare/` · `/market/<id>/` · `/market/p/<username>/` | Discovery, compare, listing, provider page |
+| `/market/requests/` · `/market/requests/<id>/` | Customer requests and a request's page (timeline, quotes, actions, review) |
+| `/market/mine/` · `/market/mine/incoming/` | Provider dashboard and booking history |
+| `/market/mine/new/` · `/market/mine/<id>/` · `/market/mine/<id>/edit/` | Create, manage (gallery, add-ons, status), edit a listing |
+| `/kits/` · `/kits/new/` · `/kits/<id>/` · `/kits/<id>/edit/` · `/kits/<id>/spec/` | Designs, editor, design page, specification |
+
+### Notifications
+
+Notifications go through the existing system (`notifications.services.notify`, kind «السوق الرياضي»):
+- they are sent after commit;
+- a key makes each one idempotent;
+- they go only to the other side of the booking.
+
+Events covered:
+- a new request, a quote, acceptance, confirmation, a decline or cancellation;
+- revision requests and re-sent designs;
+- start and completion;
+- reviews, and review reports (to staff);
+- event cancellations and changes;
+- a reminder a day before a confirmed booking (`send_notification_reminders`).
+
+A failed notification never rolls back a booking.
+
+### Configuration, migrations and commands
+
+```bash
+python manage.py migrate   # kits.0001_marketplace, market.0002_marketplace
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MARKET_REQUESTS_PER_DAY` | `20` | Requests one customer can send in 24 hours (`0` = no limit) |
+| `MARKET_CANCEL_HOURS` | `24` | Customers can cancel a confirmed booking up to this many hours before it starts |
+
+`market.0002_marketplace` copies `is_active` into the new `status` field before dropping the old column. No listing or request is deleted.
+
+### Tests
+
+```bash
+python manage.py test market kits
+```
+
+They cover:
+- the fixed-price and quote workflows, including the reschedule suggestion;
+- confirmation, declining and cancelling (including late cancellation);
+- invalid transitions and strangers;
+- past dates, working days and blocked days, duplicates, overlaps, add-ons and the daily limit;
+- links to tournaments, tournament cancellations and changes, and reminders;
+- reviews, replies and reports;
+- listing statuses, the price constraint, crew-only categories, gallery validation and ownership;
+- discovery filters, sorting and comparing, and the provider and request pages;
+- design schema validation and design permissions;
+- logo validation and team logos;
+- duplicating and deleting designs, the save endpoint, private files and the specification download;
+- attaching a design to a request, snapshots and the revision workflow.
+
+---
+
 ## 🤝 Contributing & Team Collaboration
 
 KAMMELNA is developed collaboratively using GitHub.
@@ -969,12 +1139,12 @@ Our roadmap outlines the development journey of **KAMMELNA**, from building the 
 - [x] Add tournament statistics.
 
 ### 🛍️ Phase 6 — Sports Services Marketplace
-- [ ] Create sports service provider profiles.
-- [ ] Add photographer listings.
-- [ ] Add referee and commentator services.
-- [ ] Add jersey design services.
-- [ ] Implement service discovery and booking.
-- [ ] Build the interactive jersey customizer.
+- [x] Create sports service provider profiles.
+- [x] Add photographer listings.
+- [x] Add referee and commentator services.
+- [x] Add jersey design services.
+- [x] Implement service discovery and booking.
+- [x] Build the interactive jersey customizer.
 
 ### 👤 Phase 7 — Player Experience & Dashboard
 - [ ] Build the digital Player Passport.

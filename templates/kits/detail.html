@@ -1,0 +1,43 @@
+{% extends "player/base.html" %}
+
+{% block title %}{{ design.name }} | مصمم الأطقم{% endblock %}
+
+{% block panel %}
+<a class="link-arrow" href="{% url 'kits:list' %}">→ تصاميمي</a>
+<div class="o-head">
+  <div><h1 class="d o-title">{{ design.name }}</h1><p class="muted">{{ design.get_kit_type_display }}{% if design.team %} · {{ design.team.name }}{% endif %} · {{ design.get_visibility_display }} · آخر تعديل {{ design.updated_at|date:"j/n/Y" }}</p></div>
+  <div class="head-row__actions">
+    {% if can_edit %}<a class="btn" href="{% url 'kits:edit' design.pk %}">عدّل</a>{% endif %}
+    <form method="post" action="{% url 'kits:duplicate' design.pk %}">{% csrf_token %}<button class="btn btn--ghost" type="submit">انسخ</button></form>
+    <a class="btn btn--ghost" href="{% url 'market:list' %}?category=kit_designer&design={{ design.pk }}">أرسله لمصمم</a>
+  </div>
+</div>
+<div class="o-grid o-grid--side">
+  <article class="card">
+    <div class="kit-previews">
+      {% if design.preview %}<figure><img src="{% url 'kits:file' design.pk 'front' %}" alt="الوجه الأمامي"><figcaption class="muted">من قدام</figcaption></figure>{% endif %}
+      {% if design.preview_back %}<figure><img src="{% url 'kits:file' design.pk 'back' %}" alt="الظهر"><figcaption class="muted">من ورا</figcaption></figure>{% endif %}
+      {% if not design.preview and not design.preview_back %}<p class="muted">ما فيه معاينة محفوظة. افتح التصميم واحفظه عشان تنحفظ الصور.</p>{% endif %}
+    </div>
+    <p class="field__help">هذي معاينة للتصميم، مو ملف تصنيع جاهز. المصمم يجهز ملفات الطباعة.</p>
+  </article>
+  <aside class="dash-main">
+    <article class="card">
+      <h2 class="card__title">المواصفات</h2>
+      {% for label, value in rows %}<div class="mini-row mini-row--wide"><span>{{ label }}</span><b>{{ value }}</b></div>{% endfor %}
+      <h3 class="sub">الألوان</h3>
+      <div class="kit-swatches">{% for label, value in colors %}<span class="kit-swatch"><i style="background: {{ value }}"></i>{{ label }} <code dir="ltr">{{ value }}</code></span>{% endfor %}</div>
+      <a class="btn btn--ghost btn--sm" href="{% url 'kits:spec' design.pk %}">نزّل المواصفات (JSON)</a>
+    </article>
+    {% if requests %}
+    <article class="card">
+      <h2 class="card__title">طلبات المصممين</h2>
+      <div class="b-list">{% for item in requests %}{% include "market/_request_row.html" %}{% endfor %}</div>
+    </article>
+    {% endif %}
+    {% if is_owner %}
+      <form method="post" action="{% url 'kits:delete' design.pk %}" data-confirm="تحذف التصميم؟ الطلبات المرسلة تحتفظ بنسخة من إعداداته.">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">احذف التصميم</button></form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

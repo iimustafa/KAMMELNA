@@ -3,14 +3,14 @@
   <section class="ai-panel" id="ai-panel" role="dialog" aria-modal="false" aria-labelledby="ai-title" hidden data-ai-panel>
     <header class="ai-panel__head">
       <span class="logo__mark" aria-hidden="true">ك</span>
-      <b id="ai-title">{% if user.is_organizer %}مساعد المنظم{% else %}المساعد الذكي{% endif %}</b>
+      <b id="ai-title">{% if user.is_organizer %}مساعد المنظم{% elif user.is_provider %}مساعد مقدم الخدمة{% else %}المساعد الذكي{% endif %}</b>
       <form method="post" action="{% url 'assistant:reset' %}" data-ai-reset>{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">محادثة جديدة</button></form>
       <a class="ai-panel__icon" href="{% url 'assistant:chat' %}" aria-label="افتحه بصفحة كاملة" title="صفحة كاملة">⤢</a>
       <button type="button" class="ai-panel__icon" aria-label="سكّر المساعد" data-ai-close>&times;</button>
     </header>
     <div class="chat ai-panel__body" aria-live="polite" data-ai-body><p class="muted ai-panel__loading">لحظة…</p></div>
   </section>
-  <button type="button" class="ai-fab" aria-label="{% if user.is_organizer %}مساعد المنظم{% else %}المساعد الذكي{% endif %}" aria-controls="ai-panel" aria-expanded="false" data-ai-toggle>
+  <button type="button" class="ai-fab" aria-label="{% if user.is_organizer %}مساعد المنظم{% elif user.is_provider %}مساعد مقدم الخدمة{% else %}المساعد الذكي{% endif %}" aria-controls="ai-panel" aria-expanded="false" data-ai-toggle>
     <span class="logo__mark" aria-hidden="true">ك</span>
   </button>
 </div>

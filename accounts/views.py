@@ -79,6 +79,18 @@ def profile_context(person):
             "live": sum(1 for t in organized if t.status not in (Tournament.Status.FINISHED, Tournament.Status.CANCELLED)),
             "teams": sum(t.teams for t in organized if t.status != Tournament.Status.CANCELLED),
         }}
+    if person.is_provider:
+        from market import services as market_services
+        from market.models import Service, ServiceReview
+
+        avg, count = market_services.rating_for(provider=person)
+        return {
+            "listings": Service.objects.active().filter(provider=person).order_by("category", "-created_at"),
+            "provider_stats": {"rating": avg, "reviews": count, "done": market_services.completed_count(person),
+                               "listings": Service.objects.active().filter(provider=person).count()},
+            "reviews": ServiceReview.objects.filter(provider=person, is_hidden=False).select_related("reviewer", "service")[:6],
+            "crew": [p for p in person.pro_profiles.all() if p.is_published],
+        }
     from matches.models import PlayerRating
     from player.stats import summary
 
@@ -92,6 +104,8 @@ def profile_context(person):
 def profile_template(person):
     if person.is_stadium_owner:
         return "accounts/profile.html"
+    if person.is_provider:
+        return "provider/profile.html"
     return "organizer/profile.html" if person.is_organizer else "player/profile.html"
 
 
@@ -131,7 +145,7 @@ def profile_edit(request):
     if request.user.is_stadium_owner:
         return redirect("owner:settings")  # owners edit their details with the rest of their settings
     profile = request.user.profile
-    player = not request.user.is_scout and not request.user.is_organizer  # no position, foot or level for these accounts
+    player = not request.user.is_scout and not request.user.has_own_desk  # no position, foot or level for these accounts
     if request.method == "POST":
         user_form = UserUpdateForm(request.POST, instance=request.user)
         profile_form = ProfileUpdateForm(request.POST, request.FILES, instance=profile, player=player, role=request.user.role)

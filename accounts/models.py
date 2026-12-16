@@ -87,6 +87,11 @@ class User(AbstractUser):
         return self.role == self.Role.SCOUT
 
     @property
+    def has_own_desk(self):
+        """Organizers and service providers get their own dashboard instead of the player's pages."""
+        return self.role in (self.Role.ORGANIZER, self.Role.PROVIDER)
+
+    @property
     def home_url(self):
         """Where this account lands after login or signup: owners run their stadiums, scouts scout, everyone else plays."""
         if self.is_stadium_owner:
@@ -156,6 +161,6 @@ class Profile(models.Model):
     @property
     def completion(self):
         fields = [self.avatar, self.bio, self.city]
-        if not self.user.is_stadium_owner and not self.user.is_organizer:
+        if not self.user.is_stadium_owner and not self.user.has_own_desk:
             fields += [self.date_of_birth, self.position, self.preferred_foot]
         return round(100 * sum(1 for f in fields if f) / len(fields))

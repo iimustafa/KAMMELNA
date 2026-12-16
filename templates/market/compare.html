@@ -1,0 +1,30 @@
+{% extends "player/base.html" %}
+
+{% block title %}قارن الخدمات | كملنا{% endblock %}
+
+{% block panel %}
+<a class="link-arrow" href="{% url 'market:list' %}">→ السوق الرياضي</a>
+<h1 class="d o-title">قارن الخدمات</h1>
+{% if items %}
+<div class="card mk-table-wrap">
+  <table class="mk-table">
+    <thead><tr><th scope="col"></th>{% for s in items %}<th scope="col"><a href="{{ s.get_absolute_url }}">{{ s.title }}</a></th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><th scope="row">النوع</th>{% for s in items %}<td>{{ s.get_category_display }}</td>{% endfor %}</tr>
+      <tr><th scope="row">مقدم الخدمة</th>{% for s in items %}<td><a href="{% url 'market:provider' s.provider.username %}">{{ s.pro_profile.display_name|default:s.provider.get_full_name|default:s.provider }}</a></td>{% endfor %}</tr>
+      <tr><th scope="row">السعر</th>{% for s in items %}<td>{{ s.price_label }}</td>{% endfor %}</tr>
+      <tr><th scope="row">التقييم</th>{% for s in items %}<td>{% if s.avg_rating %}<span class="num">{{ s.avg_rating|floatformat:1 }}</span>★ من <span class="num">{{ s.reviews_count }}</span>{% else %}—{% endif %}</td>{% endfor %}</tr>
+      <tr><th scope="row">خدمات مكتملة</th>{% for s in items %}<td class="num">{{ s.done }}</td>{% endfor %}</tr>
+      <tr><th scope="row">المدن</th>{% for s in items %}<td>{{ s.area_list|join:"، " }}</td>{% endfor %}</tr>
+      <tr><th scope="row">وش يقدّم</th>{% for s in items %}<td>{{ s.features_display|join:"، "|default:"—" }}</td>{% endfor %}</tr>
+      <tr><th scope="row">الملاعب</th>{% for s in items %}<td>{{ s.pitch_sizes_display|join:"، "|default:"—" }}</td>{% endfor %}</tr>
+      <tr><th scope="row">المدة</th>{% for s in items %}<td>{% if s.duration_minutes %}<span class="num">{{ s.duration_minutes }}</span> دقيقة{% else %}—{% endif %}</td>{% endfor %}</tr>
+      <tr><th scope="row">التسليم</th>{% for s in items %}<td>{% if s.delivery_days %}خلال <span class="num">{{ s.delivery_days }}</span> يوم{% else %}—{% endif %}</td>{% endfor %}</tr>
+      <tr><th scope="row">الأيام</th>{% for s in items %}<td>{{ s.available_days_display|join:"، "|default:"كل الأيام" }}</td>{% endfor %}</tr>
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="empty-box"><h2>اختر خدمات تقارن بينها</h2><p class="muted">من السوق حدد «قارن» على خدمتين أو أكثر.</p></div>
+{% endif %}
+{% endblock %}

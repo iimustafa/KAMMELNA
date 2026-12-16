@@ -46,7 +46,7 @@
 
 {% if can_invite %}
 <section class="card">
-  <div class="card__head"><h2 class="card__title">أضف للطاقم</h2><a class="link-arrow" href="{% url 'professionals:discover' %}?kind={{ kind }}">كل طاقم المباريات ←</a></div>
+  <div class="card__head"><h2 class="card__title">أضف للطاقم</h2><div class="head-row__actions"><a class="link-arrow" href="{% url 'professionals:discover' %}?kind={{ kind }}">كل طاقم المباريات ←</a><a class="link-arrow" href="{% url 'market:list' %}?category={{ kind }}&tournament={{ t.pk }}">اطلب من السوق الرياضي ←</a></div></div>
   <nav class="cat-pills" aria-label="نوع الطاقم">
     {% for value, label in kinds %}<a href="?kind={{ value }}" class="{% if kind == value %}is-on{% endif %}">{{ label }}</a>{% endfor %}
   </nav>

@@ -1,12 +1,12 @@
 {% extends "player/base.html" %}
 
-{% block title %}{% if user.is_organizer %}مساعد المنظم{% else %}المساعد الذكي{% endif %} | كملنا{% endblock %}
+{% block title %}{% if user.is_organizer %}مساعد المنظم{% elif user.is_provider %}مساعد مقدم الخدمة{% else %}المساعد الذكي{% endif %} | كملنا{% endblock %}
 
 {% block panel %}
 <div class="o-head">
   <div>
-    <h1 class="d o-title">{% if user.is_organizer %}مساعد المنظم{% else %}المساعد الذكي{% endif %}</h1>
-    <p class="muted">{% if user.is_organizer %}اسأله عن بطولاتك، طلبات الفرق، المباريات اللي تنتظر نتيجتها، والحكام والمعلقين والمصورين. يجاوب من بيانات كملنا الحقيقية بس.{% else %}اسأله عن المباريات والملاعب والبطولات. يجاوب من بيانات كملنا الحقيقية بس.{% endif %}</p>
+    <h1 class="d o-title">{% if user.is_organizer %}مساعد المنظم{% elif user.is_provider %}مساعد مقدم الخدمة{% else %}المساعد الذكي{% endif %}</h1>
+    <p class="muted">{% if user.is_organizer %}اسأله عن بطولاتك، طلبات الفرق، المباريات اللي تنتظر نتيجتها، والحكام والمعلقين والمصورين. يجاوب من بيانات كملنا الحقيقية بس.{% elif user.is_provider %}اسأله عن طلباتك وحجوزاتك وخدماتك وتقييماتك، وكم يسعّر غيرك. يجاوب من بيانات كملنا الحقيقية بس.{% else %}اسأله عن المباريات والملاعب والبطولات. يجاوب من بيانات كملنا الحقيقية بس.{% endif %}</p>
   </div>
   {% if conversation and conversation.transcript %}
     <form method="post" action="{% url 'assistant:reset' %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">محادثة جديدة</button></form>

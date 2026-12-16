@@ -41,6 +41,10 @@ def home(request):
         from tournaments.organizer import dashboard
 
         return render(request, "organizer/home.html", {"section": "home", **dashboard(user)})
+    if user.is_provider:
+        from market.views import dashboard_context
+
+        return render(request, "provider/home.html", {"section": "home", **dashboard_context(user)})
     numbers = stats.summary(user)
     coming = stats.upcoming(user, limit=6)
     next_up = next((row for row in coming if row["kind"] == "booking" or row["entry"].is_joined), None)
@@ -57,11 +61,11 @@ def home(request):
 @_shared
 def settings_view(request):
     profile = request.user.profile
-    prefs = NotificationPrefsForm(instance=profile)
+    prefs = NotificationPrefsForm(instance=profile, role=request.user.role)
     password = PasswordChangeForm(request.user)
     if request.method == "POST":
         if "save_prefs" in request.POST:
-            prefs = NotificationPrefsForm(request.POST, instance=profile)
+            prefs = NotificationPrefsForm(request.POST, instance=profile, role=request.user.role)
             if prefs.is_valid():
                 prefs.save()
                 messages.success(request, "تمام، انحفظت إعدادات الإشعارات.")
@@ -87,8 +91,8 @@ def settings_view(request):
 
 @_not_owner
 def my_passport(request):
-    if request.user.is_organizer:
-        return redirect("accounts:profile")  # an organizer's account has no player passport
+    if request.user.has_own_desk:
+        return redirect("accounts:profile")  # organizers and providers have no player passport
     return redirect("passport", username=request.user.username)
 
 
@@ -96,7 +100,7 @@ def passport(request, username):
     person = get_object_or_404(User.objects.select_related("profile"), username=username, is_active=True)
     if person.is_scout:
         raise Http404("الكشافين ما عندهم جواز لاعب.")
-    if person.is_stadium_owner or person.is_organizer:
+    if person.is_stadium_owner or person.has_own_desk:
         return redirect("accounts:public_profile", username=username)
     numbers = stats.summary(person)
     return render(request, "player/passport.html", {

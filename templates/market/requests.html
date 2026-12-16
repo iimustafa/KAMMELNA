@@ -1,17 +1,18 @@
 {% extends "player/base.html" %}
 
-{% block title %}طلباتي | كملنا{% endblock %}
+{% block title %}طلباتي من السوق | كملنا{% endblock %}
 
 {% block panel %}
-<div class="o-head"><div><h1 class="d o-title">طلبات الخدمات</h1><p class="muted">تابع طلباتك وحالتها.</p></div><a class="btn btn--ghost" href="{% url 'market:list' %}">السوق الرياضي</a></div>
-{% if received is not None %}
+<div class="o-head">
+  <div><h1 class="d o-title">طلباتي من السوق</h1><p class="muted">تابع حالة طلباتك وعروض الأسعار والحجوزات.</p></div>
+  <div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'market:list' %}">السوق الرياضي</a>{% if is_provider %}<a class="btn" href="{% url 'market:mine' %}">طلبات وصلتني</a>{% endif %}</div>
+</div>
+{% if waiting_me %}<p class="alert"><span class="num">{{ waiting_me }}</span> طلب ينتظر ردك (عرض سعر أو تأكيد حجز).</p>{% endif %}
+<nav class="cat-pills" aria-label="الطلبات">
+  <a href="?show=open" class="{% if show == 'open' %}is-on{% endif %}">المفتوحة</a>
+  <a href="?show=history" class="{% if show == 'history' %}is-on{% endif %}">السجل</a>
+</nav>
 <section class="card">
-  <h2 class="card__title">طلبات وصلتك</h2>
-  <div class="b-list">{% for item in received %}{% include "market/_request_row.html" with received=True %}{% empty %}<p class="muted">ما وصلك طلبات للحين.</p>{% endfor %}</div>
-</section>
-{% endif %}
-<section class="card">
-  <h2 class="card__title">طلبات أرسلتها</h2>
-  <div class="b-list">{% for item in sent %}{% include "market/_request_row.html" %}{% empty %}<p class="muted">ما طلبت خدمات للحين.</p>{% endfor %}</div>
+  <div class="b-list">{% for item in sent %}{% include "market/_request_row.html" %}{% empty %}<p class="muted">{% if show == "open" %}ما عندك طلبات مفتوحة. <a href="{% url 'market:list' %}">دوّر على خدمة</a>.{% else %}ما فيه طلبات سابقة.{% endif %}</p>{% endfor %}</div>
 </section>
 {% endblock %}

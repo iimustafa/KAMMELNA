@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "teams",
     "tournaments",
     "market",
+    "kits",
     "assistant",
     "posters",
     "scouting",
@@ -77,6 +78,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "notifications.context_processors.unread",
+                "market.context_processors.provider",
             ],
         },
     },
@@ -253,3 +255,5 @@ PRO_PHOTO_MAX_MB = env_int("PRO_PHOTO_MAX_MB", 15)
 PRO_PHOTOS_PER_UPLOAD = env_int("PRO_PHOTOS_PER_UPLOAD", 12)
 PRO_CANCEL_HOURS = env_int("PRO_CANCEL_HOURS", 12)  # a requester can cancel an accepted request until this many hours before
 PRO_REQUESTS_PER_DAY = env_int("PRO_REQUESTS_PER_DAY", 15)  # hiring requests a user can send per day
+MARKET_REQUESTS_PER_DAY = env_int("MARKET_REQUESTS_PER_DAY", 20)  # marketplace booking requests a user can send per day
+MARKET_CANCEL_HOURS = env_int("MARKET_CANCEL_HOURS", 24)  # a customer can cancel a confirmed booking until this many hours before

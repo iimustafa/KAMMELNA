@@ -61,6 +61,8 @@ def create_booking(*, player, stadium, day, start, slot_count, note="", now=None
         raise BookingError("حساب مالك الملعب للإدارة بس. عشان تحجز كلاعب سجّل بحساب لاعب.")
     if player.is_organizer:
         raise BookingError("حساب المنظم لإدارة البطولات، ما يحجز ملاعب. الحجز من حساب لاعب.")
+    if player.is_provider:
+        raise BookingError("حساب مقدم الخدمة لعرض خدماتك، ما يحجز ملاعب. الحجز من حساب لاعب.")
     if player.is_scout:
         raise BookingError("حساب الكشّاف لاكتشاف المواهب بس. عشان تحجز كلاعب سجّل بحساب لاعب.")
     if not stadium.is_public:

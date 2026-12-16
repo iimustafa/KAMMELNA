@@ -26,6 +26,7 @@ urlpatterns = [
     path("teams/", include("teams.urls")),
     path("tournaments/", include("tournaments.urls")),
     path("market/", include("market.urls")),
+    path("kits/", include("kits.urls")),
     path("assistant/", include("assistant.urls")),
     path("posters/", include("posters.urls")),
     path("scouting/", include("scouting.urls")),

@@ -3,31 +3,105 @@
 {% block title %}{{ service.title }} | كملنا{% endblock %}
 
 {% block panel %}
-<a class="link-arrow" href="{% url 'market:list' %}">→ السوق الرياضي</a>
+<a class="link-arrow" href="{% url 'market:list' %}?category={{ service.category }}">→ السوق الرياضي</a>
 <div class="o-grid o-grid--side">
-  <article class="card">
-    <div class="m-hero__tags"><span class="tag tag--dark">{{ service.get_category_display }}</span>{% if not service.is_active %}<span class="tag status--cancelled">موقفة</span>{% endif %}</div>
-    <h1 class="d o-title">{{ service.title }}</h1>
-    {% if service.image %}<img class="sv-image" src="{{ service.image.url }}" alt="">{% endif %}
-    <p>{{ service.description|linebreaksbr }}</p>
-    <dl class="pstats">
-      <div><dt>السعر</dt><dd><span class="num">{{ service.price|floatformat:"-2" }}</span> ر.س {{ service.get_unit_display }}</dd></div>
-      <div><dt>المدينة</dt><dd>{{ service.city }}</dd></div>
-    </dl>
-    <p class="muted">مقدم الخدمة: <a href="{% url 'accounts:public_profile' service.provider.username %}">{{ service.provider.get_full_name|default:service.provider }}</a></p>
-  </article>
-  <aside class="card">
+  <div class="dash-main">
+    <article class="card">
+      <div class="m-hero__tags"><span class="tag tag--dark">{{ service.get_category_display }}</span>{% if not service.is_active %}<span class="tag status--cancelled">{{ service.get_status_display }}</span>{% endif %}{% if pro and pro.verification == "verified" %}<span class="chip-sm chip-sm--on">✔ موثّق من كملنا</span>{% endif %}</div>
+      <h1 class="d o-title">{{ service.title }}</h1>
+      <p class="muted">
+        <a href="{% url 'market:provider' service.provider.username %}">{{ pro.display_name|default:service.provider.get_full_name|default:service.provider }}</a>
+        · {% if rating %}<b class="num">{{ rating }}</b>★ من <span class="num">{{ reviews_count }}</span> تقييم{% else %}ما فيه تقييمات للحين{% endif %}
+        · <span class="num">{{ done }}</span> خدمة مكتملة في كملنا
+      </p>
+      {% if service.image %}<img class="sv-image" src="{{ service.image.url }}" alt="">{% endif %}
+      <p>{{ service.description|linebreaksbr }}</p>
+      <dl class="pstats">
+        <div><dt>السعر</dt><dd>{{ service.price_label }}</dd></div>
+        <div><dt>المدن</dt><dd>{{ service.area_list|join:"، " }}</dd></div>
+        {% if service.duration_minutes %}<div><dt>المدة المتوقعة</dt><dd><span class="num">{{ service.duration_minutes }}</span> دقيقة</dd></div>{% endif %}
+        {% if service.delivery_days %}<div><dt>التسليم</dt><dd>خلال <span class="num">{{ service.delivery_days }}</span> يوم</dd></div>{% endif %}
+        {% if service.photos_count %}<div><dt>عدد الصور</dt><dd class="num">{{ service.photos_count }}</dd></div>{% endif %}
+        {% if service.revisions is not None %}<div><dt>التعديلات</dt><dd><span class="num">{{ service.revisions }}</span> تعديل</dd></div>{% endif %}
+        {% if service.features %}<div><dt>{{ service.features_title }}</dt><dd>{{ service.features_display|join:"، " }}</dd></div>{% endif %}
+        {% if service.pitch_sizes %}<div><dt>الملاعب</dt><dd>{{ service.pitch_sizes_display|join:"، " }}</dd></div>{% endif %}
+        {% if service.kit_types %}<div><dt>الأطقم</dt><dd>{{ service.kit_types_display|join:"، " }}</dd></div>{% endif %}
+        {% if service.sports %}<div><dt>الرياضات</dt><dd>{{ service.sports_display|join:"، " }}</dd></div>{% endif %}
+        <div><dt>الأيام</dt><dd>{{ service.available_days_display|join:"، "|default:"كل الأيام" }}</dd></div>
+      </dl>
+      {% if options %}
+        <h3 class="sub">إضافات تقدر تختارها</h3>
+        {% for o in options %}<div class="mini-row mini-row--wide"><span>{{ o.name }}</span><b>{% if o.price is not None %}+<span class="num">{{ o.price|floatformat:"-2" }}</span> ر.س{% else %}حسب الطلب{% endif %}</b></div>{% endfor %}
+      {% endif %}
+    </article>
+
+    {% if images %}
+    <article class="card">
+      <h2 class="card__title">من أعماله</h2>
+      <div class="gallery">{% for im in images %}<figure><img src="{{ im.image.url }}" alt="{{ im.caption }}" loading="lazy">{% if im.caption %}<figcaption class="muted">{{ im.caption }}</figcaption>{% endif %}</figure>{% endfor %}</div>
+    </article>
+    {% endif %}
+
+    {% if pro %}
+    <article class="card">
+      <div class="card__head"><h2 class="card__title">ملفه في طاقم المباريات</h2><a class="link-arrow" href="{{ pro.get_absolute_url }}">الملف كامل ←</a></div>
+      <p class="muted">{{ pro.display_name }} · {{ pro.get_kind_display }}{% if pro.years_experience %} · <span class="num">{{ pro.years_experience }}</span> سنة خبرة (يذكرها بنفسه){% endif %}</p>
+      {% if photos %}
+        <h3 class="sub">معرض أعماله</h3>
+        <div class="gallery">{% for p in photos %}<img src="{% url 'professionals:photo' p.pk 'thumb' %}" alt="{{ p.title }}" loading="lazy">{% endfor %}</div>
+      {% endif %}
+      {% if recordings %}
+        <h3 class="sub">اسمع صوته</h3>
+        {% for r in recordings %}
+          <div class="mk-voice">
+            <b>{{ r }}</b>
+            <audio controls preload="none" src="{% url 'professionals:audio' r.pk %}"></audio>
+            <small class="muted">{% if r.is_assessed %}{% if show_results and r.assessment.overall is not None %}تقييم آلي من أكاديمية كملنا: <span class="num">{{ r.assessment.overall|floatformat:0 }}</span>/100 (تقييم آلي، مو رأي عملاء){% else %}مقيّم آليًا في أكاديمية كملنا{% endif %}{% else %}تسجيل بدون تقييم{% endif %}</small>
+          </div>
+        {% endfor %}
+      {% endif %}
+      {% if badges %}
+        <h3 class="sub">شارات كملنا</h3>
+        <div class="chips">{% for b in badges %}<span class="chip-sm">{{ b.badge.icon }} {{ b.badge.name }}</span>{% endfor %}</div>
+        <p class="field__help">شارات مهارة داخلية من أكاديمية كملنا، مو رخصة رسمية.</p>
+      {% endif %}
+      {% if qualifications %}
+        <h3 class="sub">مؤهلات رسمية موثّقة</h3>
+        {% for qf in qualifications %}<p>✔ {{ qf.title }}{% if qf.issuer %} — {{ qf.issuer }}{% endif %}</p>{% endfor %}
+      {% elif pro.kind == "referee" %}<p class="field__help">ما فيه مؤهل رسمي موثّق في ملفه.</p>{% endif %}
+    </article>
+    {% endif %}
+
+    <article class="card">
+      <h2 class="card__title">تقييمات العملاء</h2>
+      {% for r in reviews %}
+        <blockquote class="quote"><p><b class="num">{{ r.rating }}</b>★{% if r.comment %} «{{ r.comment }}»{% endif %}</p><small class="muted">{{ r.reviewer.first_name|default:r.reviewer }} · {{ r.created_at|date:"j/n/Y" }}</small>
+          {% if r.response %}<p class="muted">رد مقدم الخدمة: {{ r.response }}</p>{% endif %}</blockquote>
+      {% empty %}<p class="muted">ما فيه تقييمات للحين. التقييم يفتح بس بعد خدمة مكتملة.</p>{% endfor %}
+    </article>
+  </div>
+
+  <aside class="card mk-aside">
     {% if form %}
-      <h2 class="card__title">اطلب الخدمة</h2>
+      <h2 class="card__title">{% if service.needs_quote %}اطلب عرض سعر{% else %}اطلب الخدمة{% endif %}</h2>
       <form method="post" class="form form--tight" novalidate>
         {% csrf_token %}
-        {% include "partials/field.html" with field=form.needed_on %}
+        {% for error in form.non_field_errors %}<p class="field__error" role="alert">{{ error }}</p>{% endfor %}
+        {% if form.match %}{% include "partials/field.html" with field=form.match %}{% endif %}
+        {% if form.tournament %}{% include "partials/field.html" with field=form.tournament %}{% endif %}
+        <div class="form__row">{% include "partials/field.html" with field=form.needed_on %}{% include "partials/field.html" with field=form.start_time %}</div>
+        {% include "partials/field.html" with field=form.duration_minutes %}
+        {% include "partials/field.html" with field=form.location %}
+        {% if form.design %}{% include "partials/field.html" with field=form.design %}<p class="field__help"><a href="{% url 'kits:create' %}">صمّم طقمك</a> وأرفقه مع الطلب.</p>{% endif %}
+        {% if form.options %}<fieldset class="field"><legend>{{ form.options.label }}</legend>{% for box in form.options %}<label class="check">{{ box.tag }} <span>{{ box.choice_label }}</span></label>{% endfor %}</fieldset>{% endif %}
         {% include "partials/field.html" with field=form.details %}
-        <p class="field__help">الدفع والتفاصيل النهائية تتفق عليها مع مقدم الخدمة بعد ما يقبل.</p>
+        <p class="field__help">{% if service.needs_quote %}مقدم الخدمة يرسل لك عرض سعر، وما يثبت الحجز إلا بعد ما تقبله.{% else %}بعد ما يقبل مقدم الخدمة تأكد الحجز أنت.{% endif %} الدفع ما يتم في كملنا، تتفقون عليه بينكم.</p>
         <button class="btn btn--block" type="submit">أرسل الطلب</button>
       </form>
-    {% elif user.pk == service.provider_id %}
-      <p class="muted">هذي خدمتك.</p><a class="btn btn--ghost btn--block" href="{% url 'market:edit' service.pk %}">عدّلها</a>
+    {% elif is_owner %}
+      <p class="muted">هذي خدمتك.</p><a class="btn btn--ghost btn--block" href="{% url 'market:manage' service.pk %}">أدِرها</a>
+    {% elif user.is_authenticated %}
+      <p class="muted">حسابك ما يطلب خدمات من السوق.</p>
     {% else %}
       <a class="btn btn--block" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">سجّل دخول واطلب</a>
     {% endif %}

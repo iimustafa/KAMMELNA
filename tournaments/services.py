@@ -89,6 +89,9 @@ def cancel(tournament, *, by, reason=""):
         tournament.cancel_reason = reason
         tournament.save(update_fields=["status", "cancel_reason"])
         log(tournament, "cancelled", by, reason)
+        from market.services import event_cancelled
+
+        event_cancelled(tournament=tournament, reason=reason)
     after_commit(lambda: notices.tournament_cancelled(tournament))
     return tournament
 

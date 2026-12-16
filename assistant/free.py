@@ -42,10 +42,11 @@ def _functions(defs):
 
 FUNCTIONS = _functions(tools.TOOLS)
 ORGANIZER_FUNCTIONS = _functions(tools.ORGANIZER_TOOLS)
+PROVIDER_FUNCTIONS = _functions(tools.PROVIDER_TOOLS)
 
 
 def functions_for(user):
-    return ORGANIZER_FUNCTIONS if getattr(user, "is_organizer", False) else FUNCTIONS
+    return {"organizer": ORGANIZER_FUNCTIONS, "provider": PROVIDER_FUNCTIONS}.get(tools.audience(user), FUNCTIONS)
 
 
 def config():

@@ -46,20 +46,35 @@ def not_for_scouts(view_func):
     return wrapper
 
 
+DESK_NOTES = {
+    "organizer": "هالصفحة للاعبين. حساب المنظم يدير البطولات وطاقمها من لوحته.",
+    "provider": "هالصفحة للاعبين. حساب مقدم الخدمة يدير خدماته وطلباته من لوحته.",
+}
+
+
+def desk_note(user):
+    """Why a player-only page is closed to this account, or "" when it isn't."""
+    return DESK_NOTES.get(user.role, "") if user.is_authenticated and user.has_own_desk else ""
+
+
 def not_for_organizers(view_func):
-    """Pages that only make sense for a player (passport, my teams, scouts and privacy): organizers go back to their
-    own dashboard."""
+    """Pages that only make sense for a player (passport, my teams, scouts and privacy): organizers and service providers
+    go back to their own dashboard."""
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
-        if request.user.is_authenticated and request.user.is_organizer:
+        note = desk_note(request.user)
+        if note:
             from django.contrib import messages
             from django.shortcuts import redirect
 
-            messages.info(request, "هالصفحة للاعبين. حساب المنظم يدير البطولات وطاقمها من لوحته.")
+            messages.info(request, note)
             return redirect("player:home")
         return view_func(request, *args, **kwargs)
 
     return wrapper
+
+
+player_only = not_for_organizers
 
 
 def close_to_organizers(urlpatterns):

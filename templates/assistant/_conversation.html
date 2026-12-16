@@ -30,7 +30,7 @@
 <form method="post" action="{% url 'assistant:chat' %}" class="chat__form" data-chat-form>
   {% csrf_token %}
   <label class="sr-only" for="q{{ widget|yesno:'-w,' }}">سؤالك</label>
-  <textarea id="q{{ widget|yesno:'-w,' }}" name="question" rows="2" maxlength="600" placeholder="{% if user.is_organizer %}مثلاً: أبي حكام متاحين بالرياض لبطولتي{% else %}مثلاً: وش المباريات المتاحة يوم الجمعة بالرياض؟{% endif %}" required>{{ draft|default:"" }}</textarea>
+  <textarea id="q{{ widget|yesno:'-w,' }}" name="question" rows="2" maxlength="600" placeholder="{% if user.is_organizer %}مثلاً: أبي حكام متاحين بالرياض لبطولتي{% elif user.is_provider %}مثلاً: وش الطلبات اللي تنتظر ردي؟{% else %}مثلاً: وش المباريات المتاحة يوم الجمعة بالرياض؟{% endif %}" required>{{ draft|default:"" }}</textarea>
   <button class="btn" type="submit"><span data-idle>اسأل</span><span data-busy hidden>يدوّر…</span></button>
 </form>
-<p class="field__help">{% if user.is_organizer %}المساعد ما يقبل فرق ولا يعتمد نتائج ولا يرسل طلبات عنك، يعطيك الروابط وأنت تكمّل. ممكن يغلط، تأكد من التفاصيل في لوحة البطولة.{% else %}المساعد ما يحجز ولا يدفع عنك، يعطيك الروابط وأنت تكمّل. ممكن يغلط، تأكد من التفاصيل في صفحة المباراة أو الملعب.{% endif %}</p>
+<p class="field__help">{% if user.is_organizer %}المساعد ما يقبل فرق ولا يعتمد نتائج ولا يرسل طلبات عنك، يعطيك الروابط وأنت تكمّل. ممكن يغلط، تأكد من التفاصيل في لوحة البطولة.{% elif user.is_provider %}المساعد ما يقبل طلبات ولا يرسل عروض أسعار ولا يعدّل خدماتك، يعطيك الروابط وأنت تكمّل. ممكن يغلط، تأكد من التفاصيل في صفحة الطلب.{% else %}المساعد ما يحجز ولا يدفع عنك، يعطيك الروابط وأنت تكمّل. ممكن يغلط، تأكد من التفاصيل في صفحة المباراة أو الملعب.{% endif %}</p>

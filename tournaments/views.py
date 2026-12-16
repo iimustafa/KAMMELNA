@@ -105,6 +105,12 @@ def edit(request, pk):
     if request.method == "POST" and form.is_valid():
         form.save()
         services.log(tournament, "edited", request.user, "، ".join(form.changed_data))
+        moved = {"starts_on": "تاريخ البداية", "ends_on": "تاريخ النهاية", "city": "المدينة"}
+        changed = [label for field, label in moved.items() if field in form.changed_data]
+        if changed:
+            from market.services import event_changed
+
+            event_changed(tournament=tournament, note="تغيّر: " + "، ".join(changed))
         messages.success(request, "انحفظت التعديلات.")
         return redirect("tournaments:manage", tournament.pk)
     return render(request, "tournaments/form.html", {"section": "tournaments", "form": form, "t": tournament})

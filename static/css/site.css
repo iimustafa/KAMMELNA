@@ -1392,6 +1392,72 @@ a.bk:hover { box-shadow: inset 0 0 0 1px var(--mint); }
   .ai-panel { width: calc(100vw - 1.6rem); height: calc(100vh - 7rem); }
 }
 
+/* Sports services marketplace (Phase 6) */
+.status--quoted { background: var(--gold); color: #1a1300; }
+.status--confirmed { background: var(--mint); color: var(--mint-ink); }
+.status--in_progress { background: var(--vio-2); color: #fff; }
+.mk-card { position: relative; padding: 0; }
+.mk-card__link { display: grid; gap: .55rem; align-content: start; padding: 1.1rem 1.2rem; color: inherit; }
+.mk-card__img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.mk-card__cmp { position: absolute; bottom: .7rem; inset-inline-end: 1rem; font-size: .82rem; }
+.mk-compare { display: flex; justify-content: flex-end; margin-bottom: .8rem; }
+.mk-table-wrap { overflow-x: auto; }
+.mk-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.mk-table th, .mk-table td { padding: .7rem .8rem; text-align: start; border-bottom: 1px solid var(--line); vertical-align: top; }
+.mk-table thead th { font-family: var(--display); font-weight: 800; }
+.mk-table tbody th { color: var(--mute); font-weight: 600; white-space: nowrap; }
+.mk-aside { position: sticky; top: 90px; align-self: start; }
+.mk-voice { display: grid; gap: .35rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+.mk-voice audio { width: 100%; }
+.mk-listing { display: grid; grid-template-columns: 1fr auto; gap: .5rem 1rem; align-items: center; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+.mk-listing > div:first-child { display: grid; }
+.mk-listing .row-actions { grid-column: 1 / -1; display: flex; gap: .4rem; flex-wrap: wrap; }
+.mk-act > summary { list-style: none; cursor: pointer; }
+.mk-act > summary::-webkit-details-marker { display: none; }
+.mk-act[open] > summary { margin-bottom: .8rem; }
+.dash-main .card form + form { margin-top: .5rem; }
+.mk-log { list-style: none; padding: 0; display: grid; gap: .6rem; border-inline-start: 2px solid var(--line-2); padding-inline-start: 1rem; }
+.mk-log li { display: grid; position: relative; }
+.mk-log li::before { content: ""; position: absolute; inset-inline-start: calc(-1rem - 5px); top: .55rem; width: 8px; height: 8px; background: var(--mint); }
+
+/* Jersey customizer */
+.kit-editor { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); gap: 1.4rem; align-items: start; }
+.kit-stage { position: sticky; top: 90px; display: grid; gap: 1rem; }
+.kit-toolbar { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.kit-toolbar__group { display: flex; gap: .4rem; flex-wrap: wrap; }
+.seg__btn { padding: .45rem 1rem; color: var(--mute); font-weight: 600; background: none; border: 0; cursor: pointer; font: inherit; }
+.seg__btn.is-on { background: var(--mint); color: var(--mint-ink); }
+.kit-canvas { display: grid; gap: 1rem; justify-items: center; padding: 1rem; background: radial-gradient(circle at 50% 30%, var(--panel-3), var(--panel) 70%); box-shadow: inset 0 0 0 1px var(--line); min-height: 420px; }
+.kit-canvas--both { grid-template-columns: 1fr 1fr; }
+.kit-svg { width: 100%; max-width: 420px; height: auto; }
+.kit-controls details { border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
+.kit-controls summary { cursor: pointer; }
+.kit-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: .4rem; }
+.kit-tpl { position: relative; }
+.kit-tpl input { position: absolute; opacity: 0; }
+.kit-tpl span { display: block; padding: .5rem; text-align: center; font-size: .85rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); cursor: pointer; }
+.kit-tpl input:checked + span { box-shadow: inset 0 0 0 2px var(--mint); color: var(--mint); }
+.kit-tpl input:focus-visible + span { outline: 2px solid var(--vio-2); outline-offset: 2px; }
+.kit-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: .5rem; margin-bottom: .8rem; }
+.kit-colors label { display: flex; align-items: center; gap: .5rem; font-size: .88rem; }
+.kit-colors input[type=color] { width: 38px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+.kit-save { display: grid; gap: .8rem; }
+.kit-previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+.kit-previews img { width: 100%; height: auto; background: var(--panel-2); }
+.kit-previews figcaption { text-align: center; font-size: .85rem; }
+.kit-swatches { display: flex; flex-wrap: wrap; gap: .5rem .9rem; margin: .4rem 0 1rem; }
+.kit-swatch { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; }
+.kit-swatch i { width: 16px; height: 16px; box-shadow: 0 0 0 1px var(--line-2); }
+.kit-swatch code { color: var(--faint); font-size: .78rem; }
+.kit-card__img { width: 100%; aspect-ratio: 400 / 490; object-fit: contain; background: var(--panel-3); }
+.kit-card__swatches { display: flex; height: 70px; }
+.kit-card__swatches i { flex: 1; }
+@media (max-width: 900px) {
+  .kit-editor { grid-template-columns: 1fr; }
+  .kit-stage { position: static; }
+  .mk-aside { position: static; }
+}
+
 /* Tournament rules, numbered by section */
 .t-rules + .t-rules { margin-top: 1.2rem; }
 .t-rules h3 { font-family: var(--display); font-size: .95rem; color: var(--mint); margin: 0 0 .6rem; }

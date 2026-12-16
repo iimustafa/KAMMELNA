@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from .agent import AssistantUnavailable, ask
 from .models import Conversation
 from .suggestions import follow_ups
+from .tools import audience
 
 EXAMPLES = [
     "ابحث لي عن مباراة كرة قدم اليوم بالرياض",
@@ -25,8 +26,17 @@ ORGANIZER_EXAMPLES = [
 ]
 
 
+PROVIDER_EXAMPLES = [
+    "وش الطلبات اللي تنتظر ردي؟",
+    "وش حجوزاتي هالأسبوع؟",
+    "كم يسعّرون المصورين في الرياض؟",
+    "وش رأي العملاء فيني؟",
+    "متى يتأكد الحجز وكيف أرسل عرض سعر؟",
+]
+
+
 def _examples(user):
-    return ORGANIZER_EXAMPLES if user.is_organizer else EXAMPLES
+    return {"organizer": ORGANIZER_EXAMPLES, "provider": PROVIDER_EXAMPLES}.get(audience(user), EXAMPLES)
 
 
 def _over_limit(user):
@@ -68,7 +78,7 @@ def _context(request, conversation, **extra):
     return {
         "section": "assistant", "conversation": conversation if conversation is None or conversation.pk else None,
         "examples": _examples(request.user), "full": full,
-        "follow_ups": follow_ups(last.get("tools"), organizer=request.user.is_organizer)
+        "follow_ups": follow_ups(last.get("tools"), audience=audience(request.user))
                       if last.get("role") == "assistant" and not full else [],
         **extra,
     }

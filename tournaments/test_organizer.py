@@ -259,7 +259,7 @@ class OrganizerWidgetAndMarketTests(CupCase):
         Service.objects.create(provider=provider, category="photographer", title="مصور السوق", description="تصوير",
                                city="الرياض", price=300)
         Service.objects.create(provider=provider, category="referee", title="حكم موقف", description="حكم",
-                               city="الرياض", price=100, is_active=False)
+                               city="الرياض", price=100, status=Service.Status.PAUSED)
         rows = assistant_tools.search_crew(self.organizer, "referee", "الرياض")["crew"]
         self.assertEqual([r["name"] for r in rows], ["حكم السوق"])
         self.assertEqual(rows[0]["source"], "السوق الرياضي")
