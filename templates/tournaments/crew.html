@@ -1,0 +1,88 @@
+{% extends "player/base.html" %}
+
+{% block title %}طاقم {{ t.name }} | كملنا{% endblock %}
+
+{% block panel %}
+{% include "tournaments/_head.html" %}
+
+<div class="o-grid">
+  <section class="card">
+    <div class="card__head"><h2 class="card__title">طاقم البطولة</h2><span class="chip-sm"><span class="num">{{ confirmed|length }}</span> مؤكد</span></div>
+    {% for i in confirmed %}
+      <div class="invite">
+        {% if i.profile.avatar %}<img class="avatar avatar--sm" src="{{ i.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--sm" aria-hidden="true">{{ i.profile.icon }}</span>{% endif %}
+        <div class="invite__body">
+          <b><a href="{{ i.profile.get_absolute_url }}">{{ i.profile.display_name }}</a></b>
+          <small class="muted">{{ i.get_service_type_display }} · {{ i.starts_at|date:"j/n H:i" }} · {{ i.get_status_display }}</small>
+          {% if i.review %}<small class="muted">تقييمك: <span class="num">{{ i.review.rating }}</span>★{% if i.review.comment %} · «{{ i.review.comment|truncatechars:80 }}»{% endif %}</small>{% endif %}
+        </div>
+        {% if i.status == "completed" and not i.review %}
+          <form method="post" action="{% url 'professionals:review' i.pk %}" class="fx__form">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+            <select name="rating" required aria-label="التقييم"><option value="">قيّم</option>{% for n in "54321" %}<option value="{{ n }}">{{ n }} ★</option>{% endfor %}</select>
+            <input type="text" name="comment" maxlength="800" placeholder="رأيك في شغله (لو تبي)" aria-label="رأيك">
+            <button class="btn btn--sm" type="submit">أرسل التقييم</button>
+          </form>
+        {% elif i.status == "accepted" %}
+          <a class="btn btn--ghost btn--sm" href="{{ i.get_absolute_url }}">{% if i.starts_at < now %}أكّد إنه خلص وقيّمه{% else %}التفاصيل والتواصل{% endif %}</a>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p class="muted">ما فيه أحد مؤكد للحين. ادعُ حكام ومعلقين ومصورين من تحت، وأول ما يقبلون يطلعون هنا وفي صفحة البطولة.</p>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2 class="card__title">طلبات تنتظر ردهم</h2>
+    {% for i in waiting %}
+      <a class="mini-row" href="{{ i.get_absolute_url }}"><span aria-hidden="true">{{ i.profile.icon }}</span><span>{{ i.profile.display_name }}</span><small class="muted">{{ i.get_service_type_display }} · أرسلته {{ i.created_at|date:"j/n" }}</small></a>
+    {% empty %}<p class="muted">ما فيه طلبات معلقة.</p>{% endfor %}
+    {% if closed %}
+      <h3 class="sub">اعتذروا أو انلغت</h3>
+      {% for i in closed %}<a class="mini-row" href="{{ i.get_absolute_url }}"><span aria-hidden="true">{{ i.profile.icon }}</span><span>{{ i.profile.display_name }}</span><small class="muted">{{ i.get_status_display }}</small></a>{% endfor %}
+    {% endif %}
+  </section>
+</div>
+
+{% if can_invite %}
+<section class="card">
+  <div class="card__head"><h2 class="card__title">أضف للطاقم</h2><div class="head-row__actions"><a class="link-arrow" href="{% url 'professionals:discover' %}?kind={{ kind }}">كل طاقم المباريات ←</a><a class="link-arrow" href="{% url 'market:list' %}?category={{ kind }}&tournament={{ t.pk }}">اطلب من السوق الرياضي ←</a></div></div>
+  <nav class="cat-pills" aria-label="نوع الطاقم">
+    {% for value, label in kinds %}<a href="?kind={{ value }}" class="{% if kind == value %}is-on{% endif %}">{{ label }}</a>{% endfor %}
+  </nav>
+  <form method="get" class="o-filters">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <label class="o-filters__f">المدينة <select name="city"><option value="">مدينة البطولة ({{ t.city }})</option>{% for c in cities %}<option value="{{ c }}"{% if c == city %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+    <label class="o-filters__f">بحث <input type="search" name="q" value="{{ q }}" placeholder="الاسم"></label>
+    <button class="btn btn--sm" type="submit">ابحث</button>
+  </form>
+  {% for p in candidates %}
+    <div class="invite">
+      {% if p.avatar %}<img class="avatar avatar--sm" src="{{ p.avatar.url }}" alt="">{% else %}<span class="avatar avatar--sm" aria-hidden="true">{{ p.icon }}</span>{% endif %}
+      <div class="invite__body">
+        <b><a href="{{ p.get_absolute_url }}">{{ p.display_name }}</a>{% if p.verification == "verified" %} <span class="chip-sm chip-sm--on">✔ موثّق</span>{% endif %}</b>
+        <small class="muted">{{ p.city }}{% if p.years_experience %} · <span class="num">{{ p.years_experience }}</span> سنة خبرة{% endif %} · {{ p.get_availability_display }} · {% if p.score %}<span class="num">{{ p.score|floatformat:1 }}</span>★ من <span class="num">{{ p.reviews_count }}</span> عمل{% else %}ما فيه تقييمات للحين{% endif %}{% if p.price_from %} · يبدأ من <span class="num">{{ p.price_from|floatformat:"-2" }}</span> ر.س{% endif %}</small>
+      </div>
+      <details class="crew-invite">
+        <summary class="btn btn--sm">ادعه</summary>
+        <form method="post" class="form form--tight">
+          {% csrf_token %}<input type="hidden" name="profile" value="{{ p.pk }}">
+          <div class="form__row">
+            <div class="field"><label for="service-{{ p.pk }}">المهمة</label><select name="service" id="service-{{ p.pk }}">{% for value, label in services %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+            <div class="field"><label for="at-{{ p.pk }}">من متى؟</label><input type="datetime-local" name="starts_at" id="at-{{ p.pk }}" value="{{ default_start }}" required></div>
+          </div>
+          <div class="form__row">
+            <div class="field"><label for="price-{{ p.pk }}">السعر المتفق عليه <span class="field__optional">(لو فيه)</span></label><input type="number" name="price" id="price-{{ p.pk }}" min="0" step="0.01" inputmode="decimal"></div>
+            <div class="field"><label for="contact-{{ p.pk }}">طريقة التواصل معك <span class="field__optional">(تطلع له بعد القبول)</span></label><input type="text" name="contact" id="contact-{{ p.pk }}" maxlength="160"></div>
+          </div>
+          <div class="field"><label for="note-{{ p.pk }}">وش تحتاج بالضبط؟ <span class="field__optional">(لو تبي)</span></label><textarea name="note" id="note-{{ p.pk }}" rows="2" maxlength="1000" placeholder="مثلاً: تحكيم مباريات دور الثمانية، كل مباراة ٥٠ دقيقة."></textarea></div>
+          <button class="btn btn--sm" type="submit">أرسل الطلب</button>
+        </form>
+      </details>
+    </div>
+  {% empty %}
+    <p class="muted">ما لقينا أحد متاح بهالبحث. جرّب مدينة ثانية أو اسم ثاني.</p>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

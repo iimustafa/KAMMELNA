@@ -8,7 +8,11 @@
     <h1 class="d o-title">فرقي</h1>
     <p class="muted">فرقك، دعواتك، وفرق ثانية تقدر تنضم لها.</p>
   </div>
-  <a class="btn" href="{% url 'teams:create' %}">+ أسس فريق</a>
+  <div class="head-row__actions">
+    <a class="btn btn--ghost" href="{% url 'teams:invites' %}">الدعوات{% if invites %} <span class="num">{{ invites|length }}</span>{% endif %}</a>
+    <a class="btn btn--ghost" href="{% url 'teams:discover' %}">استكشف الفرق</a>
+    <a class="btn" href="{% url 'teams:create' %}">+ أسس فريق</a>
+  </div>
 </div>
 
 {% if invites %}
@@ -30,11 +34,12 @@
 {% if teams %}
   <div class="t-grid">
     {% for team in teams %}
-      <a class="t-card" href="{{ team.get_absolute_url }}">
+      <a class="t-card" href="{% url 'teams:dashboard' team.pk %}">
         {% if team.logo %}<img class="avatar avatar--lg" src="{{ team.logo.url }}" alt="">{% else %}<span class="avatar avatar--lg">{{ team.initials }}</span>{% endif %}
         <b>{{ team.name }}</b>
         <small class="muted">{{ team.city }} · <span class="num">{{ team.members }}</span> لاعب</small>
-        {% if team.captain_id == user.pk %}<span class="chip-sm chip-sm--on">أنت القائد</span>{% else %}<span class="chip-sm">القائد: {{ team.captain.first_name|default:team.captain }}</span>{% endif %}
+        {% if team.captain_id == user.pk %}<span class="chip-sm chip-sm--on">أنت القائد</span>{% elif team.my_role == "vice" %}<span class="chip-sm chip-sm--on">نائب القائد</span>{% else %}<span class="chip-sm">القائد: {{ team.captain.first_name|default:team.captain }}</span>{% endif %}
+        {% if not team.is_active %}<span class="tag tag--xs tag--dark">موقوف</span>{% endif %}
       </a>
     {% endfor %}
   </div>
@@ -49,7 +54,7 @@
 
 <section class="card">
   <div class="card__head">
-    <h2 class="card__title">استكشف الفرق</h2>
+    <h2 class="card__title">استكشف الفرق <a class="link-arrow" href="{% url 'teams:discover' %}">الكل ←</a></h2>
     <form method="get" class="o-filters o-filters--inline"><input type="search" name="q" value="{{ q }}" placeholder="اسم الفريق أو المدينة" aria-label="ابحث عن فريق"><button class="btn btn--sm btn--ghost" type="submit">ابحث</button></form>
   </div>
   <div class="t-grid">

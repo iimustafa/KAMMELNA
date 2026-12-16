@@ -1,0 +1,58 @@
+{% extends "player/base.html" %}
+{% block title %}ملف {{ kind_label }} | كملنا{% endblock %}
+{% block panel %}
+<div class="o-narrow">
+  <h1 class="d o-title">{% if pro %}عدّل ملف {{ kind_label }}{% else %}سوّ ملف {{ kind_label }}{% endif %}</h1>
+  {% if not can_publish %}<div class="card pro-note"><span class="muted">تقدر تحفظ ملفك وتتدرّب، بس ما ينشر للناس إلا للي عمره ١٨ وفوق وعنده تاريخ ميلاد في ملفه.</span></div>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="card form" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+    <div class="form__row">{% include "partials/field.html" with field=form.display_name %}{% include "partials/field.html" with field=form.city %}</div>
+    {% include "partials/field.html" with field=form.avatar %}
+    <div class="form__row">{% include "partials/field.html" with field=form.service_cities %}{% include "partials/field.html" with field=form.years_experience %}</div>
+    {% include "partials/field.html" with field=form.bio %}
+    {% include "partials/field.html" with field=form.specialties %}
+    {% if form.languages %}{% include "partials/field.html" with field=form.languages %}{% endif %}
+    {% include "partials/field.html" with field=form.competitions %}
+    <div class="form__row">{% include "partials/field.html" with field=form.availability %}{% include "partials/field.html" with field=form.availability_note %}</div>
+    <div class="form__row">{% include "partials/field.html" with field=form.price_from %}{% include "partials/field.html" with field=form.price_note %}</div>
+    {% include "partials/field.html" with field=form.contact_info %}
+    <label class="check">{{ form.is_published }} <span>{{ form.is_published.label }}</span></label>
+    {% if form.show_assessments %}<label class="check">{{ form.show_assessments }} <span>{{ form.show_assessments.label }}</span></label>{% endif %}
+    <div class="form__actions"><a class="btn btn--ghost" href="{% url 'professionals:dashboard' %}">رجوع</a><button class="btn" type="submit">احفظ</button></div>
+  </form>
+
+  {% if pro %}
+  <article class="card">
+    <h2 class="card__title">خبراتك</h2>
+    <p class="field__help">تطلع في ملفك على إنها «يذكرها بنفسه» لين توثّقها الإدارة.</p>
+    {% for w in pro.work.all %}
+      <div class="mini-row mini-row--wide"><span><b>{{ w.title }}</b>{% if w.year %} <small class="num">{{ w.year }}</small>{% endif %}</span>{% if w.is_verified %}<span class="chip-sm chip-sm--on">موثّقة</span>{% endif %}
+        <form method="post" action="{% url 'professionals:delete_work' kind w.pk %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">احذف</button></form></div>
+    {% endfor %}
+    <form method="post" action="{% url 'professionals:add_work' kind %}" class="form form--tight">
+      {% csrf_token %}
+      <div class="form__row">{% include "partials/field.html" with field=work_form.title %}{% include "partials/field.html" with field=work_form.year %}</div>
+      {% include "partials/field.html" with field=work_form.description %}
+      <div class="form__actions"><button class="btn btn--ghost btn--sm" type="submit">أضف خبرة</button></div>
+    </form>
+  </article>
+
+  <article class="card">
+    <h2 class="card__title">مؤهلات رسمية</h2>
+    <p class="field__help">ارفع شهادة أو رخصة من جهة رسمية. المستند يشوفه فريق كملنا بس، وما يطلع المؤهل في ملفك إلا بعد ما يتوثّق.</p>
+    {% for q in pro.qualifications.all %}
+      <div class="mini-row mini-row--wide"><span><b>{{ q.title }}</b> <small class="muted">{{ q.issuer }}</small></span><span class="status status--{% if q.status == 'verified' %}accepted{% elif q.status == 'rejected' %}declined{% else %}pending{% endif %}">{{ q.get_status_display }}</span>
+        <a class="link-arrow" href="{% url 'professionals:qualification_document' q.pk %}" target="_blank" rel="noopener">المستند</a></div>
+    {% endfor %}
+    <form method="post" action="{% url 'professionals:add_qualification' kind %}" enctype="multipart/form-data" class="form form--tight">
+      {% csrf_token %}
+      <div class="form__row">{% include "partials/field.html" with field=qualification_form.title %}{% include "partials/field.html" with field=qualification_form.issuer %}</div>
+      <div class="form__row">{% include "partials/field.html" with field=qualification_form.year %}
+        <div class="field"><label for="{{ qualification_form.document.id_for_label }}">{{ qualification_form.document.label }}</label>{{ qualification_form.document }}<small class="field__help">PDF أو JPG أو PNG، حدها ٨ ميقا.</small></div></div>
+      <div class="form__actions"><button class="btn btn--ghost btn--sm" type="submit">أرسل للتوثيق</button></div>
+    </form>
+  </article>
+  {% endif %}
+</div>
+{% endblock %}

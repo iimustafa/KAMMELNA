@@ -1,0 +1,38 @@
+{% extends "player/base.html" %}
+
+{% block title %}{{ person.get_full_name|default:person.username }} في السوق الرياضي | كملنا{% endblock %}
+
+{% block panel %}
+<a class="link-arrow" href="{% url 'market:list' %}">→ السوق الرياضي</a>
+{% with p=person.profile %}
+<header class="card t-hero">
+  {% if p.avatar %}<img class="avatar avatar--xl" src="{{ p.avatar.url }}" alt="">{% else %}<span class="avatar avatar--xl">{{ person.initials }}</span>{% endif %}
+  <div class="t-hero__id">
+    <span class="tag tag--mint">مقدم خدمات</span>
+    <h1 class="d o-title">{{ person.get_full_name|default:person.username }}</h1>
+    <p class="muted">{% if p.city %}{{ p.city }} · {% endif %}{% if rating %}<b class="num">{{ rating }}</b>★ من <span class="num">{{ reviews_count }}</span> تقييم{% else %}ما فيه تقييمات للحين{% endif %} · <span class="num">{{ done }}</span> خدمة مكتملة</p>
+  </div>
+</header>
+{% if p.bio %}<article class="card"><h2 class="card__title">نبذة</h2><p class="bio">{{ p.bio|linebreaksbr }}</p></article>{% endif %}
+{% endwith %}
+
+{% if crew %}
+<article class="card">
+  <h2 class="card__title">ملفاته في طاقم المباريات</h2>
+  <div class="chips chips--lg">{% for c in crew %}<a class="chip-link" href="{{ c.get_absolute_url }}">{{ c.icon }} {{ c.get_kind_display }}: {{ c.display_name }}</a>{% endfor %}</div>
+</article>
+{% endif %}
+
+<h2 class="card__title">خدماته</h2>
+{% if listings %}
+  <div class="m-grid">{% for s in listings %}{% include "market/_card.html" %}{% endfor %}</div>
+{% else %}<p class="muted">ما عنده خدمات معروضة حاليًا.</p>{% endif %}
+
+<article class="card">
+  <h2 class="card__title">تقييمات العملاء</h2>
+  {% for r in reviews %}
+    <blockquote class="quote"><p><b class="num">{{ r.rating }}</b>★{% if r.comment %} «{{ r.comment }}»{% endif %}</p><small class="muted">{{ r.reviewer.first_name|default:r.reviewer }} · {{ r.service.title }} · {{ r.created_at|date:"j/n/Y" }}</small>
+      {% if r.response %}<p class="muted">رده: {{ r.response }}</p>{% endif %}</blockquote>
+  {% empty %}<p class="muted">ما فيه تقييمات للحين.</p>{% endfor %}
+</article>
+{% endblock %}

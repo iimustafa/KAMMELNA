@@ -1,0 +1,24 @@
+{% extends "player/base.html" %}
+
+{% block title %}مصمم الأطقم | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div><h1 class="d o-title">مصمم الأطقم</h1><p class="muted">صمّم طقم فريقك، شوفه من قدام ومن ورا، ونزّله صورة أو أرسله لمصمم في السوق.</p></div>
+  <div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'market:list' %}?category=kit_designer">مصممين الأطقم</a><a class="btn" href="{% url 'kits:create' %}">صمّم طقم جديد</a></div>
+</div>
+{% if designs %}
+  <div class="m-grid">
+    {% for d in designs %}
+      <a class="m-card kit-card" href="{{ d.get_absolute_url }}">
+        <div class="m-card__top"><b>{{ d.name }}</b><span class="tag tag--dark">{{ d.get_kit_type_display }}</span></div>
+        {% if d.preview %}<img class="kit-card__img" src="{% url 'kits:file' d.pk 'front' %}" alt="معاينة {{ d.name }}" loading="lazy">
+        {% else %}<div class="kit-card__swatches">{% for key, value in d.colors.items %}{% if forloop.counter <= 4 %}<i style="background: {{ value }}"></i>{% endif %}{% endfor %}</div>{% endif %}
+        <small class="muted">{% if d.team %}{{ d.team.name }} · {% endif %}{{ d.get_visibility_display }}{% if d.owner_id != user.pk %} · من {{ d.owner.first_name|default:d.owner }}{% endif %} · {{ d.updated_at|timesince }}</small>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-box"><span class="empty-box__icon">✦</span><h2>ما عندك تصاميم للحين</h2><p class="muted">ابدأ من قالب جاهز وغيّر الألوان والنقشة والاسم والرقم.</p><a class="btn" href="{% url 'kits:create' %}">صمّم أول طقم</a></div>
+{% endif %}
+{% endblock %}

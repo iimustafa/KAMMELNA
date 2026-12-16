@@ -1,0 +1,72 @@
+{% extends "player/base.html" %}
+{% block title %}معرض صوري | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div><h1 class="d o-title">معرض صوري</h1><span class="muted">الأصل محفوظ عندك بس. الناس يشوفون نسخة مصغّرة عليها اسمك.</span></div>
+  <div class="head-row__actions"><a class="btn btn--ghost" href="{{ pro.get_absolute_url }}">شوف ملفك</a></div>
+</div>
+
+<div class="o-grid o-grid--side">
+  <div class="dash-main">
+    <div class="cat-pills">
+      <a class="{% if not show_archived %}is-on{% endif %}" href="?">الصور</a>
+      <a class="{% if show_archived %}is-on{% endif %}" href="?archived=1">المؤرشفة</a>
+    </div>
+    {% if items %}
+    <div class="gallery gallery--manage">
+      {% for it in items %}
+      <figure>
+        <a href="{% url 'professionals:item_edit' it.pk %}"><img src="{% url 'professionals:photo' it.pk 'thumb' %}" alt="{{ it.title }}" loading="lazy"></a>
+        <figcaption>
+          <span>{{ it.title|default:"بدون عنوان" }}{% if it.is_featured %} ★{% endif %}{% if not it.is_public %} <span class="chip-sm">مخفية</span>{% endif %}{% if it.is_hidden_by_staff %} <span class="chip-sm">أخفتها الإدارة</span>{% endif %}</span>
+          <small class="muted">{% if it.album %}{{ it.album.title }}{% endif %}</small>
+          <div class="row-actions">
+            {% if not show_archived %}
+            <form method="post" action="{% url 'professionals:item_action' it.pk 'up' %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit" aria-label="قدّمها">▲</button></form>
+            <form method="post" action="{% url 'professionals:item_action' it.pk 'down' %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit" aria-label="أخّرها">▼</button></form>
+            <form method="post" action="{% url 'professionals:item_action' it.pk 'feature' %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">{% if it.is_featured %}شيل التمييز{% else %}ميّزها{% endif %}</button></form>
+            <form method="post" action="{% url 'professionals:item_action' it.pk 'archive' %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">أرشف</button></form>
+            {% else %}
+            <form method="post" action="{% url 'professionals:item_action' it.pk 'restore' %}">{% csrf_token %}<input type="hidden" name="next" value="?archived=1"><button class="btn btn--ghost btn--sm" type="submit">رجّعها</button></form>
+            <form method="post" action="{% url 'professionals:item_action' it.pk 'delete' %}" onsubmit="return confirm('تحذف الصورة نهائيًا؟')">{% csrf_token %}<input type="hidden" name="next" value="?archived=1"><button class="btn btn--ghost btn--sm" type="submit">احذف نهائيًا</button></form>
+            {% endif %}
+          </div>
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-box"><span class="empty-box__icon" aria-hidden="true">▦</span><p>{% if show_archived %}ما فيه صور مؤرشفة.{% else %}ارفع أول صورك من الجنب.{% endif %}</p></div>
+    {% endif %}
+  </div>
+
+  <aside class="dash-main">
+    <form method="post" enctype="multipart/form-data" class="card form form--tight">
+      {% csrf_token %}
+      <h2 class="card__title">ارفع صور</h2>
+      <div class="field{% if upload.photos.errors %} field--error{% endif %}">
+        <label for="{{ upload.photos.id_for_label }}">{{ upload.photos.label }}</label>
+        {{ upload.photos }}
+        <small class="field__help">JPG أو PNG أو WEBP، حد الصورة {{ photo_max_mb|default:"١٥" }} ميقا، وأكثر شي ١٢ صورة كل مرة.</small>
+        {% for e in upload.photos.errors %}<small class="field__error">{{ e }}</small>{% endfor %}
+      </div>
+      {% include "partials/field.html" with field=upload.album %}
+      {% include "partials/field.html" with field=upload.category %}
+      <button class="btn" type="submit">ارفع</button>
+    </form>
+
+    <article class="card">
+      <h2 class="card__title">الألبومات</h2>
+      {% for a in albums %}<div class="mini-row mini-row--wide"><a href="{% url 'professionals:album_edit' a.pk %}">{{ a.title }}</a>{% if not a.is_public %}<span class="chip-sm">مخفي</span>{% endif %}</div>{% empty %}<p class="muted">ما عندك ألبومات.</p>{% endfor %}
+      <details>
+        <summary class="btn btn--ghost btn--sm">ألبوم جديد</summary>
+        <form method="post" class="form form--tight">
+          {% csrf_token %}
+          {% for field in album_form %}{% if field.name == "is_public" %}<label class="check">{{ field }} <span>{{ field.label }}</span></label>{% else %}{% include "partials/field.html" %}{% endif %}{% endfor %}
+          <button class="btn btn--sm" type="submit">أضف الألبوم</button>
+        </form>
+      </details>
+    </article>
+  </aside>
+</div>
+{% endblock %}

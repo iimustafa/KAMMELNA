@@ -1,0 +1,43 @@
+{% extends "player/base.html" %}
+
+{% block title %}دعوات الفرق | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">دعوات الفرق</h1>
+    <p class="muted">الفرق اللي تبيك معها. ردك يوصل للي دعاك.</p>
+  </div>
+  <div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'teams:mine' %}">فرقي</a></div>
+</div>
+
+{% if pending %}
+<section class="card attention">
+  <h2 class="card__title">تنتظر ردك</h2>
+  {% for invite in pending %}
+    <div class="invite">
+      {% if invite.team.logo %}<img class="avatar avatar--sm" src="{{ invite.team.logo.url }}" alt="">{% else %}<span class="avatar avatar--sm">{{ invite.team.initials }}</span>{% endif %}
+      <div class="invite__body">
+        <b>{% if invite.team.is_public %}<a href="{{ invite.team.get_absolute_url }}">{{ invite.team.name }}</a>{% else %}{{ invite.team.name }}{% endif %}</b>
+        <small class="muted">من {{ invite.invited_by.get_full_name|default:invite.invited_by }} · {{ invite.team.city }} · <span class="num">{{ invite.members }}</span> لاعب · القائد {{ invite.team.captain.first_name|default:invite.team.captain }}</small>
+      </div>
+      <div class="row-actions">
+        <form method="post" action="{% url 'teams:answer' invite.pk %}">{% csrf_token %}<input type="hidden" name="accept" value="1"><button class="btn btn--sm" type="submit">اقبل</button></form>
+        <form method="post" action="{% url 'teams:answer' invite.pk %}">{% csrf_token %}<input type="hidden" name="accept" value="0"><input type="hidden" name="next" value="invites"><button class="btn btn--sm btn--ghost" type="submit">ارفض</button></form>
+      </div>
+    </div>
+  {% endfor %}
+</section>
+{% else %}
+  <div class="empty-box empty-box--sm"><span class="empty-box__icon">◉</span><h2>ما عندك دعوات جديدة</h2><p class="muted">دوّر على فريق يناسبك.</p><a class="btn" href="{% url 'teams:discover' %}">استكشف الفرق</a></div>
+{% endif %}
+
+{% if history %}
+<section class="card">
+  <h2 class="card__title">دعوات سابقة</h2>
+  {% for invite in history %}
+    <p class="mini-row"><span class="status status--{{ invite.status }} tag tag--xs">{{ invite.get_status_display }}</span><span>{{ invite.team.name }}</span><small class="muted">{{ invite.created_at|date:"j/n/Y" }}</small></p>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

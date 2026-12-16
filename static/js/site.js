@@ -133,6 +133,20 @@
       if (!confirm(form.dataset.confirm)) e.preventDefault();
     });
   });
+  // A submit button can ask for its own confirmation (e.g. "save" vs "save and confirm" in one form).
+  document.querySelectorAll("button[data-confirm]").forEach(function (button) {
+    button.addEventListener("click", function (e) {
+      if (!confirm(button.dataset.confirm)) e.preventDefault();
+    });
+  });
+  // "Select all" for a group of checkboxes: <button data-check-all="field_name">.
+  document.querySelectorAll("[data-check-all]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var boxes = button.closest("form").querySelectorAll('input[type=checkbox][name="' + button.dataset.checkAll + '"]');
+      var all = Array.prototype.every.call(boxes, function (b) { return b.checked; });
+      boxes.forEach(function (b) { b.checked = !all; });
+    });
+  });
 
   // Send each POST form once. A double-click would otherwise post twice: after a login the second
   // request carries a rotated CSRF token (403), and a second booking request hits the slot just taken.
@@ -232,11 +246,11 @@
     });
   });
 
-  // Assistant: example questions, busy state, and keep the latest answer in view.
-  var chat = document.querySelector("[data-chat-form]");
+  // Assistant page: example questions, busy state, and keep the latest answer in view.
+  var chat = document.querySelector(".chat-page [data-chat-form]");
   if (chat) {
     var box = chat.querySelector("textarea");
-    document.querySelectorAll("[data-ask]").forEach(function (b) {
+    document.querySelectorAll(".chat-page [data-ask]").forEach(function (b) {
       b.addEventListener("click", function () { box.value = b.dataset.ask; chat.requestSubmit ? chat.requestSubmit() : chat.submit(); });
     });
     box.addEventListener("keydown", function (e) {
@@ -246,19 +260,87 @@
       var idle = chat.querySelector("[data-idle]"), busy = chat.querySelector("[data-busy]");
       if (idle && busy) { idle.hidden = true; busy.hidden = false; }
     });
-    var log = document.querySelector(".chat__log");
+    var log = document.querySelector(".chat-page .chat__log");
     if (log) log.scrollTop = log.scrollHeight;
   }
 
-  document.querySelectorAll("[data-event-form]").forEach(function (form) {
-    var kind = form.querySelector("[data-kind]");
-    var assist = form.querySelector("[data-assist]");
-    function sync() {
-      var goal = kind.value === "goal";
-      assist.hidden = !goal;
-      if (!goal) assist.querySelector("select").value = "";
+  // Assistant window: the logo button opens a chat panel that talks to the server with fetch.
+  var ai = document.querySelector("[data-ai]");
+  if (ai) {
+    var panel = ai.querySelector("[data-ai-panel]"), body = ai.querySelector("[data-ai-body]");
+    var toggle = ai.querySelector("[data-ai-toggle]"), loaded = false, busy = false;
+    var headers = { "X-Requested-With": "fetch" };
+
+    function show(html) {
+      body.innerHTML = html;
+      var log = body.querySelector(".chat__log");
+      if (log) log.scrollTop = log.scrollHeight;
+      var box = body.querySelector("textarea");
+      if (box && !panel.hidden) box.focus();
     }
-    kind.addEventListener("change", sync);
-    sync();
-  });
+    function fail() {
+      body.insertAdjacentHTML("beforeend", '<p class="alert" role="alert">ما قدرنا نوصل للمساعد، جرّب بعد شوي.</p>');
+    }
+    function load() {
+      fetch(ai.dataset.aiUrl, { headers: headers, credentials: "same-origin" })
+        .then(function (r) { if (!r.ok) throw r; return r.text(); })
+        .then(function (html) { loaded = true; show(html); }, fail);
+    }
+    function send(form) {
+      if (busy) return;
+      busy = true;
+      var data = new FormData(form);
+      var question = data.get("question");
+      var idle = form.querySelector("[data-idle]"), wait = form.querySelector("[data-busy]");
+      if (idle && wait) { idle.hidden = true; wait.hidden = false; }
+      form.querySelectorAll("textarea, button").forEach(function (el) { el.disabled = true; });
+      var log = body.querySelector(".chat__log");
+      if (question && log) {
+        var li = document.createElement("li");
+        li.className = "bubble bubble--user";
+        li.innerHTML = '<div class="bubble__text"><p></p></div>';
+        li.querySelector("p").textContent = question;
+        log.appendChild(li);
+        log.scrollTop = log.scrollHeight;
+      }
+      fetch(form.action, { method: "POST", body: data, headers: headers, credentials: "same-origin" })
+        .then(function (r) { if (!r.ok) throw r; return r.text(); })
+        .then(show, function () {
+          form.querySelectorAll("textarea, button").forEach(function (el) { el.disabled = false; });
+          if (idle && wait) { idle.hidden = false; wait.hidden = true; }
+          fail();
+        })
+        .then(function () { busy = false; });
+    }
+    function setOpen(open) {
+      panel.hidden = !open;
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      ai.classList.toggle("is-open", open);
+      if (open && !loaded) load();
+      if (open) { var box = body.querySelector("textarea"); if (box) box.focus(); } else { toggle.focus(); }
+    }
+
+    toggle.addEventListener("click", function () { setOpen(panel.hidden); });
+    ai.querySelector("[data-ai-close]").addEventListener("click", function () { setOpen(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) setOpen(false); });
+    document.querySelectorAll("[data-ai-open]").forEach(function (a) {
+      a.addEventListener("click", function (e) { e.preventDefault(); setOpen(true); });
+    });
+    ai.querySelector("[data-ai-reset]").addEventListener("submit", function (e) { e.preventDefault(); send(e.target); });
+    body.addEventListener("submit", function (e) {
+      if (e.target.matches("[data-chat-form]")) { e.preventDefault(); if (e.target.question.value.trim()) send(e.target); }
+    });
+    body.addEventListener("click", function (e) {
+      var chip = e.target.closest("[data-ask]");
+      if (!chip) return;
+      var form = body.querySelector("[data-chat-form]");
+      if (form) { form.question.value = chip.dataset.ask; send(form); }
+    });
+    body.addEventListener("keydown", function (e) {
+      if (e.target.matches("textarea") && e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        if (e.target.value.trim()) send(e.target.form);
+      }
+    });
+  }
 })();

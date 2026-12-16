@@ -38,6 +38,12 @@ def booking_new(request, stadium_pk):
     if request.user.is_stadium_owner:
         messages.info(request, "حساب مالك الملعب للإدارة بس. عشان تحجز كلاعب سجّل بحساب لاعب.")
         return redirect(stadium)
+    if request.user.is_organizer:
+        messages.info(request, "حساب المنظم لإدارة البطولات، ما يحجز ملاعب. الحجز من حساب لاعب.")
+        return redirect(stadium)
+    if request.user.is_provider:
+        messages.info(request, "حساب مقدم الخدمة لعرض خدماتك، ما يحجز ملاعب. الحجز من حساب لاعب.")
+        return redirect(stadium)
     data = request.POST if request.method == "POST" else request.GET
     back = f"{stadium.get_absolute_url()}?date={data.get('date', '')}"
     try:
@@ -77,6 +83,8 @@ def my_bookings(request):
     if request.user.is_stadium_owner:
         # Owners follow bookings of their stadiums from the dashboard, not a player's list.
         return redirect("owner:overview")
+    if request.user.has_own_desk:
+        return redirect("player:home")
     show = request.GET.get("show", "upcoming")
     now = timezone.now()
     bookings = Booking.objects.filter(player=request.user).select_related("stadium")

@@ -1,0 +1,17 @@
+<div class="bracket" style="--rounds: {{ bracket|length }}" role="list" aria-label="جدول خروج المغلوب">
+  {% for round in bracket %}
+    <div class="bracket__round" role="listitem">
+      <h3 class="sub">{{ round.name }}</h3>
+      {% for f in round.fixtures %}
+        <a class="bk{% if f.is_bye %} bk--bye{% endif %}{% if f.status != 'scheduled' and f.status != 'completed' %} bk--flag{% endif %}" href="{% if f.is_bye %}#{% else %}{{ f.get_absolute_url }}{% endif %}"{% if f.is_bye %} aria-disabled="true"{% endif %}>
+          <span class="bk__team{% if f.winner_id and f.winner_id == f.home_id %} is-win{% endif %}">{{ f.home.team.name|default:"ينتظر المتأهل" }}<b class="num">{% if f.is_played and not f.walkover %}{{ f.home_score }}{% endif %}</b></span>
+          <span class="bk__team{% if f.winner_id and f.winner_id == f.away_id %} is-win{% endif %}">{% if f.is_bye %}<small class="muted">يتأهل مباشرة</small>{% else %}{{ f.away.team.name|default:"ينتظر المتأهل" }}{% endif %}<b class="num">{% if f.is_played and not f.walkover %}{{ f.away_score }}{% endif %}</b></span>
+          {% if f.went_to_penalties %}<small class="muted bk__note">بالترجيح{% if f.home_penalties is not None %} <span class="num">{{ f.home_penalties }}–{{ f.away_penalties }}</span>{% endif %}</small>
+          {% elif f.walkover %}<small class="muted bk__note">فوز إداري</small>
+          {% elif f.status != "scheduled" and f.status != "completed" %}<small class="muted bk__note">{{ f.get_status_display }}</small>
+          {% elif f.scheduled_at and not f.is_confirmed %}<small class="muted bk__note">{{ f.scheduled_at|date:"j/n" }} <span class="num">{{ f.scheduled_at|time:"g:i A" }}</span></small>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% endfor %}
+</div>

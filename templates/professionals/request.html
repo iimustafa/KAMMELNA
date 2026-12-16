@@ -1,0 +1,55 @@
+{% extends "player/base.html" %}
+{% block title %}طلب {{ item.get_service_type_display }} | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div><h1 class="d o-title">{{ item.get_service_type_display }}</h1>
+    <span class="muted">{% if who == "pro" %}من {{ item.requester.get_full_name|default:item.requester.username }}{% else %}إلى <a href="{{ item.profile.get_absolute_url }}">{{ item.profile.display_name }}</a>{% endif %}</span></div>
+  <span class="status status--{{ item.status }}">{{ item.get_status_display }}</span>
+</div>
+<div class="o-grid o-grid--side">
+  <div class="dash-main">
+    <article class="card">
+      <div class="mini-row mini-row--wide"><span>الموعد</span><b class="num">{{ item.starts_at|date:"j/n/Y H:i" }}{% if item.ends_at %} – {{ item.ends_at|date:"H:i" }}{% endif %}</b></div>
+      {% if item.venue %}<div class="mini-row mini-row--wide"><span>المكان</span><b>{{ item.venue }}</b></div>{% endif %}
+      {% if item.match %}<div class="mini-row mini-row--wide"><span>المباراة</span><a href="{{ item.match.get_absolute_url }}">{{ item.match.display_title }}</a></div>{% endif %}
+      {% if item.tournament %}<div class="mini-row mini-row--wide"><span>البطولة</span><b>{{ item.tournament }}</b></div>{% endif %}
+      {% if item.agreed_price %}<div class="mini-row mini-row--wide"><span>السعر المتفق عليه</span><b class="num">{{ item.agreed_price|floatformat:"-2" }} ر.س</b></div>{% endif %}
+      <p>{{ item.description|linebreaksbr }}</p>
+      {% if item.professional_note %}<p class="muted">رده: {{ item.professional_note }}</p>{% endif %}
+      {% if item.cancel_reason %}<p class="muted">سبب الإلغاء: {{ item.cancel_reason }}</p>{% endif %}
+    </article>
+    {% if contact %}
+    <article class="card">
+      <h2 class="card__title">التواصل</h2>
+      {% if who == "pro" %}<p>{{ item.requester_contact|default:"ما كتب طريقة تواصل." }}</p>{% else %}<p>{{ item.profile.contact_info|default:"ما كتب طريقة تواصل." }}</p>{% endif %}
+    </article>
+    {% else %}<p class="field__help">وسائل التواصل تنفتح بعد قبول الطلب.</p>{% endif %}
+
+    {% if review %}
+      <article class="card"><h2 class="card__title">التقييم</h2><p><b class="num">{{ review.rating }}</b>★ {{ review.comment }}</p></article>
+    {% elif can_review %}
+      <form method="post" action="{% url 'professionals:review' item.pk %}" class="card form form--tight">
+        {% csrf_token %}
+        <h2 class="card__title">قيّم الشغل</h2>
+        <div class="field"><label for="rating">التقييم</label><select name="rating" id="rating" required><option value="">اختر</option>{% for n in "54321" %}<option value="{{ n }}">{{ n }} ★</option>{% endfor %}</select></div>
+        <div class="field"><label for="comment">رأيك <span class="field__optional">(لو تبي)</span></label><textarea name="comment" id="comment" rows="3" maxlength="800"></textarea></div>
+        <button class="btn btn--sm" type="submit">أرسل التقييم</button>
+      </form>
+    {% endif %}
+  </div>
+  <aside class="dash-main">
+    {% if actions %}
+    <article class="card">
+      <h2 class="card__title">وش تبي تسوي؟</h2>
+      {% for to, label in actions %}
+      <form method="post" action="{% url 'professionals:request_move' item.pk %}" class="form form--tight">
+        {% csrf_token %}<input type="hidden" name="to" value="{{ to }}">
+        {% if to == "declined" or to == "cancelled" or to == "accepted" %}<input type="text" name="note" maxlength="300" placeholder="{% if to == 'accepted' %}ملاحظة للعميل (لو تبي){% else %}السبب (لو تبي){% endif %}">{% endif %}
+        <button class="btn{% if to == 'declined' or to == 'cancelled' %} btn--ghost{% endif %} btn--sm" type="submit">{{ label }}</button>
+      </form>
+      {% endfor %}
+    </article>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

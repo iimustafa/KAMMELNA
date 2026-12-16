@@ -46,10 +46,12 @@ INSTALLED_APPS = [
     "teams",
     "tournaments",
     "market",
+    "kits",
     "assistant",
     "posters",
     "scouting",
     "wallet",
+    "professionals",
 ]
 
 MIDDLEWARE = [
@@ -76,6 +78,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "notifications.context_processors.unread",
+                "market.context_processors.provider",
             ],
         },
     },
@@ -134,6 +137,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Files that must never be reachable at /media/: portfolio originals, voice recordings, test videos, documents.
+# They are served only by views that check permissions first.
+PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", BASE_DIR / "private_media"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -225,3 +231,29 @@ WALLET_SPORT = os.getenv("WALLET_SPORT", "كرة القدم")
 
 # Matches
 MATCH_VOTE_HOURS = env_int("MATCH_VOTE_HOURS", 48)  # ratings and MVP voting stay open this long after a match
+
+# Sports professionals (photographers, commentators, referees).
+# Speech-to-text for commentary assessments: an OpenAI-compatible /audio/transcriptions API (Whisper).
+#   none : not configured; recordings wait with a clear status and are never scored.
+#   groq : Groq's Whisper (free tier); openai : OpenAI; custom : set PRO_STT_BASE_URL.
+PRO_STT_PROVIDER = os.getenv("PRO_STT_PROVIDER", "none").strip().lower()
+PRO_STT_API_KEY = os.getenv("PRO_STT_API_KEY", "")
+PRO_STT_BASE_URL = os.getenv("PRO_STT_BASE_URL", "")
+PRO_STT_MODEL = os.getenv("PRO_STT_MODEL", "")
+PRO_AI_TIMEOUT = env_int("PRO_AI_TIMEOUT", 120)  # seconds per speech-to-text or feedback request
+# Default weights of the commentary criteria (percent). A test can override them in the admin.
+PRO_COMMENTARY_WEIGHTS = {
+    "enthusiasm": 15, "clarity": 15, "event_accuracy": 25, "timing": 20,
+    "fluency": 10, "vocabulary": 10, "reaction": 5,
+}
+PRO_ASSESSMENTS_PER_HOUR = env_int("PRO_ASSESSMENTS_PER_HOUR", 10)  # commentary submissions per user per hour
+PRO_REFEREE_ATTEMPTS_PER_DAY = env_int("PRO_REFEREE_ATTEMPTS_PER_DAY", 10)
+PRO_ASSESS_IN_BACKGROUND = env_bool("PRO_ASSESS_IN_BACKGROUND", True)  # tests run assessments inline
+PRO_AUDIO_MAX_MB = env_int("PRO_AUDIO_MAX_MB", 24)  # Whisper APIs accept about 25 MB
+PRO_FREE_SAMPLE_MAX_SECONDS = env_int("PRO_FREE_SAMPLE_MAX_SECONDS", 300)
+PRO_PHOTO_MAX_MB = env_int("PRO_PHOTO_MAX_MB", 15)
+PRO_PHOTOS_PER_UPLOAD = env_int("PRO_PHOTOS_PER_UPLOAD", 12)
+PRO_CANCEL_HOURS = env_int("PRO_CANCEL_HOURS", 12)  # a requester can cancel an accepted request until this many hours before
+PRO_REQUESTS_PER_DAY = env_int("PRO_REQUESTS_PER_DAY", 15)  # hiring requests a user can send per day
+MARKET_REQUESTS_PER_DAY = env_int("MARKET_REQUESTS_PER_DAY", 20)  # marketplace booking requests a user can send per day
+MARKET_CANCEL_HOURS = env_int("MARKET_CANCEL_HOURS", 24)  # a customer can cancel a confirmed booking until this many hours before

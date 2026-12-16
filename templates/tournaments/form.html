@@ -5,29 +5,52 @@
 {% block panel %}
 <div class="o-narrow">
   <h1 class="d o-title">{% if t %}عدّل {{ t.name }}{% else %}أنشئ بطولة{% endif %}</h1>
-  <form method="post" class="card form" novalidate>
+  <form method="post" enctype="multipart/form-data" class="card form" novalidate>
     {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="field__error">{{ error }}</p>{% endfor %}
     {% include "partials/field.html" with field=form.name %}
+    <div class="form__row">
+      {% include "partials/field.html" with field=form.sport %}
+      {% include "partials/field.html" with field=form.size %}
+    </div>
     <div class="form__row">
       {% include "partials/field.html" with field=form.city %}
       {% include "partials/field.html" with field=form.stadium %}
     </div>
+    {% include "partials/field.html" with field=form.logo %}
+    <h3 class="sub">المواعيد</h3>
     <div class="form__row">
-      {% include "partials/field.html" with field=form.starts_on %}
+      {% include "partials/field.html" with field=form.registration_opens %}
       {% include "partials/field.html" with field=form.registration_closes %}
     </div>
     <div class="form__row">
-      {% include "partials/field.html" with field=form.size %}
+      {% include "partials/field.html" with field=form.starts_on %}
+      {% include "partials/field.html" with field=form.ends_on %}
+    </div>
+    <h3 class="sub">الفرق والتسجيل</h3>
+    <div class="form__row">
+      {% include "partials/field.html" with field=form.min_teams %}
       {% include "partials/field.html" with field=form.max_teams %}
     </div>
     <div class="form__row">
       {% include "partials/field.html" with field=form.min_players %}
+      {% include "partials/field.html" with field=form.max_players %}
+    </div>
+    <div class="form__row">
+      {% include "partials/field.html" with field=form.seeding %}
       {% include "partials/field.html" with field=form.entry_fee %}
     </div>
+    <label class="check">{{ form.requires_approval }} <span>{{ form.requires_approval.label }}</span></label>
+    {% if form.requires_approval.help_text %}<small class="field__help">{{ form.requires_approval.help_text }}</small>{% endif %}
     {% include "partials/field.html" with field=form.prize %}
     {% include "partials/field.html" with field=form.description %}
+    {% include "partials/field.html" with field=form.requirements %}
     {% include "partials/field.html" with field=form.rules %}
-    <div class="form__actions"><button class="btn" type="submit">احفظ</button></div>
+    <p class="muted">نظام البطولة خروج المغلوب. لو عدد الفرق مو من قوى الرقم ٢ (٤، ٨، ١٦، ٣٢)، أعلى الفرق تصنيفًا تتأهل مباشرة للدور الثاني.</p>
+    <div class="form__actions">
+      <a class="btn btn--ghost" href="{% if t %}{% url 'tournaments:manage' t.pk %}{% else %}{% url 'tournaments:list' %}{% endif %}">رجوع</a>
+      <button class="btn" type="submit">احفظ</button>
+    </div>
   </form>
 </div>
 {% endblock %}

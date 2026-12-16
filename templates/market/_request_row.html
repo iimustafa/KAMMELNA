@@ -1,5 +1,5 @@
 <a class="b-row" href="{{ item.get_absolute_url }}">
   <span class="b-row__date"><b class="num">{{ item.needed_on|date:"j" }}</b><small>{{ item.needed_on|date:"M" }}</small></span>
-  <span class="b-row__main"><b>{{ item.service.title }}</b><small class="muted">{% if received %}من {{ item.requester.get_full_name|default:item.requester }}{% else %}{{ item.service.provider.get_full_name|default:item.service.provider }}{% endif %} · {{ item.created_at|timesince }}</small></span>
+  <span class="b-row__main"><b>{{ item.service.title }}</b><small class="muted">{% if received %}من {{ item.requester.get_full_name|default:item.requester }}{% else %}{{ item.service.provider.get_full_name|default:item.service.provider }}{% endif %}{% if item.start_time %} · <span class="num">{{ item.start_time|time:"H:i" }}</span>{% endif %}{% if item.price_for_display is not None %} · <span class="num">{{ item.price_for_display|floatformat:"-2" }}</span> ر.س{% endif %}</small></span>
   <span class="tag status--{{ item.status }}">{{ item.get_status_display }}</span>
 </a>

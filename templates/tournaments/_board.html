@@ -1,0 +1,6 @@
+<section class="card">
+  <h2 class="card__title">{{ title }}</h2>
+  {% for p in rows %}
+    <p class="mini-row"><span class="num">{{ p.rank }}</span><span>{{ p.name }} · <b class="num">{% if metric == "rating" %}{{ p.rating|floatformat:2 }}{% elif metric == "goals" %}{{ p.goals }}{% elif metric == "assists" %}{{ p.assists }}{% elif metric == "mvp" %}{{ p.mvp }}{% else %}{{ p.yellow }}🟨 {{ p.red }}🟥{% endif %}</b> {{ unit }}</span><small class="muted">{{ p.team.name }} · <span class="num">{{ p.played }}</span> مباراة{% if metric == "rating" %} · من <span class="num">{{ p.ratings }}</span> تقييم{% endif %}</small></p>
+  {% empty %}<p class="muted">{{ empty }}</p>{% endfor %}
+</section>

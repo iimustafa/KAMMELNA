@@ -1,0 +1,11 @@
+<article class="m-card sv-card mk-card">
+  <a class="mk-card__link" href="{{ s.get_absolute_url }}{% if carry %}?{{ carry }}{% endif %}">
+    <div class="m-card__top"><span class="sv-card__icon" aria-hidden="true">{{ s.icon }}</span><span class="tag tag--dark">{{ s.get_category_display }}</span>{% if s.pro_profile and s.pro_profile.verification == "verified" %}<span class="chip-sm chip-sm--on">✔ موثّق</span>{% endif %}</div>
+    {% if s.image %}<img class="mk-card__img" src="{{ s.image.url }}" alt="" loading="lazy">{% endif %}
+    <b class="sv-card__title">{{ s.title }}</b>
+    <p class="muted">{{ s.pro_profile.display_name|default:s.provider.get_full_name|default:s.provider }} · {{ s.city }}{% if s.service_area %} +{% endif %}</p>
+    <p class="m-card__fee">{% if s.price is not None and s.pricing != "quote" %}{% if s.pricing == "from" %}<small class="muted">يبدأ من</small> {% endif %}<b class="num">{{ s.price|floatformat:"-2" }}</b> ر.س <small class="muted">{{ s.get_unit_display }}</small>{% else %}<b>حسب الطلب</b>{% endif %}
+      · {% if s.avg_rating %}<b class="num">{{ s.avg_rating|floatformat:1 }}</b>★ <small class="muted">(<span class="num">{{ s.reviews_count }}</span>)</small>{% else %}<small class="muted">بدون تقييمات</small>{% endif %}</p>
+  </a>
+  {% if compare %}<label class="check mk-card__cmp"><input type="checkbox" name="ids" value="{{ s.pk }}" form="compare-form"> <span>قارن</span></label>{% endif %}
+</article>

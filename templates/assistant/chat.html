@@ -1,53 +1,19 @@
 {% extends "player/base.html" %}
-{% load assistant_tags %}
 
-{% block title %}المساعد الذكي | كملنا{% endblock %}
+{% block title %}{% if user.is_organizer %}مساعد المنظم{% elif user.is_provider %}مساعد مقدم الخدمة{% else %}المساعد الذكي{% endif %} | كملنا{% endblock %}
 
 {% block panel %}
 <div class="o-head">
   <div>
-    <h1 class="d o-title">المساعد الذكي</h1>
-    <p class="muted">اسأله عن المباريات والملاعب والبطولات. يجاوب من بيانات كملنا الحقيقية بس.</p>
+    <h1 class="d o-title">{% if user.is_organizer %}مساعد المنظم{% elif user.is_provider %}مساعد مقدم الخدمة{% else %}المساعد الذكي{% endif %}</h1>
+    <p class="muted">{% if user.is_organizer %}اسأله عن بطولاتك، طلبات الفرق، المباريات اللي تنتظر نتيجتها، والحكام والمعلقين والمصورين. يجاوب من بيانات كملنا الحقيقية بس.{% elif user.is_provider %}اسأله عن طلباتك وحجوزاتك وخدماتك وتقييماتك، وكم يسعّر غيرك. يجاوب من بيانات كملنا الحقيقية بس.{% else %}اسأله عن المباريات والملاعب والبطولات. يجاوب من بيانات كملنا الحقيقية بس.{% endif %}</p>
   </div>
   {% if conversation and conversation.transcript %}
     <form method="post" action="{% url 'assistant:reset' %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">محادثة جديدة</button></form>
   {% endif %}
 </div>
 
-<section class="chat card" aria-live="polite">
-  {% if conversation and conversation.transcript %}
-    <ol class="chat__log">
-      {% for msg in conversation.transcript %}
-        <li class="bubble bubble--{{ msg.role }}"{% if forloop.last %} id="last"{% endif %}>
-          {% if msg.role == "assistant" %}<span class="bubble__who" aria-hidden="true">✺</span>{% endif %}
-          <div class="bubble__text">{% if msg.role == "assistant" %}{{ msg.text|chat_format }}{% else %}<p>{{ msg.text }}</p>{% endif %}</div>
-        </li>
-      {% endfor %}
-    </ol>
-    {% if follow_ups %}
-      <div class="chat__examples chat__follow" aria-label="أسئلة مقترحة">
-        {% for ex in follow_ups %}<button type="button" class="chip-link" data-ask="{{ ex }}">{{ ex }}</button>{% endfor %}
-      </div>
-    {% endif %}
-  {% else %}
-    <div class="chat__intro">
-      <span class="chat__logo" aria-hidden="true">✺</span>
-      <p>هلا {{ user.first_name|default:user.username }}! وش تبي تعرف؟ جرّب:</p>
-      <div class="chat__examples">
-        {% for ex in examples %}<button type="button" class="chip-link" data-ask="{{ ex }}">{{ ex }}</button>{% endfor %}
-      </div>
-    </div>
-  {% endif %}
-
-  {% if full %}
-    <p class="alert">المحادثة طالت. ابدأ محادثة جديدة عشان يبقى المساعد سريع ودقيق.</p>
-  {% endif %}
-  <form method="post" class="chat__form" data-chat-form>
-    {% csrf_token %}
-    <label class="sr-only" for="q">سؤالك</label>
-    <textarea id="q" name="question" rows="2" maxlength="600" placeholder="مثلاً: وش المباريات المتاحة يوم الجمعة بالرياض؟" required>{{ draft|default:"" }}</textarea>
-    <button class="btn" type="submit"><span data-idle>اسأل</span><span data-busy hidden>يدوّر…</span></button>
-  </form>
-  <p class="field__help">المساعد ما يحجز ولا يدفع عنك، يعطيك الروابط وأنت تكمّل. ممكن يغلط، تأكد من التفاصيل في صفحة المباراة أو الملعب.</p>
+<section class="chat card chat-page" aria-live="polite">
+  {% include "assistant/_conversation.html" %}
 </section>
 {% endblock %}

@@ -3,81 +3,64 @@
 {% block title %}{{ team.name }} | كملنا{% endblock %}
 
 {% block panel %}
-<header class="card t-hero">
-  {% if team.logo %}<img class="avatar avatar--xl" src="{{ team.logo.url }}" alt="شعار {{ team.name }}">{% else %}<span class="avatar avatar--xl">{{ team.initials }}</span>{% endif %}
-  <div class="t-hero__id">
-    <h1 class="d o-title">{{ team.name }}</h1>
-    <p class="muted">{{ team.city }} · <span class="num">{{ members|length }}</span> لاعب · القائد <a href="{% url 'passport' team.captain.username %}">{{ team.captain.get_full_name|default:team.captain }}</a></p>
-    {% if team.description %}<p>{{ team.description|linebreaksbr }}</p>{% endif %}
-  </div>
-  <div class="row-actions">
-    {% if is_captain %}
-      <a class="btn btn--ghost btn--sm" href="{% url 'teams:edit' team.pk %}">عدّل الفريق</a>
-    {% endif %}
-    {% if is_member %}
-      <a class="btn btn--vio btn--sm" href="{% url 'teams:balance' team.pk %}">✺ قسّم الفريق</a>
-      {% if not is_captain %}<form method="post" action="{% url 'teams:leave' team.pk %}" data-confirm="أكيد تبي تطلع من الفريق؟">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">اطلع من الفريق</button></form>{% endif %}
-    {% elif user.is_authenticated and team.is_open and not user.is_stadium_owner %}
-      <form method="post" action="{% url 'teams:join' team.pk %}">{% csrf_token %}<button class="btn" type="submit">انضم للفريق</button></form>
-    {% elif user.is_authenticated %}
-      <span class="chip-sm">الانضمام بدعوة من القائد</span>
-    {% endif %}
-  </div>
-</header>
+{% include "teams/_hero.html" %}
+
+<div class="strip strip--sm kpis">
+  <div><b class="num">{{ members|length }}</b><small>لاعب من <span class="num">{{ team.max_members }}</span></small></div>
+  <div><b class="num">{{ record.played }}</b><small>مباراة بطولة</small><span class="delta"><span class="num">{{ record.won }}</span> فوز · <span class="num">{{ record.lost }}</span> خسارة</span></div>
+  <div><b class="num">{{ record.gd }}</b><small>فارق الأهداف</small><span class="delta"><span class="num">{{ record.gf }}</span> له · <span class="num">{{ record.ga }}</span> عليه</span></div>
+  <div><b class="num">{{ record.titles }}</b><small>بطولة</small><span class="delta">شارك في <span class="num">{{ record.tournaments }}</span></span></div>
+</div>
 
 <div class="o-grid">
   <section class="card">
-    <h2 class="card__title">أعضاء الفريق</h2>
+    <div class="card__head">
+      <h2 class="card__title">أعضاء الفريق</h2>
+      <a class="link-arrow" href="{% url 'teams:members' team.pk %}">كل الأعضاء ←</a>
+    </div>
     <ul class="people">
-      {% for m in members %}
+      {% for m in members|slice:":12" %}
         <li class="person">
           <a class="person__id" href="{% url 'passport' m.player.username %}">
             {% if m.player.profile.avatar %}<img class="avatar avatar--sm" src="{{ m.player.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--sm">{{ m.player.initials }}</span>{% endif %}
-            <span><b>{{ m.player.get_full_name|default:m.player }}</b><small class="muted">{{ m.player.profile.get_position_display|default:"بدون مركز" }}{% if m.player_id == team.captain_id %} · <span class="mint">القائد</span>{% endif %}</small></span>
+            <span><b>{{ m.player.get_full_name|default:m.player }}</b><small class="muted">{{ m.player.profile.get_position_display|default:"بدون مركز" }}{% if m.role != "player" %} · <span class="mint">{{ m.get_role_display }}</span>{% endif %}</small></span>
           </a>
-          {% if is_captain and m.player_id != team.captain_id %}
-            <span class="row-actions">
-              <form method="post" action="{% url 'teams:member' team.pk m.player_id %}" data-confirm="تسلّم القيادة لـ{{ m.player.first_name }}؟">{% csrf_token %}<input type="hidden" name="action" value="captain"><button class="btn btn--ghost btn--sm" type="submit">اجعله القائد</button></form>
-              <form method="post" action="{% url 'teams:member' team.pk m.player_id %}" data-confirm="تشيل {{ m.player.first_name }} من الفريق؟">{% csrf_token %}<input type="hidden" name="action" value="remove"><button class="btn btn--ghost btn--sm" type="submit">شيله</button></form>
-            </span>
-          {% endif %}
         </li>
       {% endfor %}
     </ul>
   </section>
 
-  {% if is_captain %}
   <section class="card">
-    <h2 class="card__title">ادعُ لاعبين</h2>
-    <form method="post" action="{% url 'teams:invite' team.pk %}" class="form form--tight" novalidate>
-      {% csrf_token %}
-      {% include "partials/field.html" with field=invite_form.who %}
-      <button class="btn btn--sm" type="submit">أرسل الدعوة</button>
-    </form>
-    {% if pending %}
-      <h3 class="sub">دعوات تنتظر الرد</h3>
-      {% for item in pending %}<p class="mini-row"><span>{{ item.invited.get_full_name|default:item.invited }}</span><small class="muted">{{ item.created_at|timesince }}</small></p>{% endfor %}
+    <h2 class="card__title">عن الفريق</h2>
+    <dl class="m-facts">
+      <div><dt>الرياضة</dt><dd>{{ team.get_sport_display }}</dd></div>
+      <div><dt>التشكيلة</dt><dd>{{ team.get_formation_display|default:"بدون تحديد" }}</dd></div>
+      {% if team.play_style %}<div><dt>أسلوب اللعب</dt><dd>{{ team.play_style }}</dd></div>{% endif %}
+      <div><dt>الانضمام</dt><dd>{% if team.is_open %}مفتوح لأي لاعب{% else %}بدعوة من القائد أو نائبه{% endif %}</dd></div>
+    </dl>
+    {% if team.wanted_positions_display %}
+      <h3 class="sub">يدورون على</h3>
+      <ul class="chips chips--lg">{% for p in team.wanted_positions_display %}<li>{{ p }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if entries %}
+      <h3 class="sub">البطولات</h3>
+      <div class="chips chips--lg">{% for e in entries %}<a class="chip-link" href="{{ e.tournament.get_absolute_url }}">{{ e.tournament.name }}</a>{% endfor %}</div>
     {% endif %}
   </section>
-  {% endif %}
 </div>
 
 <section class="card">
   <h2 class="card__title">سجل مباريات الفريق</h2>
+  {% for f in fixtures %}
+    <a class="mini-row" href="{{ f.get_absolute_url }}">
+      <span class="num">{% if f.walkover %}إداري{% else %}{{ f.home_score }} – {{ f.away_score }}{% endif %}</span>
+      <span>{{ f.home.team.name }} × {{ f.away.team.name }}</span>
+      <small class="muted">{{ f.tournament.name }} · {{ f.round_label }} · {% if f.winner.team_id == team.pk %}<span class="mint">فوز</span>{% else %}خسارة{% endif %}{% if f.went_to_penalties %} بالترجيح{% endif %}</small>
+    </a>
+  {% endfor %}
   {% for match in matches %}
     <a class="mini-row" href="{{ match.get_absolute_url }}"><span class="num">{{ match.start|date:"j/n/Y" }}</span><span>{{ match.display_title }}</span><small class="muted">{{ match.stadium.name }}{% if not match.is_open %} · ملغية{% endif %}</small></a>
   {% endfor %}
-  {% for f in fixtures %}
-    <a class="mini-row" href="{{ f.tournament.get_absolute_url }}">
-      <span class="num">{{ f.home_score }} – {{ f.away_score }}</span>
-      <span>{{ f.home.team.name }} × {{ f.away.team.name }}</span>
-      <small class="muted">{{ f.tournament.name }} · {% if f.winner.team_id == team.pk %}<span class="mint">فوز</span>{% else %}خسارة{% endif %}</small>
-    </a>
-  {% endfor %}
-  {% if not matches and not fixtures %}<p class="muted">ما لعب الفريق مباريات للحين. افتح مباراة من حجزك واربطها بالفريق.</p>{% endif %}
-  {% if entries %}
-    <h3 class="sub">البطولات</h3>
-    <div class="chips chips--lg">{% for e in entries %}<a class="chip-link" href="{{ e.tournament.get_absolute_url }}">{{ e.tournament.name }}</a>{% endfor %}</div>
-  {% endif %}
+  {% if not matches and not fixtures %}<p class="muted">ما لعب الفريق مباريات للحين.</p>{% endif %}
 </section>
 {% endblock %}

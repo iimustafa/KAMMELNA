@@ -1,19 +1,50 @@
 {% extends "player/base.html" %}
+{% load static %}
 
 {% block title %}{% if service %}عدّل الخدمة{% else %}اعرض خدمة{% endif %} | كملنا{% endblock %}
 
 {% block panel %}
 <div class="o-narrow">
+  <a class="link-arrow" href="{% if service %}{% url 'market:manage' service.pk %}{% else %}{% url 'market:mine' %}{% endif %}">→ رجوع</a>
   <h1 class="d o-title">{% if service %}عدّل {{ service.title }}{% else %}اعرض خدمة جديدة{% endif %}</h1>
-  <form method="post" enctype="multipart/form-data" class="card form" novalidate>
+  <form method="post" enctype="multipart/form-data" class="card form" novalidate data-listing-form>
     {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="field__error" role="alert">{{ error }}</p>{% endfor %}
     <div class="form__row">{% include "partials/field.html" with field=form.category %}{% include "partials/field.html" with field=form.city %}</div>
-    {% include "partials/field.html" with field=form.title %}
-    <div class="form__row">{% include "partials/field.html" with field=form.price %}{% include "partials/field.html" with field=form.unit %}</div>
-    {% include "partials/field.html" with field=form.description %}
-    {% include "partials/field.html" with field=form.image %}
-    <label class="check">{{ form.is_active }} <span>{{ form.is_active.label }}</span></label>
-    <div class="form__actions"><a class="btn btn--ghost" href="{% url 'market:mine' %}">رجوع</a><button class="btn" type="submit">احفظ</button></div>
+    <p class="field__help" data-pick-category {% if chosen %}hidden{% endif %}>اختر نوع الخدمة وتطلع لك الخيارات اللي تخصه.</p>
+
+    <div data-listing-body>
+      {% include "partials/field.html" with field=form.title %}
+      {% include "partials/field.html" with field=form.description %}
+      {% include "partials/field.html" with field=form.service_area %}
+
+      {% for cat, title, options in feature_groups %}
+        <fieldset class="field" data-for="{{ cat }}">
+          <legend>{{ title }}</legend>
+          <div class="chips">{% for key, label in options %}<label class="check"><input type="checkbox" name="feature_choices" value="{{ key }}"{% if cat == chosen and key in chosen_features %} checked{% endif %}> <span>{{ label }}</span></label>{% endfor %}</div>
+        </fieldset>
+      {% endfor %}
+
+      <fieldset class="field" data-for="kit_designer" data-field="kit_type_choices"><legend>{{ form.kit_type_choices.label }}</legend><div class="chips">{% for box in form.kit_type_choices %}<label class="check">{{ box.tag }} <span>{{ box.choice_label }}</span></label>{% endfor %}</div></fieldset>
+      <fieldset class="field" data-field="sport_choices"><legend>{{ form.sport_choices.label }}</legend><div class="chips">{% for box in form.sport_choices %}<label class="check">{{ box.tag }} <span>{{ box.choice_label }}</span></label>{% endfor %}</div></fieldset>
+      <fieldset class="field" data-field="pitch_choices"><legend>{{ form.pitch_choices.label }}</legend><div class="chips">{% for box in form.pitch_choices %}<label class="check">{{ box.tag }} <span>{{ box.choice_label }}</span></label>{% endfor %}</div></fieldset>
+
+      <div class="form__row">{% include "partials/field.html" with field=form.pricing %}{% include "partials/field.html" with field=form.price %}{% include "partials/field.html" with field=form.unit %}</div>
+      <div class="form__row">
+        <div data-field="duration_minutes">{% include "partials/field.html" with field=form.duration_minutes %}</div>
+        <div data-field="delivery_days">{% include "partials/field.html" with field=form.delivery_days %}</div>
+        <div data-field="photos_count">{% include "partials/field.html" with field=form.photos_count %}</div>
+        <div data-field="revisions">{% include "partials/field.html" with field=form.revisions %}</div>
+      </div>
+      <fieldset class="field" data-field="day_choices"><legend>{{ form.day_choices.label }}</legend><div class="chips">{% for box in form.day_choices %}<label class="check">{{ box.tag }} <span>{{ box.choice_label }}</span></label>{% endfor %}</div><p class="field__help">لو ما حددت، نعتبرك متاح كل الأيام.</p></fieldset>
+      {% include "partials/field.html" with field=form.image %}
+      <div class="form__actions">
+        {% if service %}<button class="btn" type="submit">احفظ</button>
+        {% else %}<button class="btn btn--ghost" type="submit">احفظ مسودة</button><button class="btn" type="submit" name="publish" value="1">انشر في السوق</button>{% endif %}
+      </div>
+    </div>
   </form>
 </div>
+{{ category_config|json_script:"listing-config" }}
+<script src="{% static 'js/listing-form.js' %}?v=1" defer></script>
 {% endblock %}

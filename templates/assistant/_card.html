@@ -1,0 +1,10 @@
+<a class="m-card sv-card chat-card" href="{{ c.url }}">
+  <div class="m-card__top">
+    {% if c.avatar %}<img class="avatar avatar--sm" src="{{ c.avatar }}" alt="">{% else %}<span class="sv-card__icon" aria-hidden="true">{{ c.icon }}</span>{% endif %}
+    <span class="tag tag--dark">{{ c.kind }}</span>{% if c.verified %}<span class="chip-sm chip-sm--on">✔ موثّق</span>{% endif %}
+  </div>
+  <b class="sv-card__title">{{ c.name }}</b>
+  <p class="muted">{% if c.provider %}{{ c.provider }} · {% endif %}{{ c.city }}{% if c.years_experience %} · <span class="num">{{ c.years_experience }}</span> سنة خبرة{% endif %}{% if c.availability %} · {{ c.availability }}{% endif %}</p>
+  <p class="m-card__fee">{% if c.rating %}<b class="num">{{ c.rating }}</b>★ <small class="muted">من <span class="num">{{ c.rated_jobs }}</span> عمل</small> · {% elif c.source != "السوق الرياضي" %}<small class="muted">ما فيه تقييمات للحين</small> · {% endif %}{% if c.price_from_sar is not None %}<small class="muted">{% if c.price_unit %}<span class="num">{{ c.price_from_sar|floatformat:"-2" }}</span> ر.س {{ c.price_unit }}{% else %}يبدأ من <span class="num">{{ c.price_from_sar|floatformat:"-2" }}</span> ر.س{% endif %}</small>{% endif %}</p>
+  {% if c.source %}<small class="chat-card__src">{{ c.source }}</small>{% endif %}
+</a>

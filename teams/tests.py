@@ -26,7 +26,8 @@ class TeamServiceTests(TestCase):
             create_team(captain=make_user("own", User.Role.STADIUM_OWNER), name="x", city="الرياض")
 
     def test_invite_and_accept(self):
-        item = invite(self.team, by=self.captain, player=self.player)
+        with self.captureOnCommitCallbacks(execute=True):
+            item = invite(self.team, by=self.captain, player=self.player)
         self.assertTrue(Notification.objects.filter(user=self.player, kind=Notification.Kind.TEAM).exists())
         with self.assertRaises(TeamError):  # one pending invite
             invite(self.team, by=self.captain, player=self.player)
@@ -86,7 +87,7 @@ class TeamViewTests(TestCase):
     def test_create_view(self):
         user = make_user("new")
         self.client.force_login(user)
-        response = self.client.post(reverse("teams:create"), {"name": "نجوم", "city": "جدة", "description": "", "is_open": "on"})
+        response = self.client.post(reverse("teams:create"), {"name": "نجوم", "city": "جدة", "sport": "football", "max_members": 20, "description": "", "is_open": "on", "is_public": "on"})
         self.assertEqual(response.status_code, 302)
         team = user.captained_teams.get()
         self.assertEqual(team.name, "نجوم")

@@ -1,0 +1,85 @@
+{% extends "player/base.html" %}
+
+{% block title %}لوحة مقدم الخدمة | كملنا{% endblock %}
+
+{% block panel %}
+<section class="p-welcome">
+  <div>
+    <h1 class="d o-title">أهلًا، {{ user.first_name|default:user.username }} 👋</h1>
+    <p class="muted">طلباتك وحجوزاتك وخدماتك في مكان واحد.</p>
+  </div>
+  <div class="head-row__actions">
+    <a class="btn" href="{% url 'market:create' %}">اعرض خدمة</a>
+    <a class="btn btn--vio" href="{% url 'market:incoming' %}">كل الطلبات</a>
+  </div>
+</section>
+
+<div class="strip strip--sm kpis p-kpis">
+  <div><b class="num">{{ pending|length }}</b><small>طلب ينتظر ردك</small></div>
+  <div><b class="num">{{ upcoming|length }}</b><small>حجز قادم</small></div>
+  <div><b class="num">{{ done }}</b><small>خدمة مكتملة</small></div>
+  <div>{% if rating %}<b class="num">{{ rating }}</b><small>تقييمك من <span class="num">{{ reviews_count }}</span> عميل</small>{% else %}<b>—</b><small>ما فيه تقييمات للحين</small>{% endif %}</div>
+</div>
+
+<div class="o-grid o-grid--side">
+  <div class="dash-main">
+    <section class="card">
+      <div class="card__head"><h2 class="card__title">تنتظر ردك</h2>{% if pending %}<a class="link-arrow" href="{% url 'market:incoming' %}?status=pending">الكل ←</a>{% endif %}</div>
+      <div class="b-list">{% for item in pending %}{% include "market/_request_row.html" with received=True %}{% empty %}<p class="muted">ما فيه طلبات جديدة. أول ما يوصلك طلب يجيك إشعار.</p>{% endfor %}</div>
+    </section>
+    <section class="card">
+      <h2 class="card__title">الحجوزات القادمة</h2>
+      <div class="b-list">{% for item in upcoming %}{% include "market/_request_row.html" with received=True %}{% empty %}<p class="muted">ما فيه حجوزات قادمة.</p>{% endfor %}</div>
+    </section>
+    <section class="card">
+      <div class="card__head"><h2 class="card__title">خدماتي</h2><a class="link-arrow" href="{% url 'market:create' %}">+ خدمة جديدة</a></div>
+      {% for s in services %}
+        <div class="mk-listing">
+          <div><a href="{% url 'market:manage' s.pk %}"><b>{{ s.icon }} {{ s.title }}</b></a>
+            <small class="muted">{{ s.get_category_display }} · {{ s.price_label }}{% if s.avg_rating %} · <span class="num">{{ s.avg_rating|floatformat:1 }}</span>★{% endif %}</small></div>
+          <span class="tag status--{% if s.status == 'published' %}accepted{% elif s.status == 'draft' %}pending{% else %}cancelled{% endif %}">{{ s.get_status_display }}</span>
+          <div class="row-actions">
+            <a class="btn btn--ghost btn--sm" href="{% url 'market:edit' s.pk %}">عدّل</a>
+            {% for to, label in s.next_moves %}<form method="post" action="{% url 'market:listing_action' s.pk 'status' %}">{% csrf_token %}<input type="hidden" name="to" value="{{ to }}"><input type="hidden" name="back" value="mine"><button class="btn btn--ghost btn--sm" type="submit">{{ label }}</button></form>{% endfor %}
+          </div>
+        </div>
+      {% empty %}<p class="muted">ما عرضت خدمات للحين. <a href="{% url 'market:create' %}">اعرض أول خدمة</a> وخل الفرق والمنظمين يلقونك.</p>{% endfor %}
+    </section>
+    <section class="card">
+      <h2 class="card__title">آخر الخدمات المكتملة</h2>
+      <div class="b-list">{% for item in completed %}{% include "market/_request_row.html" with received=True %}{% empty %}<p class="muted">ما فيه خدمات مكتملة للحين.</p>{% endfor %}</div>
+      {% if closed_count %}<p class="field__help"><a href="{% url 'market:incoming' %}">+ <span class="num">{{ closed_count }}</span> طلب ملغي أو مرفوض</a></p>{% endif %}
+    </section>
+  </div>
+
+  <aside class="dash-main">
+    {% if crew_waiting %}
+    <article class="card">
+      <h2 class="card__title">طلبات الطاقم</h2>
+      <p><span class="num">{{ crew_waiting }}</span> طلب من منظمين ولاعبين على ملفك في طاقم المباريات.</p>
+      <a class="btn btn--sm" href="{% url 'professionals:requests' %}">شوفها</a>
+    </article>
+    {% endif %}
+    <section class="card">
+      <h2 class="card__title">أيام ما تستقبل فيها طلبات</h2>
+      <form method="post" action="{% url 'market:availability' %}" class="form form--tight">{% csrf_token %}
+        <div class="form__row"><label class="field"><span>اليوم</span><input type="date" name="day" min="{{ today|date:'Y-m-d' }}" required></label><label class="field"><span>ملاحظة</span><input type="text" name="note" maxlength="120"></label></div>
+        <button class="btn btn--sm" type="submit">اقفل اليوم</button>
+      </form>
+      {% for b in blocked %}<form method="post" action="{% url 'market:availability' %}" class="mini-row mini-row--wide">{% csrf_token %}<span>{{ b.day|date:"l j/n" }}{% if b.note %} · {{ b.note }}{% endif %}</span><button class="btn btn--ghost btn--sm" type="submit" name="remove" value="{{ b.pk }}">افتحه</button></form>{% empty %}<p class="muted">كل الأيام مفتوحة.</p>{% endfor %}
+    </section>
+    <section class="card">
+      <h2 class="card__title">آخر التقييمات</h2>
+      {% for r in reviews %}<blockquote class="quote"><p><b class="num">{{ r.rating }}</b>★{% if r.comment %} «{{ r.comment }}»{% endif %}</p><small class="muted">{{ r.service.title }} · <a href="{{ r.request.get_absolute_url }}">{% if r.response %}عدّل ردك{% else %}رد عليه{% endif %}</a></small></blockquote>{% empty %}<p class="muted">ما فيه تقييمات للحين.</p>{% endfor %}
+    </section>
+    <article class="card p-quick">
+      <h2 class="card__title">بسرعة</h2>
+      <a href="{% url 'market:create' %}">✚ اعرض خدمة جديدة</a>
+      <a href="{% url 'market:provider' user.username %}">◎ صفحتي في السوق مثل ما يشوفها العميل</a>
+      {% if crew_profiles %}<a href="{% url 'professionals:dashboard' %}">✎ ملفي في طاقم المباريات</a>{% else %}<a href="{% url 'professionals:dashboard' %}">✎ سوّ ملف في طاقم المباريات (حكم، معلق، مصور)</a>{% endif %}
+      <a href="{% url 'kits:list' %}">◭ مصمم الأطقم</a>
+      <a href="{% url 'assistant:chat' %}" data-ai-open>✺ اسأل مساعد مقدم الخدمة</a>
+    </article>
+  </aside>
+</div>
+{% endblock %}

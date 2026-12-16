@@ -1,0 +1,1 @@
+<select name="{{ name }}" aria-label="{{ label }}"><option value="">{{ label }}</option>{% for team_name, players in options %}<optgroup label="{{ team_name }}">{% for value, player_name in players %}<option value="{{ value }}"{% if value == chosen %} selected{% endif %}>{{ player_name }}</option>{% endfor %}</optgroup>{% endfor %}</select>

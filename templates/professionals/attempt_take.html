@@ -1,0 +1,40 @@
+{% extends "player/base.html" %}
+{% block title %}{{ attempt.test }} | أكاديمية التحكيم | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div><h1 class="d o-title">{{ attempt.test }}</h1><span class="muted">{{ attempt.law_version }}</span></div>
+  {% if attempt.deadline %}<span class="tag tag--dark" data-deadline="{{ attempt.deadline|date:'c' }}">الوقت المتبقي <b class="num" data-left>—</b></span>{% endif %}
+</div>
+<form method="post" class="form" data-attempt>
+  {% csrf_token %}
+  {% for a in answers %}
+  <article class="card">
+    <div class="card__head"><h2 class="card__title">سؤال <span class="num">{{ forloop.counter }}</span></h2><small class="muted">{{ a.question.topic }} · {{ a.question.get_difficulty_display }}</small></div>
+    {% if a.question.kind == video_kind and a.question.video %}<video controls playsinline preload="metadata" src="{% url 'professionals:question_video' a.question.pk %}" style="width:100%" controlslist="nodownload"></video>{% endif %}
+    <p>{{ a.question.prompt|linebreaksbr }}</p>
+    <fieldset class="field">
+      <legend class="sr-only">الخيارات</legend>
+      {% for c in a.question.choices.all %}<label class="check"><input type="radio" name="choice-{{ a.pk }}" value="{{ c.pk }}"{% if a.choice_id == c.pk %} checked{% endif %}> <span>{{ c.text }}</span></label>{% endfor %}
+    </fieldset>
+    {% if a.question.kind == video_kind %}
+    <div class="field"><label for="why-{{ a.pk }}">اشرح قرارك: وش القانون؟ ليش؟ وش العقوبة وكيف تستأنف اللعب؟</label><textarea id="why-{{ a.pk }}" name="why-{{ a.pk }}" rows="3" maxlength="1500">{{ a.explanation }}</textarea></div>
+    {% endif %}
+  </article>
+  {% endfor %}
+  <div class="form__actions"><a class="btn btn--ghost" href="{% url 'professionals:referee' %}">اطلع (المحاولة تبقى مفتوحة)</a><button class="btn" type="submit" onclick="return confirm('تسلّم إجاباتك؟ ما تقدر تعدّلها بعدين.')">سلّم</button></div>
+</form>
+{% if attempt.deadline %}
+<script>
+(function () {
+  var box = document.querySelector("[data-deadline]"); if (!box) return;
+  var end = new Date(box.dataset.deadline).getTime(), out = box.querySelector("[data-left]");
+  function tick() {
+    var left = Math.max(0, Math.floor((end - Date.now()) / 1000));
+    out.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    if (left <= 0) { clearInterval(t); document.querySelector("[data-attempt]").submit(); }
+  }
+  var t = setInterval(tick, 1000); tick();
+})();
+</script>
+{% endif %}
+{% endblock %}

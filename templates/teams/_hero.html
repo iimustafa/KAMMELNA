@@ -1,0 +1,29 @@
+{% if team.cover %}<div class="t-cover" style="background-image: url('{{ team.cover.url }}')" role="img" aria-label="غلاف {{ team.name }}"></div>{% endif %}
+<header class="card t-hero">
+  {% if team.logo %}<img class="avatar avatar--xl" src="{{ team.logo.url }}" alt="شعار {{ team.name }}">{% else %}<span class="avatar avatar--xl">{{ team.initials }}</span>{% endif %}
+  <div class="t-hero__id">
+    <div class="m-hero__tags">
+      <span class="chip-sm">{{ team.get_sport_display }}</span>
+      {% if not team.is_public %}<span class="chip-sm">خاص</span>{% endif %}
+      {% if not team.is_active %}<span class="tag tag--xs tag--dark">موقوف</span>{% endif %}
+      {% if membership %}<span class="chip-sm chip-sm--on">{% if membership.role == "player" %}عضو{% else %}{{ membership.get_role_display }}{% endif %}</span>{% endif %}
+    </div>
+    <h1 class="d o-title">{{ team.name }}</h1>
+    <p class="muted">{{ team.city }} · القائد <a href="{% url 'passport' team.captain.username %}">{{ team.captain.get_full_name|default:team.captain }}</a></p>
+    {% if team.description %}<p>{{ team.description|linebreaksbr }}</p>{% endif %}
+  </div>
+  <div class="row-actions">
+    {% if is_member %}
+      <a class="btn btn--sm" href="{% url 'teams:dashboard' team.pk %}">لوحة الفريق</a>
+      <a class="btn btn--vio btn--sm" href="{% url 'teams:balance' team.pk %}">✺ قسّم الفريق</a>
+    {% endif %}
+    {% if is_captain %}<a class="btn btn--ghost btn--sm" href="{% url 'teams:edit' team.pk %}">عدّل الفريق</a>{% endif %}
+    {% if is_member and not is_captain %}
+      <form method="post" action="{% url 'teams:leave' team.pk %}" data-confirm="أكيد تبي تطلع من الفريق؟">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">اطلع من الفريق</button></form>
+    {% elif not is_member and user.is_authenticated and team.is_open and team.is_active and not user.is_stadium_owner %}
+      <form method="post" action="{% url 'teams:join' team.pk %}">{% csrf_token %}<button class="btn" type="submit">انضم للفريق</button></form>
+    {% elif not is_member and user.is_authenticated %}
+      <span class="chip-sm">الانضمام بدعوة من القائد</span>
+    {% endif %}
+  </div>
+</header>
