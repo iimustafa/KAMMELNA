@@ -750,12 +750,12 @@ Our roadmap outlines the development journey of **KAMMELNA**, from building the 
 - [x] Integrate AI services into the platform.
 
 ### 🏆 Phase 5 — Teams & Tournaments
-- [ ] Create and manage sports teams.
-- [ ] Implement team membership management.
-- [ ] Build tournament creation and registration.
-- [ ] Generate knockout tournament brackets.
-- [ ] Manage tournament matches and results.
-- [ ] Add tournament statistics.
+- [x] Create and manage sports teams.
+- [x] Implement team membership management.
+- [x] Build tournament creation and registration.
+- [x] Generate knockout tournament brackets.
+- [x] Manage tournament matches and results.
+- [x] Add tournament statistics.
 
 ### 🛍️ Phase 6 — Sports Services Marketplace
 - [ ] Create sports service provider profiles.
