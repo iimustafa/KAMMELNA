@@ -1,0 +1,16 @@
+{% extends "player/base.html" %}
+
+{% block title %}الطلبات اللي وصلتني | كملنا{% endblock %}
+
+{% block panel %}
+<a class="link-arrow" href="{% url 'market:mine' %}">→ لوحة خدماتي</a>
+<h1 class="d o-title">الطلبات اللي وصلتني</h1>
+<nav class="cat-pills" aria-label="الحالة">
+  <a href="?" class="{% if not status %}is-on{% endif %}">الكل</a>
+  {% for value, label in statuses %}<a href="?status={{ value }}" class="{% if status == value %}is-on{% endif %}">{{ label }}</a>{% endfor %}
+</nav>
+<section class="card">
+  <div class="b-list">{% for item in page.object_list %}{% include "market/_request_row.html" with received=True %}{% empty %}<p class="muted">ما فيه طلبات.</p>{% endfor %}</div>
+</section>
+{% if status %}{% with query="status="|add:status %}{% include "partials/pagination.html" %}{% endwith %}{% else %}{% include "partials/pagination.html" %}{% endif %}
+{% endblock %}

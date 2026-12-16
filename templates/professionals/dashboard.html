@@ -1,0 +1,41 @@
+{% extends "player/base.html" %}
+{% block title %}ملفي في الطاقم | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div><h1 class="d o-title">ملفي في طاقم المباريات</h1><span class="muted">مصوّر، معلّق أو حكم؟ سوّ ملفك وخلّ الناس يلقونك ويطلبونك.</span></div>
+  <div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'professionals:requests' %}">الطلبات{% if received %} <span class="count"><span class="num">{{ received }}</span></span>{% endif %}</a></div>
+</div>
+
+{% if not can_publish %}
+<div class="card pro-note"><b>تقدر تتدرّب وتجهّز ملفك، بس ما ينشر للحين.</b> <span class="muted">نشر الملف واستقبال الطلبات للي عمره ١٨ وفوق.{% if not user.profile.date_of_birth %} أضف تاريخ ميلادك من <a href="{% url 'accounts:profile' %}">ملفك الشخصي</a>.{% endif %}</span></div>
+{% endif %}
+
+<div class="m-grid">
+  {% for value, label, icon, p in cards %}
+  <article class="card m-card sv-card">
+    <div class="card__head"><h2 class="card__title"><span aria-hidden="true">{{ icon }}</span> {{ label }}</h2>
+      {% if p %}{% if p.is_published %}<span class="chip-sm chip-sm--on">منشور</span>{% else %}<span class="chip-sm">مسودة</span>{% endif %}{% endif %}</div>
+    {% if p %}
+      <p class="muted">{{ p.display_name }} · {{ p.get_city_display }}</p>
+      <div class="row-actions">
+        <a class="btn btn--sm" href="{% url 'professionals:edit' value %}">عدّل الملف</a>
+        <a class="btn btn--ghost btn--sm" href="{{ p.get_absolute_url }}">شوف ملفك</a>
+        {% if value == "photographer" %}<a class="btn btn--ghost btn--sm" href="{% url 'professionals:portfolio' %}">معرض الصور</a>{% endif %}
+        {% if value == "commentator" %}<a class="btn btn--ghost btn--sm" href="{% url 'professionals:commentary' %}">أكاديمية التعليق</a>{% endif %}
+        {% if value == "referee" %}<a class="btn btn--ghost btn--sm" href="{% url 'professionals:referee' %}">أكاديمية التحكيم</a>{% endif %}
+      </div>
+    {% else %}
+      <p class="muted">{% if value == "photographer" %}اعرض صورك وألبوماتك، واستقبل طلبات تصوير المباريات.{% elif value == "commentator" %}سجّل تعليقك على لقطات حقيقية وخذ تقييم وملاحظات.{% else %}اختبر معرفتك بالقوانين وقراراتك على حالات بالفيديو.{% endif %}</p>
+      <a class="btn btn--sm" href="{% url 'professionals:edit' value %}">سوّ ملف {{ label }}</a>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+
+<div class="strip strip--sm kpis p-kpis">
+  <div><b class="num">{{ received }}</b><small>طلبات تنتظر ردك</small></div>
+  <div><b class="num">{{ recordings }}</b><small>تسجيلات تعليق</small></div>
+  <div><b class="num">{{ attempts }}</b><small>محاولات تحكيم</small></div>
+  <div><b class="num">{{ badges }}</b><small><a href="{% url 'professionals:badges' %}">شاراتي</a></small></div>
+</div>
+{% endblock %}

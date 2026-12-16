@@ -1,0 +1,47 @@
+{% extends "player/base.html" %}
+{% load static %}
+{% block title %}{{ test.title }} | أكاديمية التعليق | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div><h1 class="d o-title">{{ test.title }}</h1><span class="muted">{{ test.get_kind_display }} · <span class="num">{{ test.video_duration|floatformat:0 }}</span> ثانية · درجة النجاح <span class="num">{{ test.pass_score }}</span></span></div>
+  <div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'professionals:commentary' %}">رجوع</a></div>
+</div>
+
+<div class="o-grid o-grid--side">
+  <div class="dash-main">
+    <article class="card recorder" data-recorder data-upload="{% url 'professionals:upload_recording' %}" data-test="{{ test.pk }}" data-max="{{ test.video_duration|floatformat:0|add:'15' }}">
+      <video class="recorder__video" src="{% url 'professionals:commentary_video' test.pk %}" preload="auto" playsinline data-video controlslist="nodownload" disablepictureinpicture></video>
+      <p class="field__help">{{ test.license_note }}</p>
+
+      <div class="recorder__bar">
+        <span class="recorder__time num" data-timer>0:00</span>
+        <span class="recorder__state muted" data-state>جاهز</span>
+      </div>
+      <span class="meter" data-progress style="--w:0%" hidden></span>
+
+      <label class="check"><input type="checkbox" data-consent> <span>أوافق إن صوتي ينحفظ بشكل خاص ويتحلّل آليًا (تحويل لنص وقياس الصوت) عشان التقييم. ما ينشر إلا إذا اخترت.</span></label>
+
+      <div class="row-actions">
+        <button class="btn" type="button" data-start disabled>ابدأ التسجيل مع اللقطة</button>
+        <button class="btn btn--ghost" type="button" data-stop hidden>وقّف</button>
+        <button class="btn btn--ghost" type="button" data-retake hidden>أعد التسجيل</button>
+        <button class="btn" type="button" data-send hidden>أرسل للتقييم</button>
+      </div>
+      <audio controls data-preview hidden></audio>
+      <p class="field__error" data-error hidden></p>
+      <noscript><p class="field__error">التسجيل يحتاج JavaScript.</p></noscript>
+      <p class="field__help" data-unsupported hidden>متصفحك ما يدعم التسجيل من المايك. جرّب Chrome أو Safari حديث.</p>
+    </article>
+    {% if test.description %}<article class="card"><h2 class="card__title">التعليمات</h2><p>{{ test.description|linebreaksbr }}</p></article>{% endif %}
+  </div>
+  <aside class="dash-main">
+    <article class="card">
+      <h2 class="card__title">وش ينقاس؟</h2>
+      {% for key, label in criteria.items %}<div class="mini-row mini-row--wide"><span>{{ label }}</span><span class="num muted">{% for k, w in weights.items %}{% if k == key %}{{ w }}٪{% endif %}{% endfor %}</span></div>{% endfor %}
+      <p class="field__help">في اللقطة <span class="num">{{ events_count }}</span> حدث متحقق منه. التسجيل يبدأ مع الفيديو عشان نقارن توقيتك بالأحداث.</p>
+    </article>
+    <article class="card"><h2 class="card__title">نصايح</h2><p class="muted">استخدم سماعة عشان صوت اللقطة ما يدخل المايك، وسجّل في مكان هادي.</p></article>
+  </aside>
+</div>
+<script src="{% static 'js/recorder.js' %}" defer></script>
+{% endblock %}

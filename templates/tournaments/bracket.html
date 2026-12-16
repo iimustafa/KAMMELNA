@@ -1,0 +1,48 @@
+{% extends "player/base.html" %}
+
+{% block title %}جدول {{ t.name }} | كملنا{% endblock %}
+
+{% block panel %}
+{% include "tournaments/_head.html" %}
+
+{% if bracket %}
+  <section class="card">
+    <div class="card__head">
+      <h2 class="card__title">جدول خروج المغلوب</h2>
+      {% if t.champion %}<span class="chip-sm chip-sm--on">🏆 البطل: {{ t.champion.team.name }}</span>{% endif %}
+    </div>
+    {% include "tournaments/_bracket.html" %}
+    <p class="muted">الفائز من كل مباراة يتأهل للمباراة اللي جنبها في الدور اللي بعده، بعد ما يعتمد المنظم النتيجة.</p>
+  </section>
+{% elif preview %}
+  <section class="card attention">
+    <div class="card__head">
+      <h2 class="card__title">معاينة القرعة</h2>
+      <span class="chip-sm">{{ t.get_seeding_display }} · جدول <span class="num">{{ preview.size }}</span>{% if preview.byes %} · <span class="num">{{ preview.byes }}</span> يتأهلون مباشرة{% endif %}</span>
+    </div>
+    <p class="muted">هذي معاينة وما انحفظ شي. لو عجبتك اعتمدها، أو اسحب قرعة ثانية.{% if t.seeding == "manual" %} الترتيب يدوي: المصنف الأول يقابل الأخير، والأول والثاني ما يلتقون إلا في النهائي.{% endif %}</p>
+    <div class="bracket" style="--rounds: 1">
+      <div class="bracket__round">
+        <h3 class="sub">الدور الأول</h3>
+        {% for slot, home, away in preview.games %}
+          <div class="bk{% if not away %} bk--bye{% endif %}">
+            <span class="bk__team">{{ home.team.name }}{% if home.seed %} <small class="muted">#{{ home.seed }}</small>{% endif %}</span>
+            <span class="bk__team">{% if away %}{{ away.team.name }}{% if away.seed %} <small class="muted">#{{ away.seed }}</small>{% endif %}{% else %}<small class="muted">يتأهل مباشرة</small>{% endif %}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="row-actions">
+      {% if t.seeding == "random" %}<a class="btn btn--ghost btn--sm" href="?">اسحب قرعة ثانية</a>{% endif %}
+      <form method="post" action="{% url 'tournaments:draw' t.pk %}" data-confirm="اعتماد القرعة يقفل التسجيل وينشر الجدول للفرق. متأكد؟">{% csrf_token %}
+        <input type="hidden" name="seed" value="{{ preview.seed }}"><input type="hidden" name="signature" value="{{ preview.signature }}">
+        <button class="btn btn--sm" type="submit">اعتمد القرعة وانشر الجدول</button>
+      </form>
+    </div>
+  </section>
+{% elif preview_error %}
+  <div class="empty-box"><span class="empty-box__icon">♜</span><h2>القرعة مو جاهزة</h2><p class="muted">{{ preview_error }}</p><a class="btn" href="{% url 'tournaments:manage' t.pk %}">لوحة المنظم</a></div>
+{% else %}
+  <div class="empty-box"><span class="empty-box__icon">♜</span><h2>الجدول ما نزل للحين</h2><p class="muted">ينزل أول ما يسحب المنظم القرعة بعد التسجيل.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "player/base.html" %}
+
+{% block title %}نتائج {{ t.name }} | كملنا{% endblock %}
+
+{% block panel %}
+{% include "tournaments/_head.html" %}
+
+{% for f in results %}
+  <article class="card">
+    <a class="fx__teams" href="{{ f.get_absolute_url }}">
+      <b>{{ f.home.team.name }} {% if f.walkover %}×{% else %}<span class="num">{{ f.home_score }} – {{ f.away_score }}</span>{% endif %} {{ f.away.team.name }}</b>
+      <small class="muted">{{ f.round_label }}{% if f.walkover %} · فوز إداري{% if f.note %}: {{ f.note }}{% endif %}{% elif f.went_to_penalties %} · ترجيح <span class="num">{{ f.home_penalties }}–{{ f.away_penalties }}</span>{% endif %} · تأهل <span class="mint">{{ f.winner.team.name }}</span>{% if f.confirmed_at %} · اعتمدت {{ f.confirmed_at|date:"j/n" }}{% endif %}</small>
+    </a>
+    {% with evs=f.events.all %}{% if evs %}
+      <ul class="chips">{% for e in evs %}<li>{% if e.kind == "goal" %}⚽{% elif e.kind == "own_goal" %}⚽ عكسي{% elif e.kind == "yellow" %}🟨{% else %}🟥{% endif %} {{ e.player.get_full_name|default:e.player }}{% if e.minute %} <span class="num">{{ e.minute }}'</span>{% endif %}</li>{% endfor %}</ul>
+    {% endif %}{% endwith %}
+    {% if f.mvp %}<p class="muted">أفضل لاعب: {{ f.mvp.get_full_name|default:f.mvp }}</p>{% endif %}
+  </article>
+{% empty %}
+  <div class="empty-box"><span class="empty-box__icon">♜</span><h2>ما فيه نتائج معتمدة للحين</h2><p class="muted">النتائج تظهر هنا أول ما يعتمدها المنظم.</p></div>
+{% endfor %}
+{% endblock %}

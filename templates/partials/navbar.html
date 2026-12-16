@@ -11,13 +11,15 @@
     <div class="nav__menu" id="nav-menu">
       <nav class="nav__links" aria-label="القائمة الرئيسية">
         <a href="{% url 'home' %}" class="{% if path == '/' %}is-active{% endif %}">الرئيسية</a>
-        {% if not user.is_scout %}<a href="{% url 'stadiums:list' %}" class="{% if path == '/stadiums/' %}is-active{% endif %}">الملاعب</a>{% endif %}
+        {% if not user.is_scout and not user.has_own_desk %}<a href="{% url 'stadiums:list' %}" class="{% if path == '/stadiums/' %}is-active{% endif %}">الملاعب</a>{% endif %}
         {% if not user.is_authenticated %}<a href="{% url 'matches:list' %}" class="{% if '/matches/' in path %}is-active{% endif %}">المباريات</a>{% endif %}
+        {% if not user.is_authenticated %}<a href="{% url 'professionals:discover' %}" class="{% if '/pro/' in path %}is-active{% endif %}">طاقم المباريات</a>{% endif %}
         {% if user.is_authenticated %}
           {% if not user.is_stadium_owner %}
             {% if not user.is_scout %}
-            <a href="{% url 'matches:list' %}" class="{% if '/matches/' in path %}is-active{% endif %}">المباريات</a>
+            {% if not user.has_own_desk %}<a href="{% url 'matches:list' %}" class="{% if '/matches/' in path %}is-active{% endif %}">المباريات</a>{% endif %}
             <a href="{% url 'tournaments:list' %}" class="{% if '/tournaments/' in path %}is-active{% endif %}">البطولات</a>
+            <a href="{% url 'professionals:discover' %}" class="{% if '/pro/' in path %}is-active{% endif %}">طاقم المباريات</a>
             {% endif %}
             <a href="{{ user.home_url }}" class="{% if path == '/me/' or '/scouting/' in path %}is-active{% endif %}">لوحتي</a>
           {% endif %}

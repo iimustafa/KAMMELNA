@@ -1,0 +1,48 @@
+{% extends "player/base.html" %}
+
+{% block title %}التسجيل في {{ t.name }} | كملنا{% endblock %}
+
+{% block panel %}
+{% include "tournaments/_head.html" %}
+
+<div class="o-grid o-grid--side">
+  <section class="card">
+    <h2 class="card__title">سجّل فريقك</h2>
+    {% if not user.is_authenticated %}
+      <p class="muted">سجّل دخول بحساب قائد الفريق.</p>
+      <a class="btn" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">سجّل دخول</a>
+    {% elif not can_register %}
+      <p class="muted">{% if t.spots_left == 0 %}البطولة اكتملت.{% else %}التسجيل مقفل حاليًا{% if t.registration_opens %}، يفتح {{ t.registration_opens|date:"j F" }}{% endif %}.{% endif %}</p>
+    {% elif options %}
+      <form method="post" class="form">{% csrf_token %}
+        {% for team, problem in options %}
+          <label class="check{% if problem %} is-off{% endif %}">
+            <input type="radio" name="team" value="{{ team.pk }}"{% if problem %} disabled{% elif forloop.first %} checked{% endif %}>
+            <span><b>{{ team.name }}</b> <small class="muted">· <span class="num">{{ team.members }}</span> لاعب{% if problem %} · {{ problem }}{% else %} · <span class="mint">جاهز</span>{% endif %}</small></span>
+          </label>
+        {% endfor %}
+        {% if t.requires_approval %}<p class="muted">الطلب يروح للمنظم ويوصلك رده.</p>{% endif %}
+        <button class="btn" type="submit">سجّل الفريق</button>
+      </form>
+    {% elif not my_entered %}
+      <p class="muted">التسجيل يكون من قائد الفريق. <a class="link-arrow" href="{% url 'teams:create' %}">أسس فريق ←</a></p>
+    {% endif %}
+    {% for team, entry in my_entered %}
+      <p class="m-state {% if entry.status == 'approved' %}m-state--in{% endif %}">{{ team.name }}: {{ entry.get_status_display }}</p>
+    {% endfor %}
+    {% for e in history %}<p class="mini-row"><span class="tag tag--xs tag--dark">{{ e.get_status_display }}</span><span>{{ e.team.name }}</span>{% if e.note %}<small class="muted">{{ e.note }}</small>{% endif %}</p>{% endfor %}
+  </section>
+  <section class="card">
+    <h2 class="card__title">شروط التسجيل</h2>
+    <ul class="chips chips--lg">
+      <li>{{ t.get_sport_display }}</li>
+      <li><span class="num">{{ t.min_players }}</span>{% if t.max_players %}–<span class="num">{{ t.max_players }}</span>{% endif %} لاعب بالفريق</li>
+      <li>باقي <span class="num">{{ t.spots_left }}</span> مكان</li>
+      <li>آخر يوم {{ t.registration_closes|date:"j F" }}</li>
+      {% if t.entry_fee %}<li><span class="num">{{ t.entry_fee|floatformat:"-2" }}</span> ر.س للفريق</li>{% endif %}
+    </ul>
+    <p class="muted">اللاعب يلعب مع فريق واحد بس في البطولة. تقدر تسحب الفريق لين تنزل القرعة.</p>
+    {% if t.requirements %}<div class="rules">{{ t.requirements|linebreaks }}</div>{% endif %}
+  </section>
+</div>
+{% endblock %}

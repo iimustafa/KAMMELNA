@@ -16,8 +16,8 @@ from market.models import Category, Service, ServiceRequest
 from matches.models import Level, Match, MvpVote, Participant, PlayerRating
 from notifications.models import Notification
 from teams.models import Invite, Membership, Team
-from tournaments.models import Entry, Fixture, Tournament
 from tournaments.rules import DEFAULT_RULES
+from tournaments.models import Entry, Fixture, Tournament
 
 POSITIONS = ["gk", "def", "def", "mid", "mid", "mid", "fwd", "fwd"]
 EXTRA_PLAYERS = [
@@ -51,9 +51,11 @@ def _profiles(people, rng):
 
 
 def _team(name, captain, members, is_open=False, description=""):
-    team, created = Team.objects.get_or_create(name=name, defaults={"captain": captain, "city": "الرياض", "is_open": is_open, "description": description})
+    team, created = Team.objects.get_or_create(name=name, defaults={"captain": captain, "created_by": captain, "city": "الرياض",
+                                                                    "is_open": is_open, "description": description})
     if created:
-        for user in [captain, *members]:
+        Membership.objects.get_or_create(team=team, player=captain, defaults={"role": Membership.Role.CAPTAIN})
+        for user in members:
             Membership.objects.get_or_create(team=team, player=user)
     return team
 
@@ -113,10 +115,10 @@ def _knockout(tournament, entries, rng):
         if h == a:
             h += 1
         semis.append(Fixture.objects.create(tournament=tournament, round=1, slot=slot, home=home, away=away, home_score=h, away_score=a,
-                                            winner=home if h > a else away, scheduled_at=timezone.now() - timedelta(days=12)))
+                                            winner=home if h > a else away, status=Fixture.Status.COMPLETED, scheduled_at=timezone.now() - timedelta(days=12)))
     h, a = 3, 2
     final = Fixture.objects.create(tournament=tournament, round=2, slot=0, home=semis[0].winner, away=semis[1].winner,
-                                   home_score=h, away_score=a, winner=semis[0].winner, scheduled_at=timezone.now() - timedelta(days=10))
+                                   home_score=h, away_score=a, winner=semis[0].winner, status=Fixture.Status.COMPLETED, scheduled_at=timezone.now() - timedelta(days=10))
     tournament.champion = final.winner
     tournament.status = Tournament.Status.FINISHED
     tournament.save(update_fields=["champion", "status"])

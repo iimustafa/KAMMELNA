@@ -1,0 +1,117 @@
+{% extends "player/base.html" %}
+{% block title %}{{ pro.display_name }} | {{ pro.get_kind_display }} | كملنا{% endblock %}
+{% block panel %}
+{% if is_owner and not is_public %}<div class="card pro-note"><b>ملفك مو ظاهر للناس.</b> <span class="muted">هذي معاينة لك بس. فعّل «الملف ظاهر للناس» من <a href="{% url 'professionals:edit' pro.kind %}">تعديل الملف</a>{% if not pro.user.profile.date_of_birth %}، وأضف تاريخ ميلادك في ملفك الشخصي{% endif %}.</span></div>{% endif %}
+<div class="o-head">
+  <div class="person__id">
+    {% if pro.avatar %}<img class="avatar" src="{{ pro.avatar.url }}" alt="">{% elif pro.user.profile.avatar %}<img class="avatar" src="{{ pro.user.profile.avatar.url }}" alt="">{% else %}<span class="avatar">{{ pro.user.initials }}</span>{% endif %}
+    <span>
+      <h1 class="d o-title">{{ pro.display_name }}</h1>
+      <span class="muted">{{ pro.get_kind_display }} · {{ pro.city_list|join:"، " }}{% if pro.years_experience %} · <span class="num">{{ pro.years_experience }}</span> سنة خبرة{% endif %}</span>
+    </span>
+  </div>
+  <div class="head-row__actions">
+    {% if can_hire %}<a class="btn" href="{% url 'professionals:hire' pro.kind pro.user.username %}">اطلبه لمباراتك</a>
+    {% elif is_owner %}<a class="btn btn--ghost" href="{% url 'professionals:edit' pro.kind %}">عدّل ملفك</a>
+    {% elif not user.is_authenticated %}<a class="btn" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">سجّل دخول واطلبه</a>{% endif %}
+  </div>
+</div>
+
+<div class="strip strip--sm kpis p-kpis">
+  <div><b class="num">{% if rating %}{{ rating }}{% else %}—{% endif %}</b><small>تقييم العملاء</small><span class="delta">{% if reviews_count %}من <span class="num">{{ reviews_count }}</span> عمل مكتمل{% else %}ما فيه تقييمات{% endif %}</span></div>
+  <div><b class="num">{{ jobs_done }}</b><small>عمل مكتمل عن طريق كملنا</small></div>
+  <div><b>{{ pro.get_availability_display }}</b><small>التوفر{% if pro.availability_note %} · {{ pro.availability_note }}{% endif %}</small></div>
+  <div><b>{{ pro.get_verification_display }}</b><small>الخبرة</small></div>
+</div>
+
+<div class="o-grid o-grid--side">
+  <div class="dash-main">
+    {% if pro.bio %}<article class="card"><h2 class="card__title">نبذة</h2><p>{{ pro.bio|linebreaksbr }}</p></article>{% endif %}
+
+    {% if pro.kind == "photographer" %}
+      {% if albums %}
+      <article class="card">
+        <h2 class="card__title">الألبومات</h2>
+        <div class="gallery">
+          {% for a in albums %}<a href="{% url 'professionals:album' pro.kind pro.user.username a.pk %}"><figure>{% if a.cover_id %}<img src="{% url 'professionals:photo' a.cover_id 'thumb' %}" alt="" loading="lazy">{% endif %}<figcaption><span>{{ a.title }}</span></figcaption></figure></a>{% endfor %}
+        </div>
+      </article>
+      {% endif %}
+      <article class="card">
+        <div class="card__head"><h2 class="card__title">الأعمال</h2>{% if is_owner %}<a class="link-arrow" href="{% url 'professionals:portfolio' %}">أدِر معرضك ←</a>{% endif %}</div>
+        {% if items %}
+        <div class="gallery">
+          {% for it in items %}
+            <figure>
+              <a href="{% url 'professionals:photo' it.pk 'preview' %}" target="_blank" rel="noopener"><img src="{% url 'professionals:photo' it.pk 'thumb' %}" alt="{{ it.title }}" loading="lazy"></a>
+              <figcaption><span>{{ it.title|default:"" }}{% if it.is_featured %} ★{% endif %}</span>
+                {% if it.verified %}<span class="chip-sm chip-sm--on" title="صوّرها عن طريق طلب توظيف مكتمل في كملنا">✔ عمل موثّق في كملنا</span>{% elif it.event_name or it.match_id or it.tournament_id %}<span class="chip-sm" title="الحدث يذكره المصوّر ومو متحقق منه">{{ it.event_name|default:"حدث" }} · يذكره المصوّر</span>{% endif %}
+                {% if is_owner and not it.is_public %}<span class="chip-sm">مخفية</span>{% endif %}
+              </figcaption>
+            </figure>
+          {% endfor %}
+        </div>
+        {% else %}<p class="muted">ما فيه أعمال منشورة للحين.</p>{% endif %}
+      </article>
+    {% elif pro.kind == "commentator" %}
+      <article class="card">
+        <div class="card__head"><h2 class="card__title">نماذج من صوته</h2>{% if is_owner %}<a class="link-arrow" href="{% url 'professionals:recordings' %}">أدِر تسجيلاتك ←</a>{% endif %}</div>
+        {% for r in recordings %}
+          <div class="voice">
+            <div class="voice__head"><b>{{ r }}</b>
+              {% if r.test %}<span class="tag tag--xs tag--dark">{{ r.test.get_kind_display }}</span>{% else %}<span class="tag tag--xs tag--dark">عينة حرة · بدون تقييم</span>{% endif %}
+              {% if show_results and r.assessment and r.assessment.status == "completed" %}<span class="chip-sm chip-sm--on">تقييم آلي <span class="num">{{ r.assessment.overall|floatformat:0 }}</span></span>{% endif %}
+              {% if is_owner and not r.is_published %}<span class="chip-sm">خاص</span>{% endif %}
+            </div>
+            <audio controls preload="none" src="{% url 'professionals:audio' r.pk %}"></audio>
+            <a class="link-arrow" href="{% url 'professionals:recording' r.pk %}">التفاصيل ←</a>
+          </div>
+        {% empty %}<p class="muted">ما نشر تسجيلات للحين.</p>{% endfor %}
+        <p class="field__help">الدرجات تقييم آلي من أكاديمية كملنا، مو اعتماد رسمي في التعليق.</p>
+      </article>
+    {% else %}
+      <article class="card">
+        <h2 class="card__title">نتائج أكاديمية التحكيم</h2>
+        {% for a in attempts %}
+          <div class="mini-row mini-row--wide"><span>{{ a.test }}</span><span><b class="num">{{ a.score|floatformat:0 }}</b> من ١٠٠ {% if a.passed %}<span class="chip-sm chip-sm--on">ناجح</span>{% endif %}</span><small class="muted">{{ a.law_version }} · <span class="num">{{ a.completed_at|date:"j/n/Y" }}</span></small></div>
+        {% empty %}<p class="muted">{% if is_owner %}ما عندك نتائج مكتملة، أو ما اخترت تنشر نتائجك.{% else %}ما نشر نتائج.{% endif %}</p>{% endfor %}
+        <p class="field__help">اختبارات داخلية من كملنا، مو رخصة تحكيم رسمية.</p>
+      </article>
+    {% endif %}
+
+    {% if jobs %}
+    <article class="card">
+      <h2 class="card__title">أعمال مكتملة عن طريق كملنا</h2>
+      {% for j in jobs %}<div class="mini-row mini-row--wide"><span>{{ j.get_service_type_display }}</span><span>{% if j.match %}{{ j.match.display_title }}{% elif j.tournament %}{{ j.tournament }}{% else %}{{ j.venue }}{% endif %}</span><small class="muted num">{{ j.completed_at|date:"j/n/Y" }}</small></div>{% endfor %}
+    </article>
+    {% endif %}
+
+    <article class="card">
+      <h2 class="card__title">تقييمات العملاء</h2>
+      {% for r in reviews %}
+        <div class="mini-row mini-row--wide"><span><b class="num">{{ r.rating }}</b>★</span><span>{{ r.comment|default:"بدون تعليق" }}</span><small class="muted">{{ r.reviewer.first_name|default:"عميل" }} · <span class="num">{{ r.created_at|date:"j/n/Y" }}</span></small></div>
+        {% if is_owner and not r.reported_at %}<details><summary class="btn btn--ghost btn--sm">بلّغ عن التقييم</summary><form method="post" action="{% url 'professionals:report_review' r.pk %}" class="form form--tight">{% csrf_token %}<label class="field"><span>السبب</span><input type="text" name="reason" maxlength="300" required></label><button class="btn btn--sm" type="submit">أرسل</button></form></details>{% endif %}
+      {% empty %}<p class="muted">التقييمات تجي بس من أعمال مكتملة عن طريق كملنا.</p>{% endfor %}
+    </article>
+  </div>
+
+  <aside class="dash-main">
+    {% if pro.specialties.all %}<article class="card"><h2 class="card__title">{% if pro.kind == "commentator" %}الأسلوب{% elif pro.kind == "referee" %}الأدوار والتخصصات{% else %}التخصصات{% endif %}</h2><p>{% for s in pro.specialties.all %}<span class="tag tag--xs tag--dark">{{ s.name }}</span> {% endfor %}</p>{% if pro.language_list %}<p class="muted">اللغات: {{ pro.language_list|join:"، " }}</p>{% endif %}</article>{% endif %}
+    {% if badges %}
+    <article class="card">
+      <h2 class="card__title">شارات كملنا</h2>
+      <ul class="badges">{% for a in badges %}<li class="badge is-earned"><span class="badge__icon" aria-hidden="true">{{ a.badge.icon }}</span><b>{{ a.badge.name }}</b><small class="muted">{{ a.badge.category }}{% if a.law_version %} · {{ a.law_version }}{% endif %}</small><small class="muted">تقييم آلي · <span class="num">{{ a.awarded_at|date:"j/n/Y" }}</span></small></li>{% endfor %}</ul>
+      <p class="field__help">شارات مهارة داخلية من كملنا، مو رخص أو اعتمادات رسمية.</p>
+    </article>
+    {% endif %}
+    {% if qualifications %}
+    <article class="card"><h2 class="card__title">مؤهلات رسمية موثّقة</h2>{% for q in qualifications %}<p><b>{{ q.title }}</b> <small class="muted">{{ q.issuer }}{% if q.year %} · <span class="num">{{ q.year }}</span>{% endif %}</small> <span class="chip-sm chip-sm--on">✔ راجعت الإدارة المستند</span></p>{% endfor %}</article>
+    {% endif %}
+    {% if work %}
+    <article class="card"><h2 class="card__title">الخبرات</h2>{% for w in work %}<p><b>{{ w.title }}</b>{% if w.year %} <small class="muted num">{{ w.year }}</small>{% endif %} {% if w.is_verified %}<span class="chip-sm chip-sm--on">موثّقة</span>{% else %}<span class="chip-sm">يذكرها بنفسه</span>{% endif %}{% if w.description %}<br><small class="muted">{{ w.description }}</small>{% endif %}</p>{% endfor %}{% if pro.competitions %}<p class="muted">{{ pro.competitions }}</p>{% endif %}</article>
+    {% endif %}
+    {% if pro.price_from or pro.price_note %}<article class="card"><h2 class="card__title">الأسعار</h2>{% if pro.price_from %}<p>يبدأ من <b class="num">{{ pro.price_from|floatformat:"-2" }}</b> ر.س</p>{% endif %}{% if pro.price_note %}<p class="muted">{{ pro.price_note }}</p>{% endif %}<p class="field__help">الدفع تتفقون عليه مباشرة بعد ما يقبل الطلب.</p></article>{% endif %}
+    {% if market_services %}<article class="card"><h2 class="card__title">خدماته في السوق الرياضي</h2>{% for s in market_services %}<p><a href="{{ s.get_absolute_url }}">{{ s.title }}</a> <small class="muted">{{ s.price_label }}</small></p>{% endfor %}</article>{% endif %}
+  </aside>
+</div>
+{% endblock %}

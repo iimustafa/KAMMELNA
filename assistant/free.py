@@ -12,7 +12,7 @@ import urllib.request
 from django.conf import settings
 
 from . import tools
-from .agent import MAX_TOOL_ROUNDS, SYSTEM, AssistantUnavailable, _context_line, record
+from .agent import MAX_TOOL_ROUNDS, AssistantUnavailable, _context_line, record, system_for
 
 log = logging.getLogger(__name__)
 THINKING = re.compile(r"<think>.*?</think>", re.S)  # some open models (Qwen) write their reasoning inline
@@ -35,10 +35,18 @@ def _strip(schema):
     return schema
 
 
-FUNCTIONS = [
-    {"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": _strip(t["input_schema"])}}
-    for t in tools.TOOLS
-]
+def _functions(defs):
+    return [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": _strip(t["input_schema"])}}
+            for t in defs]
+
+
+FUNCTIONS = _functions(tools.TOOLS)
+ORGANIZER_FUNCTIONS = _functions(tools.ORGANIZER_TOOLS)
+PROVIDER_FUNCTIONS = _functions(tools.PROVIDER_TOOLS)
+
+
+def functions_for(user):
+    return {"organizer": ORGANIZER_FUNCTIONS, "provider": PROVIDER_FUNCTIONS}.get(tools.audience(user), FUNCTIONS)
 
 
 def config():
@@ -64,8 +72,8 @@ def _post(url, payload, key):
         return json.loads(response.read())
 
 
-def _call(base, model, key, messages):
-    payload = {"model": model, "messages": messages, "tools": FUNCTIONS, "tool_choice": "auto", "max_tokens": 4000}
+def _call(base, model, key, messages, functions=None):
+    payload = {"model": model, "messages": messages, "tools": functions or FUNCTIONS, "tool_choice": "auto", "max_tokens": 4000}
     try:
         return _post(f"{base}/chat/completions", payload, key)
     except urllib.error.HTTPError as error:
@@ -121,8 +129,9 @@ def ask(conversation, question):
     history.append({"role": "user", "content": f"{_context_line(user)}\n\n{question}"})
 
     used = []
+    cards = []
     for _ in range(MAX_TOOL_ROUNDS + 1):
-        reply = _call(base, model, key, [{"role": "system", "content": SYSTEM}, *history])
+        reply = _call(base, model, key, [{"role": "system", "content": system_for(user)}, *history], functions_for(user))
         try:
             message = reply["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as error:
@@ -135,11 +144,13 @@ def ask(conversation, question):
         for call in calls:
             text, is_error = _run_call(user, call)
             used.append(call["function"]["name"])
+            if not is_error:
+                cards.extend(tools.cards_from(call["function"]["name"], text))
             history.append({"role": "tool", "tool_call_id": call["id"], "content": f"ERROR: {text}" if is_error else text})
     else:
         raise AssistantUnavailable("السؤال طوّل علي، جرّب تسأله بشكل أبسط.")
 
     answer = THINKING.sub("", history[-1].get("content") or "").strip() or "ما لقيت جواب واضح، جرّب تسأل بطريقة ثانية."
     conversation.history = history
-    record(conversation, question, answer, used)
+    record(conversation, question, answer, used, cards)
     return answer

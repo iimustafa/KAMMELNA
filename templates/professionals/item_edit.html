@@ -1,0 +1,13 @@
+{% extends "player/base.html" %}
+{% block title %}عدّل الصورة | كملنا{% endblock %}
+{% block panel %}
+<div class="o-narrow">
+  <h1 class="d o-title">عدّل الصورة</h1>
+  <div class="card"><img src="{% url 'professionals:photo' item.pk 'preview' %}" alt="{{ item.title }}" style="max-width:100%;height:auto"></div>
+  <form method="post" class="card form" novalidate>
+    {% csrf_token %}
+    {% for field in form %}{% if field.name == "is_public" %}<label class="check">{{ field }} <span>{{ field.label }}</span></label>{% else %}{% include "partials/field.html" %}{% endif %}{% endfor %}
+    <div class="form__actions"><a class="btn btn--ghost" href="{% url 'professionals:portfolio' %}">رجوع</a><a class="btn btn--ghost" href="{% url 'professionals:photo' item.pk 'original' %}" target="_blank" rel="noopener">الأصل</a><button class="btn" type="submit">احفظ</button></div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "player/base.html" %}
+{% load static %}
+{% block title %}تسجيلاتي | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div><h1 class="d o-title">تسجيلاتي</h1><span class="muted">تسجيلاتك خاصة لين تختار تنشرها في ملفك.</span></div>
+  <div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'professionals:commentary' %}">الاختبارات</a></div>
+</div>
+<div class="o-grid o-grid--side">
+  <div class="dash-main">
+    {% if recordings %}
+    <article class="card">{% for r in recordings %}{% include "professionals/_recording_row.html" %}{% endfor %}</article>
+    {% else %}
+    <div class="empty-box"><span class="empty-box__icon" aria-hidden="true">🎙</span><p>ما عندك تسجيلات.</p></div>
+    {% endif %}
+    {% if not pro %}<p class="field__help">عشان تنشر تسجيلاتك للناس، <a href="{% url 'professionals:edit' 'commentator' %}">سوّ ملف معلّق</a>.</p>{% endif %}
+  </div>
+  <aside class="dash-main">
+    <article class="card recorder" data-recorder data-upload="{% url 'professionals:upload_recording' %}" data-max="{{ free_max|default:300 }}">
+      <h2 class="card__title">عينة حرة</h2>
+      <p class="muted">سجّل نموذج من صوتك لملفك. العينة الحرة ما تنقيّم ولا تعطي شارات.</p>
+      <div class="field"><label for="rec-title">العنوان <span class="field__optional">(لو تبي)</span></label><input id="rec-title" type="text" maxlength="90" data-title></div>
+      <div class="recorder__bar"><span class="recorder__time num" data-timer>0:00</span><span class="recorder__state muted" data-state>جاهز</span></div>
+      <span class="meter" data-progress style="--w:0%" hidden></span>
+      <label class="check"><input type="checkbox" data-consent> <span>أوافق إن التسجيل ينحفظ بشكل خاص في حسابي.</span></label>
+      <div class="row-actions">
+        <button class="btn btn--sm" type="button" data-start disabled>سجّل</button>
+        <button class="btn btn--ghost btn--sm" type="button" data-stop hidden>وقّف</button>
+        <button class="btn btn--ghost btn--sm" type="button" data-retake hidden>أعد</button>
+        <button class="btn btn--sm" type="button" data-send hidden>احفظ</button>
+      </div>
+      <audio controls data-preview hidden></audio>
+      <p class="field__error" data-error hidden></p>
+      <p class="field__help" data-unsupported hidden>متصفحك ما يدعم التسجيل. ارفع ملف بدلها.</p>
+      <details>
+        <summary class="btn btn--ghost btn--sm">أو ارفع ملف صوت</summary>
+        <form method="post" action="{% url 'professionals:upload_recording' %}" enctype="multipart/form-data" class="form form--tight">
+          {% csrf_token %}
+          <div class="field"><label for="f-title">العنوان</label><input id="f-title" type="text" name="title" maxlength="90"></div>
+          <div class="field"><label for="f-audio">الملف</label><input id="f-audio" type="file" name="audio" accept="audio/*" required><small class="field__help">MP3 أو M4A أو WAV أو WEBM أو OGG.</small></div>
+          <label class="check"><input type="checkbox" name="consent" value="1" required> <span>أوافق إن التسجيل ينحفظ بشكل خاص في حسابي.</span></label>
+          <button class="btn btn--sm" type="submit">ارفع</button>
+        </form>
+      </details>
+    </article>
+  </aside>
+</div>
+<script src="{% static 'js/recorder.js' %}" defer></script>
+{% endblock %}

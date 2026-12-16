@@ -1,0 +1,119 @@
+{% extends "player/base.html" %}
+{% load static %}
+
+{% block title %}{% if design %}عدّل {{ design.name }}{% else %}صمّم طقم{% endif %} | كملنا{% endblock %}
+
+{% block panel %}
+<a class="link-arrow" href="{% if design %}{{ design.get_absolute_url }}{% else %}{% url 'kits:list' %}{% endif %}">→ {% if design %}التصميم{% else %}تصاميمي{% endif %}</a>
+<div class="o-head">
+  <div><h1 class="d o-title">{% if design %}{{ design.name }}{% else %}صمّم طقم جديد{% endif %}</h1><p class="muted">أي تغيير يبان على الطقم مباشرة. معاينة تصميم، مو ملف تصنيع.</p></div>
+</div>
+
+<div class="kit-editor" data-kit-editor>
+  <section class="card kit-stage">
+    <div class="kit-toolbar" role="toolbar" aria-label="أدوات التصميم">
+      <div class="seg" role="group" aria-label="الجهة">
+        <button type="button" class="seg__btn is-on" data-view="front" aria-pressed="true">من قدام</button>
+        <button type="button" class="seg__btn" data-view="back" aria-pressed="false">من ورا</button>
+        <button type="button" class="seg__btn" data-view="both" aria-pressed="false">الجهتين</button>
+      </div>
+      <div class="kit-toolbar__group">
+        <button type="button" class="btn btn--ghost btn--sm" data-undo disabled title="تراجع (Ctrl+Z)">↶ تراجع</button>
+        <button type="button" class="btn btn--ghost btn--sm" data-redo disabled title="إعادة (Ctrl+Shift+Z)">↷ إعادة</button>
+        <button type="button" class="btn btn--ghost btn--sm" data-reset>ابدأ من جديد</button>
+      </div>
+    </div>
+    <div class="kit-canvas" data-canvas aria-live="polite"></div>
+    <div class="kit-toolbar">
+      <div class="kit-toolbar__group">
+        <button type="button" class="btn btn--ghost btn--sm" data-export="front">نزّل صورة الأمام</button>
+        <button type="button" class="btn btn--ghost btn--sm" data-export="back">نزّل صورة الظهر</button>
+      </div>
+    </div>
+  </section>
+
+  <form class="card form form--tight kit-controls" data-kit-form novalidate onsubmit="return false">
+    {% csrf_token %}
+    <details open><summary class="sub">الأساس</summary>
+      <div class="form__row">
+        <label class="field"><span>الرياضة</span><select name="sport">{% for v, l in catalog_raw.SPORTS %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+        <label class="field"><span>نوع الطقم</span><select name="kit_type">{% for v, l in catalog_raw.KIT_TYPES %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+      </div>
+      <fieldset class="field"><legend>النقشة</legend>
+        <div class="kit-templates">{% for t in catalog_raw.TEMPLATES %}<label class="kit-tpl"><input type="radio" name="template" value="{{ t.id }}"><span>{{ t.label }}</span></label>{% endfor %}</div>
+      </fieldset>
+      <label class="field" data-density><span>كثافة النقشة <output data-out="density"></output></span><input type="range" name="density" min="2" max="14" step="1"></label>
+      <div class="form__row">
+        <label class="field"><span>الياقة</span><select name="collar">{% for v, l in catalog_raw.COLLARS %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+        <label class="field"><span>الأكمام</span><select name="sleeve">{% for v, l in catalog_raw.SLEEVES %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+      </div>
+    </details>
+
+    <details open><summary class="sub">الألوان</summary>
+      <div class="kit-colors">
+        <label><input type="color" name="colors.main"> <span>الأساسي</span></label>
+        <label><input type="color" name="colors.pattern"> <span>النقشة</span></label>
+        <label><input type="color" name="colors.secondary"> <span>الثانوي</span></label>
+        <label><input type="color" name="colors.accent"> <span>التفاصيل</span></label>
+        <label><input type="color" name="colors.sleeve"> <span>الأكمام</span></label>
+        <label><input type="color" name="colors.collar"> <span>الياقة</span></label>
+        <label><input type="color" name="colors.name"> <span>الاسم</span></label>
+        <label><input type="color" name="colors.number"> <span>الرقم</span></label>
+        <label><input type="color" name="colors.shorts"> <span>الشورت</span></label>
+        <label><input type="color" name="colors.socks"> <span>الجوارب</span></label>
+      </div>
+      <button type="button" class="btn btn--ghost btn--sm" data-swap>بدّل الأساسي والنقشة</button>
+    </details>
+
+    <details open><summary class="sub">الاسم والرقم</summary>
+      <label class="field"><span>اسم الفريق</span><input type="text" name="team_name" maxlength="30"></label>
+      <div class="form__row">
+        <label class="field"><span>اسم اللاعب</span><input type="text" name="player_name" maxlength="14"></label>
+        <label class="field"><span>الرقم</span><input type="text" name="number" maxlength="2" inputmode="numeric" pattern="[0-9]*"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="captain"> <span>شارة القائد</span></label>
+      <div class="form__row">
+        <label class="field"><span>خط الاسم</span><select name="name_font">{% for v, l, f in catalog_raw.FONTS %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+        <label class="field"><span>خط الرقم</span><select name="number_font">{% for v, l, f in catalog_raw.FONTS %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+      </div>
+      <label class="field"><span>شكل الرقم</span><select name="number_style">{% for v, l in catalog_raw.NUMBER_STYLES %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+      <label class="field"><span>حجم الاسم <output data-out="name_size"></output></span><input type="range" name="name_size" min="60" max="140" step="5"></label>
+      <label class="field"><span>حجم الرقم <output data-out="number_size"></output></span><input type="range" name="number_size" min="60" max="140" step="5"></label>
+      <label class="field"><span>مكان الرقم (فوق/تحت) <output data-out="number_offset"></output></span><input type="range" name="number_offset" min="-30" max="30" step="2"></label>
+    </details>
+
+    <details><summary class="sub">الشعار والراعي</summary>
+      <div class="form__row">
+        <label class="field"><span>مكان شعار الفريق</span><select name="logo_spot">{% for v, l in catalog_raw.LOGO_SPOTS %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+        <label class="field"><span>حجم الشعار <output data-out="logo_size"></output></span><input type="range" name="logo_size" min="50" max="150" step="5"></label>
+      </div>
+      <label class="field"><span>ارفع شعار الفريق (PNG أو JPG، لين ٢ ميجا)</span><input type="file" accept="image/png,image/jpeg,image/webp" data-upload="team_logo"></label>
+      <div class="row-actions" data-team-logo-row hidden><button type="button" class="btn btn--ghost btn--sm" data-use-team-logo>استخدم شعار فريقي</button></div>
+      <button type="button" class="btn btn--ghost btn--sm" data-remove="team_logo" hidden>شيل الشعار</button>
+      <label class="field"><span>حجم شعار الراعي <output data-out="sponsor_size"></output></span><input type="range" name="sponsor_size" min="50" max="150" step="5"></label>
+      <label class="field"><span>شعار الراعي</span><input type="file" accept="image/png,image/jpeg,image/webp" data-upload="sponsor_logo"></label>
+      <button type="button" class="btn btn--ghost btn--sm" data-remove="sponsor_logo" hidden>شيل شعار الراعي</button>
+    </details>
+
+    <details><summary class="sub">الشورت والجوارب</summary>
+      <label class="check"><input type="checkbox" name="show_shorts"> <span>اعرض الشورت</span></label>
+      <label class="check"><input type="checkbox" name="show_socks"> <span>اعرض الجوارب</span></label>
+    </details>
+
+    <div class="kit-save">
+      <label class="field"><span>اسم التصميم</span><input type="text" name="design_name" maxlength="60" required data-meta></label>
+      <div class="form__row">
+        <label class="field"><span>الفريق</span><select name="team" data-meta><option value="">بدون فريق</option>{% for t in teams %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}</select></label>
+        <label class="field"><span>مين يشوفه</span><select name="visibility" data-meta><option value="private">لي بس</option><option value="team">لفريقي</option></select></label>
+      </div>
+      <p class="field__error" data-error role="alert" hidden></p>
+      <button type="button" class="btn btn--block" data-save>احفظ التصميم</button>
+      <p class="field__help" data-status aria-live="polite"></p>
+    </div>
+  </form>
+</div>
+{{ catalog|json_script:"kit-catalog" }}
+{{ config|json_script:"kit-config" }}
+{{ boot|json_script:"kit-boot" }}
+<script src="{% static 'js/kits.js' %}?v=1" defer></script>
+{% endblock %}

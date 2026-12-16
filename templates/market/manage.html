@@ -1,0 +1,44 @@
+{% extends "player/base.html" %}
+
+{% block title %}{{ service.title }} | لوحة خدماتي{% endblock %}
+
+{% block panel %}
+<a class="link-arrow" href="{% url 'market:mine' %}">→ لوحة خدماتي</a>
+<div class="o-head">
+  <div><h1 class="d o-title">{{ service.icon }} {{ service.title }}</h1><p class="muted">{{ service.get_category_display }} · {{ service.price_label }}</p></div>
+  <div class="head-row__actions">
+    <span class="tag status--{% if service.status == 'published' %}accepted{% elif service.status == 'draft' %}pending{% else %}cancelled{% endif %}">{{ service.get_status_display }}</span>
+    <a class="btn btn--ghost" href="{% url 'market:edit' service.pk %}">عدّل التفاصيل</a>
+    {% if service.is_active %}<a class="btn btn--ghost" href="{{ service.get_absolute_url }}">شوفها مثل العميل</a>{% endif %}
+  </div>
+</div>
+{% if moves %}
+<div class="card row-actions">
+  {% for to, label in moves %}<form method="post" action="{% url 'market:listing_action' service.pk 'status' %}">{% csrf_token %}<input type="hidden" name="to" value="{{ to }}"><button class="btn btn--sm{% if to == 'archived' %} btn--ghost{% endif %}" type="submit">{{ label }}</button></form>{% endfor %}
+</div>
+{% endif %}
+{% if service.pro_profile %}<p class="field__help">مربوطة بملفك في طاقم المباريات ({{ service.pro_profile.display_name }})، وتظهر أعمالك وشاراتك فيها تلقائيًا.</p>{% endif %}
+
+<div class="o-grid o-grid--side">
+  <section class="card">
+    <h2 class="card__title">صور من أعمالك <small class="muted">(<span class="num">{{ images|length }}</span>/<span class="num">{{ max_images }}</span>)</small></h2>
+    <div class="gallery gallery--manage">
+      {% for im in images %}<figure><img src="{{ im.image.url }}" alt="{{ im.caption }}"><figcaption>{{ im.caption }}<form method="post" action="{% url 'market:listing_action' service.pk 'image_delete' %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit" name="image" value="{{ im.pk }}">احذف</button></form></figcaption></figure>{% empty %}<p class="muted">ما فيه صور. الصور تساعد العميل يختارك.</p>{% endfor %}
+    </div>
+    {% if images|length < max_images %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'market:listing_action' service.pk 'image' %}" class="form form--tight">{% csrf_token %}
+      <div class="form__row"><label class="field"><span>الصورة (JPG أو PNG، لين ٥ ميجا)</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label><label class="field"><span>وصف قصير</span><input type="text" name="caption" maxlength="120"></label></div>
+      <button class="btn btn--sm" type="submit">أضف الصورة</button>
+    </form>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2 class="card__title">الإضافات</h2>
+    {% for o in options %}<form method="post" action="{% url 'market:listing_action' service.pk 'option_delete' %}" class="mini-row mini-row--wide">{% csrf_token %}<span>{{ o.label }}</span><button class="btn btn--ghost btn--sm" type="submit" name="option" value="{{ o.pk }}">شيلها</button></form>{% empty %}<p class="muted">ما فيه إضافات. مثل: «فيديو ملخص» أو «طباعة الأسماء».</p>{% endfor %}
+    <form method="post" action="{% url 'market:listing_action' service.pk 'option' %}" class="form form--tight">{% csrf_token %}
+      <div class="form__row"><label class="field"><span>الإضافة</span><input type="text" name="name" maxlength="80" required></label><label class="field"><span>السعر (فاضي = حسب الطلب)</span><input type="number" name="price" min="0" step="1" inputmode="numeric"></label></div>
+      <button class="btn btn--sm" type="submit">أضف</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "player/base.html" %}
+{% block title %}اطلب {{ pro.display_name }} | كملنا{% endblock %}
+{% block panel %}
+<div class="o-narrow">
+  <h1 class="d o-title">اطلب {{ pro.display_name }}</h1>
+  <p class="muted">{{ pro.get_kind_display }} · {{ pro.get_city_display }}. وسائل التواصل تنفتح لكم الاثنين بعد ما يقبل الطلب.</p>
+  <form method="post" class="card form" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+    {% include "partials/field.html" with field=form.service_type %}
+    <div class="form__row">{% include "partials/field.html" with field=form.starts_at %}{% include "partials/field.html" with field=form.ends_at %}</div>
+    {% include "partials/field.html" with field=form.venue %}
+    <div class="form__row">{% include "partials/field.html" with field=form.match %}{% include "partials/field.html" with field=form.tournament %}</div>
+    {% include "partials/field.html" with field=form.description %}
+    <div class="form__row">{% include "partials/field.html" with field=form.agreed_price %}{% include "partials/field.html" with field=form.requester_contact %}</div>
+    <p class="field__help">كملنا ما تستلم الدفع هنا. تتفقون على السعر والدفع مباشرة.</p>
+    <div class="form__actions"><a class="btn btn--ghost" href="{{ pro.get_absolute_url }}">رجوع</a><button class="btn" type="submit">أرسل الطلب</button></div>
+  </form>
+</div>
+{% endblock %}

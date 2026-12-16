@@ -97,6 +97,9 @@ def cancel_match(match, *, reason="", cause="لأن حجز الملعب انلغ
     match.status = Match.Status.CANCELLED
     match.cancel_reason = reason[:250]
     match.save(update_fields=["status", "cancel_reason"])
+    from market.services import event_cancelled
+
+    event_cancelled(match=match, reason=reason)
     gone = (Participant.Status.LEFT, Participant.Status.REMOVED)
     for entry in match.participants.exclude(player=match.organizer).exclude(status__in=gone).select_related("player"):
         notify(

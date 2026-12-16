@@ -165,13 +165,16 @@ class RoleRoutingTests(Setup):
         team = create_team(captain=self.player, name="الصقور")
         member = make_user("member")
         team.memberships.create(player=member)
-        register(tournament, team, by=self.player)
+        with self.captureOnCommitCallbacks(execute=True):
+            register(tournament, team, by=self.player)
         self.assertIn("فريق جديد دخل البطولة 🔥", titles(organizer))
         self.assertTrue(any(b.startswith(f"{team} دخل {tournament}") for b in bodies(organizer)))
-        leave_team(team, member)
+        with self.captureOnCommitCallbacks(execute=True):
+            leave_team(team, member)
         self.assertIn(f"{member} طلع من {team}", titles(self.player))
         team.memberships.create(player=member)
-        remove_member(team, by=self.player, player=member)
+        with self.captureOnCommitCallbacks(execute=True):
+            remove_member(team, by=self.player, player=member)
         self.assertIn(f"القائد شالك من {team}", titles(member))
         self.assertIsInstance(team, Team)
 
@@ -569,3 +572,54 @@ class AppShellTests(TestCase):
         page = self.client.get("/")
         self.assertContains(page, 'rel="manifest"')
         self.assertContains(page, 'rel="apple-touch-icon"')
+
+
+class RoleCategoriesTests(TestCase):
+    """The notification center and preferences only offer what fits the account."""
+
+    def test_organizer_categories(self):
+        from notifications.categories import for_user, relevant
+
+        organizer = make_user("org_cats", User.Role.ORGANIZER)
+        self.assertEqual(relevant(organizer), ["tournaments", "market", "professionals", "platform", "security"])
+        labels = [c.label for c in for_user(organizer)]
+        self.assertIn("بطولاتي", labels)
+        self.assertIn("طلباتي من السوق", labels)
+        for slug in ("matches", "bookings", "reminders", "teams", "performance", "scouting"):
+            self.assertNotIn(slug, relevant(organizer))
+
+    def test_provider_categories(self):
+        from notifications.categories import for_user, relevant
+
+        provider = make_user("prov_cats", User.Role.PROVIDER)
+        self.assertEqual(relevant(provider), ["market", "professionals", "platform", "security"])
+        self.assertIn("طلبات خدماتي", [c.label for c in for_user(provider)])
+
+    def test_players_keep_everything(self):
+        from notifications.categories import relevant
+
+        player = make_user("pl_cats")
+        for slug in ("matches", "bookings", "reminders", "teams", "performance", "tournaments", "market"):
+            self.assertIn(slug, relevant(player))
+
+    def test_pages_show_only_role_categories(self):
+        organizer = make_user("org_page", User.Role.ORGANIZER)
+        self.client.force_login(organizer)
+        page = self.client.get(reverse("notifications:preferences"))
+        self.assertContains(page, "بطولاتي")
+        self.assertContains(page, "طاقم البطولات")
+        for label in ("المباريات", "الحجوزات", "أدائي", "الكشافين", "التذكيرات"):
+            self.assertNotContains(page, f">{label}<")
+        settings_page = self.client.get(reverse("player:settings"))
+        self.assertEqual(settings_page.context["prefs"].fields["notify_email"].label,
+                         "وصلني تحديثات بطولاتي وطاقمها والتحديثات المهمة على الإيميل")
+
+    def test_irrelevant_kinds_are_not_delivered(self):
+        from notifications.models import Notification
+        from notifications.services import notify
+
+        provider = make_user("prov_deliver", User.Role.PROVIDER)
+        self.assertIsNone(notify(provider, Notification.Kind.MATCH, "x", "y", "/"))
+        self.assertIsNotNone(notify(provider, Notification.Kind.SERVICE, "طلب", "y", "/market/"))
+        note = provider.notifications.get()
+        self.assertEqual(note.category.label, "طلبات خدماتي")

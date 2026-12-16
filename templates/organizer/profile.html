@@ -1,0 +1,55 @@
+{% extends "player/base.html" %}
+
+{% block title %}{{ person.get_full_name|default:person.username }} | كملنا{% endblock %}
+
+{% block panel %}
+{% with p=person.profile %}
+<header class="card t-hero">
+  {% if p.avatar %}<img class="avatar avatar--xl" src="{{ p.avatar.url }}" alt="صورة {{ person }}">{% else %}<span class="avatar avatar--xl">{{ person.initials }}</span>{% endif %}
+  <div class="t-hero__id">
+    <span class="tag tag--mint">{{ person.get_role_display }}</span>
+    <h1 class="d o-title">{{ person.get_full_name|default:person.username }}</h1>
+    <p class="muted"><span dir="ltr">@{{ person.username }}</span>{% if p.city %} · {{ p.city }}{% endif %}</p>
+  </div>
+  <div class="row-actions">
+    {% if is_owner %}<a class="btn btn--sm" href="{% url 'accounts:profile_edit' %}">عدّل ملفك</a>{% endif %}
+  </div>
+</header>
+
+<div class="strip strip--sm kpis p-kpis">
+  <div><b class="num">{{ organized_stats.total }}</b><small>بطولة نظمها</small></div>
+  <div><b class="num">{{ organized_stats.finished }}</b><small>بطولة اكتملت</small></div>
+  <div><b class="num">{{ organized_stats.live }}</b><small>بطولة شغّالة</small></div>
+  <div><b class="num">{{ organized_stats.teams }}</b><small>فريق شارك في بطولاته</small></div>
+</div>
+
+<div class="o-grid">
+  <article class="card">
+    <h2 class="card__title">عن المنظم</h2>
+    <dl class="pstats">
+      <div><dt>المدينة</dt><dd>{{ p.city|default:"—" }}</dd></div>
+      <div><dt>معنا من</dt><dd>{{ person.date_joined|date:"F Y" }}</dd></div>
+    </dl>
+    <h3 class="sub">نبذة</h3>
+    <p class="bio">{{ p.bio|default:"ما كتب نبذة عن نفسه للحين."|linebreaksbr }}</p>
+  </article>
+
+  <div class="dash-main">
+    {% if is_owner and p.completion < 100 %}
+      <article class="card">
+        <h2 class="card__title">ملفك كم كامل؟</h2>
+        <div class="progress"><span style="width: {{ p.completion }}%"></span></div>
+        <p class="muted"><span class="num">{{ p.completion }}%</span> مكتمل. صورتك ومدينتك ونبذة عن بطولاتك تخلّي الفرق والطاقم يثقون فيك.</p>
+        <a class="link-arrow" href="{% url 'accounts:profile_edit' %}">كمّل ملفك ←</a>
+      </article>
+    {% endif %}
+    <article class="card">
+      <h2 class="card__title">البطولات</h2>
+      {% for t in organized %}
+        <a class="mini-row" href="{{ t.get_absolute_url }}"><span class="num">{{ t.starts_on|date:"j/n/Y" }}</span><span>{{ t.name }}</span><small class="muted">{{ t.city }} · {{ t.get_status_display }} · <span class="num">{{ t.teams }}</span> فريق{% if t.champion %} · البطل {{ t.champion.team.name }} 🏆{% endif %}</small></a>
+      {% empty %}<p class="muted">ما نشر بطولة للحين.</p>{% endfor %}
+    </article>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "player/base.html" %}
+
+{% block title %}استكشف الفرق | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">استكشف الفرق</h1>
+    <p class="muted">فرق نشطة في مدينتك، وفرق تدوّر على لاعبين بمركزك.</p>
+  </div>
+  {% if user.is_authenticated %}<div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'teams:mine' %}">فرقي</a><a class="btn" href="{% url 'teams:create' %}">+ أسس فريق</a></div>{% endif %}
+</div>
+
+<form method="get" class="o-filters">
+  <label class="o-filters__f">المدينة <select name="city"><option value="">كل المدن</option>{% for c in cities %}<option value="{{ c }}"{% if c == filters.city %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <label class="o-filters__f">الرياضة <select name="sport"><option value="">الكل</option>{% for v, l in sports %}<option value="{{ v }}"{% if v == filters.sport %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="o-filters__f">يحتاجون مركز <select name="position"><option value="">أي مركز</option>{% for v, l in positions %}<option value="{{ v }}"{% if v == filters.position %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="check"><input type="checkbox" name="open" value="1"{% if filters.open == "1" %} checked{% endif %}> <span>انضمام مفتوح</span></label>
+  <label class="o-filters__f">بحث <input type="search" name="q" value="{{ filters.q }}" placeholder="اسم الفريق"></label>
+  <button class="btn btn--sm" type="submit">ابحث</button>
+</form>
+
+{% if page.object_list %}
+  <div class="t-grid">
+    {% for team in page.object_list %}
+      <a class="t-card" href="{{ team.get_absolute_url }}">
+        {% if team.logo %}<img class="avatar avatar--lg" src="{{ team.logo.url }}" alt="">{% else %}<span class="avatar avatar--lg">{{ team.initials }}</span>{% endif %}
+        <b>{{ team.name }}</b>
+        <small class="muted">{{ team.city }} · {{ team.get_sport_display }} · <span class="num">{{ team.members }}</span>/<span class="num">{{ team.max_members }}</span> لاعب</small>
+        {% if team.wanted_positions_display %}<small class="muted">يحتاجون: {{ team.wanted_positions_display|join:"، " }}</small>{% endif %}
+        {% if team.is_open %}<span class="chip-sm chip-sm--on">انضمام مفتوح</span>{% else %}<span class="chip-sm">بالدعوة</span>{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="empty-box"><span class="empty-box__icon">◉</span><h2>ما لقينا فرق بهالبحث</h2><p class="muted">جرّب مدينة ثانية، أو أسس فريقك.</p></div>
+{% endif %}
+{% endblock %}

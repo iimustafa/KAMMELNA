@@ -1,0 +1,41 @@
+{% extends "player/base.html" %}
+{% block title %}أكاديمية التعليق | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div><h1 class="d o-title">أكاديمية التعليق</h1><span class="muted">علّق على لقطة، وخذ تقييم آلي وملاحظات تطوّر فيها صوتك.</span></div>
+  <div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'professionals:recordings' %}">تسجيلاتي</a></div>
+</div>
+
+<article class="card pro-note">
+  <b>كيف ينحسب التقييم؟</b>
+  <p class="muted">نحوّل صوتك لنص بالوقت، ونقيس طاقة الصوت ووقفاتك، ونطابق كلامك مع أحداث اللقطة اللي تحقق منها فريق كملنا. الأرقام تنحسب بطريقة ثابتة، والذكاء الاصطناعي يصيغ الملاحظات بس. هذا تقييم تدريبي، مو اعتماد رسمي.</p>
+</article>
+
+<h2 class="card__title">الاختبارات</h2>
+{% if tests %}
+<div class="m-grid">
+  {% for t in tests %}
+  <article class="card m-card sv-card">
+    <div class="card__head"><h3 class="card__title">{{ t.title }}</h3><span class="tag tag--xs tag--dark">{{ t.get_kind_display }}</span></div>
+    {% if t.description %}<p class="muted">{{ t.description|truncatechars:160 }}</p>{% endif %}
+    <p class="muted"><span class="num">{{ t.video_duration|floatformat:0 }}</span> ثانية · درجة النجاح <span class="num">{{ t.pass_score }}</span></p>
+    <a class="btn btn--sm" href="{% url 'professionals:commentary_test' t.pk %}">ابدأ</a>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-box"><span class="empty-box__icon" aria-hidden="true">🎙</span><p>ما فيه اختبارات منشورة للحين. فريق كملنا يجهّز لقطات بحقوق استخدام واضحة وأحداث متحقق منها. تقدر ترفع <a href="{% url 'professionals:recordings' %}">عينة حرة</a> لملفك بدون تقييم.</p></div>
+{% endif %}
+
+{% if badges %}
+<h2 class="card__title">الشارات</h2>
+<ul class="badges">{% for b in badges %}<li class="badge"><span class="badge__icon" aria-hidden="true">{{ b.icon }}</span><b>{{ b.name }}</b><small class="muted">{{ b.description }}</small><small class="muted">{{ b.commentary_test }} · <span class="num">{{ b.pass_score }}</span>+</small></li>{% endfor %}</ul>
+{% endif %}
+
+{% if recordings %}
+<article class="card">
+  <div class="card__head"><h2 class="card__title">آخر تسجيلاتك</h2><a class="link-arrow" href="{% url 'professionals:recordings' %}">الكل ←</a></div>
+  {% for r in recordings %}{% include "professionals/_recording_row.html" %}{% endfor %}
+</article>
+{% endif %}
+{% endblock %}

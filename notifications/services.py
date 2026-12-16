@@ -22,6 +22,20 @@ from .sms import send_sms
 log = logging.getLogger(__name__)
 
 
+def after_commit(func):
+    """Run ``func`` (which sends notifications) once the surrounding transaction commits, or now if there is none.
+
+    A failure is logged, never raised: the team or tournament change it reports has already been saved.
+    """
+    def run():
+        try:
+            func()
+        except Exception:  # noqa: BLE001 - a notification must never undo or break the action it reports
+            log.exception("notification after commit failed")
+
+    transaction.on_commit(run)
+
+
 def absolute(url):
     if not url or url.startswith("http"):
         return url

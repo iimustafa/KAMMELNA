@@ -82,7 +82,7 @@ def match_data(match):
 
 def tournament_data(tournament):
     starts = tournament.starts_on
-    teams = tournament.entries.count()
+    teams = tournament.approved_entries().count()
     registering = tournament.registration_open()
     facts = [
         ("المدينة", tournament.city),

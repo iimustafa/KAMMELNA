@@ -1,0 +1,58 @@
+{% extends "player/base.html" %}
+
+{% block title %}إحصائيات {{ t.name }} | كملنا{% endblock %}
+
+{% block panel %}
+{% include "tournaments/_head.html" %}
+
+<div class="strip strip--sm kpis">
+  <div><b class="num">{{ totals.teams }}</b><small>فريق</small></div>
+  <div><b class="num">{{ totals.played }}</b><small>مباراة انلعبت</small><span class="delta">باقي <span class="num">{{ totals.left }}</span></span></div>
+  <div><b class="num">{{ totals.goals }}</b><small>هدف</small>{% if totals.average is not None %}<span class="delta"><span class="num">{{ totals.average }}</span> بالمباراة</span>{% endif %}</div>
+  <div><b class="num">{{ totals.penalties }}</b><small>انحسمت بالترجيح</small></div>
+</div>
+
+<section class="card card--flush">
+  <div class="card__head"><h2 class="card__title">أداء الفرق</h2></div>
+  <div class="d-table-wrap">
+    <table class="d-table">
+      <thead><tr><th>الفريق</th><th>المرحلة</th><th>لعب</th><th>فاز</th><th>خسر</th><th>بالترجيح</th><th>له</th><th>عليه</th><th>الفارق</th></tr></thead>
+      <tbody>
+        {% for r in teams %}
+          <tr>
+            <th>{{ r.name }}{% if r.status == "champion" %} <span class="tag tag--mint">البطل</span>{% elif r.status == "in" %} <span class="tag tag--dark">مستمر</span>{% endif %}</th>
+            <td>{{ r.stage }}</td><td class="num">{{ r.played }}</td><td class="num">{{ r.won }}</td><td class="num">{{ r.lost }}</td><td class="num">{{ r.penalties }}</td>
+            <td class="num">{{ r.gf }}</td><td class="num">{{ r.ga }}</td><td class="num">{{ r.gd }}</td>
+          </tr>
+        {% empty %}<tr><td colspan="9" class="muted">ما فيه فرق للحين.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="o-grid">
+  {% include "tournaments/_board.html" with title="الهدافين" rows=boards.scorers metric="goals" unit="هدف" empty="ما انسجلت أهداف للاعبين للحين." %}
+  {% include "tournaments/_board.html" with title="أكثر صناعة" rows=boards.assists metric="assists" unit="تمريرة حاسمة" empty="ما انسجلت صناعة للحين." %}
+</div>
+<div class="o-grid">
+  {% include "tournaments/_board.html" with title="أعلى تقييم" rows=boards.rated metric="rating" unit="من ٥" empty="يحتاج اللاعب تقييمين على الأقل من مباريات مربوطة بالبطولة." %}
+  {% include "tournaments/_board.html" with title="أكثر أفضل لاعب" rows=boards.mvp metric="mvp" unit="مرة" empty="ما اختار المنظم أفضل لاعب في أي مباراة للحين." %}
+</div>
+{% include "tournaments/_board.html" with title="الانضباط" rows=boards.cards metric="cards" unit="" empty="ولا بطاقة. بطولة نظيفة 👏" %}
+
+<section class="card card--flush">
+  <div class="card__head"><h2 class="card__title">أرقام اللاعبين</h2></div>
+  <div class="d-table-wrap">
+    <table class="d-table">
+      <thead><tr><th>اللاعب</th><th>الفريق</th><th>مباريات</th><th>أهداف</th><th>صناعة</th><th>أفضل لاعب</th><th>التقييم</th><th>🟨</th><th>🟥</th></tr></thead>
+      <tbody>
+        {% for p in players %}
+          <tr><th>{{ p.name }}</th><td>{{ p.team.name }}</td><td class="num">{{ p.played }}</td><td class="num">{{ p.goals }}</td><td class="num">{{ p.assists }}</td><td class="num">{{ p.mvp }}</td>
+            <td>{% if p.rating is not None %}<span class="num">{{ p.rating|floatformat:2 }}</span> <small class="muted">(<span class="num">{{ p.ratings }}</span>)</small>{% else %}—{% endif %}</td><td class="num">{{ p.yellow }}</td><td class="num">{{ p.red }}</td></tr>
+        {% empty %}<tr><td colspan="9" class="muted">الأرقام تظهر بعد ما يعتمد المنظم نتائج فيها تشكيلة أو أحداث.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<p class="muted">كل الأرقام من نتائج معتمدة بس: الأهداف والبطاقات اللي سجلها المنظم، والتقييمات من المباريات المربوطة باللاعبين اللي لعبوا فيها. الهدف العكسي ينحسب للفريق مو للاعب. الترتيب المتساوي ياخذ نفس الرقم.</p>
+{% endblock %}

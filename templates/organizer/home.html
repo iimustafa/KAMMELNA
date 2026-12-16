@@ -1,0 +1,97 @@
+{% extends "player/base.html" %}
+
+{% block title %}لوحة المنظم | كملنا{% endblock %}
+
+{% block panel %}
+<section class="p-welcome">
+  <div>
+    <h1 class="d o-title">أهلًا، {{ user.first_name|default:user.username }} 👋</h1>
+    <p class="muted">بطولاتك وكل شي ينتظر ردك في مكان واحد.</p>
+  </div>
+  <div class="head-row__actions">
+    <a class="btn" href="{% url 'tournaments:create' %}">أنشئ بطولة</a>
+    <a class="btn btn--vio" href="{% url 'professionals:discover' %}">طاقم المباريات</a>
+  </div>
+</section>
+
+<div class="strip strip--sm kpis p-kpis">
+  <div><b class="num">{{ active|length }}</b><small>بطولة شغّالة</small></div>
+  <div><b class="num">{{ pending_entries }}</b><small>طلب تسجيل ينتظرك</small></div>
+  <div><b class="num">{{ overdue|length }}</b><small>مباراة تنتظر نتيجتها</small></div>
+  <div><b class="num">{{ crew_confirmed }}</b><small>من الطاقم مؤكد</small>{% if crew_waiting %}<span class="delta"><span class="num">{{ crew_waiting }}</span> طلب ينتظر ردهم</span>{% endif %}</div>
+</div>
+
+<div class="o-grid o-grid--side">
+  <div class="dash-main">
+    <article class="card">
+      <div class="card__head"><h2 class="card__title">بطولاتي</h2><a class="link-arrow" href="{% url 'tournaments:list' %}">كل البطولات ←</a></div>
+      {% for t in active %}
+        <a class="mini-row" href="{% url 'tournaments:manage' t.pk %}">
+          <span class="num">{{ t.starts_on|date:"j/n" }}</span>
+          <span>{{ t.name }}</span>
+          <small class="muted">{{ t.get_status_display }} · <span class="num">{{ t.teams }}</span> من <span class="num">{{ t.max_teams }}</span> فريق{% if t.waiting %} · <span class="tag tag--xs status--pending"><span class="num">{{ t.waiting }}</span> طلب جديد</span>{% endif %}</small>
+        </a>
+      {% empty %}
+        <div class="empty-box empty-box--sm">
+          <p class="muted">ما عندك بطولة شغّالة. سوّ بطولتك، افتح التسجيل، وخلّ الفرق تسجّل.</p>
+          <a class="btn btn--sm" href="{% url 'tournaments:create' %}">أنشئ بطولة</a>
+        </div>
+      {% endfor %}
+    </article>
+
+    {% if overdue or unscheduled %}
+    <article class="card attention">
+      <div class="card__head"><h2 class="card__title">مباريات تنتظرك</h2></div>
+      {% for f in overdue %}
+        <a class="mini-row" href="{{ f.get_absolute_url }}"><span class="num">{{ f.scheduled_at|date:"j/n H:i" }}</span><span>{{ f.home.team.name }} × {{ f.away.team.name }}</span><small class="muted">{{ f.tournament.name }} · {% if f.has_draft_result %}اعتمد النتيجة{% else %}سجّل النتيجة{% endif %}</small></a>
+      {% endfor %}
+      {% if unscheduled %}<p class="muted"><span class="num">{{ unscheduled }}</span> مباراة بدون موعد. حدد مواعيدها من صفحة مباريات البطولة.</p>{% endif %}
+    </article>
+    {% endif %}
+
+    <article class="card">
+      <div class="card__head"><h2 class="card__title">المباريات الجاية</h2></div>
+      {% for f in upcoming %}
+        <a class="mini-row" href="{{ f.get_absolute_url }}"><span class="num">{{ f.scheduled_at|date:"j/n H:i" }}</span><span>{{ f.home.team.name }} × {{ f.away.team.name }}</span><small class="muted">{{ f.tournament.name }}</small></a>
+      {% empty %}<p class="muted">ما فيه مباريات مجدولة قدام.</p>{% endfor %}
+    </article>
+
+    {% if past %}
+    <article class="card">
+      <h2 class="card__title">بطولات خلصت</h2>
+      {% for t in past %}<a class="mini-row" href="{{ t.get_absolute_url }}"><span class="num">{{ t.starts_on|date:"j/n/Y" }}</span><span>{{ t.name }}</span><small class="muted">{{ t.get_status_display }}{% if t.champion %} · البطل {{ t.champion.team.name }} 🏆{% endif %}</small></a>{% endfor %}
+    </article>
+    {% endif %}
+  </div>
+
+  <aside class="dash-main">
+    {% if closing_soon or drafts %}
+    <article class="card">
+      <h2 class="card__title">تنبيهات</h2>
+      {% for t in closing_soon %}<a class="mini-row" href="{% url 'tournaments:manage' t.pk %}"><span>⏳</span><span>تسجيل {{ t.name }} يقفل {{ t.registration_closes|date:"j F" }}</span></a>{% endfor %}
+      {% for t in drafts %}<a class="mini-row" href="{% url 'tournaments:manage' t.pk %}"><span>✎</span><span>{{ t.name }} مسودة، افتح التسجيل لما تجهز</span></a>{% endfor %}
+    </article>
+    {% endif %}
+
+    <article class="card">
+      <div class="card__head"><h2 class="card__title">الطاقم</h2><a class="link-arrow" href="{% url 'professionals:requests' %}">الطلبات ←</a></div>
+      {% for r in to_finish %}
+        <a class="mini-row" href="{{ r.get_absolute_url }}"><span aria-hidden="true">{{ r.profile.icon }}</span><span>{{ r.profile.display_name }}</span><small class="muted">{{ r.tournament.name }} · أكّد إن الشغل خلص</small></a>
+      {% endfor %}
+      {% for r in to_rate %}
+        <a class="mini-row" href="{% url 'tournaments:crew' r.tournament_id %}"><span aria-hidden="true">{{ r.profile.icon }}</span><span>{{ r.profile.display_name }}</span><small class="muted">{{ r.tournament.name }} · قيّم شغله ⭐</small></a>
+      {% endfor %}
+      {% if not to_finish and not to_rate %}<p class="muted">أضف حكام ومعلقين ومصورين لبطولتك من تبويب «طاقم البطولة» في كل بطولة.</p>{% endif %}
+    </article>
+
+    <article class="card p-quick">
+      <h2 class="card__title">بسرعة</h2>
+      <a href="{% url 'tournaments:create' %}">♜ أنشئ بطولة جديدة</a>
+      <a href="{% url 'professionals:discover' %}?kind=referee">⚑ دوّر حكام</a>
+      <a href="{% url 'professionals:discover' %}?kind=commentator">🎙 دوّر معلقين</a>
+      <a href="{% url 'professionals:discover' %}?kind=photographer">◎ دوّر مصورين</a>
+      <a href="{% url 'assistant:chat' %}" data-ai-open>✺ اسأل مساعد المنظم</a>
+    </article>
+  </aside>
+</div>
+{% endblock %}
