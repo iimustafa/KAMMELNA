@@ -35,45 +35,27 @@
     <div class="wallet__side">
       <dl class="wallet__facts">
         <div><dt>رقم العضوية</dt><dd class="num" dir="ltr">{{ card.serial }}</dd></div>
-        <div><dt>آخر تحديث للبطاقة</dt><dd>{{ wallet.record.content_updated_at|date:"j F Y، g:i A" }}</dd></div>
-        {% if wallet.apple_devices %}<div><dt>Apple Wallet</dt><dd>مضافة على <span class="num">{{ wallet.apple_devices }}</span> جهاز</dd></div>{% endif %}
       </dl>
 
       <div class="wallet__buttons">
         <a class="btn btn--sm wallet__card-btn" href="{{ wallet.card_url }}">افتح بطاقتي على الجوال</a>
-        {% if wallet.apple_on %}
-          <a class="wallet-btn wallet-btn--apple" href="{% url 'wallet_me:apple' %}" data-wallet-busy="نجهّز بطاقتك…">
-            {% if wallet.apple_badge %}<img src="{% static wallet.apple_badge %}" alt="أضف إلى Apple Wallet" height="48">{% else %}<span><small>أضف إلى</small> Apple Wallet</span>{% endif %}
-          </a>
-        {% endif %}
-        {% if wallet.google_on %}
-          <form method="post" action="{% url 'wallet_me:google' %}" data-wallet-busy="نجهّز الرابط…">{% csrf_token %}
-            <button type="submit" class="wallet-btn wallet-btn--google">
-              {% if wallet.google_badge %}<img src="{% static wallet.google_badge %}" alt="أضف إلى Google Wallet" height="48">{% else %}<span><small>أضف إلى</small> Google Wallet</span>{% endif %}
-            </button>
-          </form>
-        {% endif %}
       </div>
-      <p class="wallet__status muted small" data-wallet-status role="status" hidden></p>
 
       <div class="wallet-phone">
         <img src="{{ wallet.phone_qr }}" alt="رمز إضافة بطاقتك لجوالك" width="112" height="112">
         <div>
           <b>فاتح من الكمبيوتر؟ صوّر الرمز بجوالك</b>
-          <p class="muted small">{% if wallet.apple_on %}في الآيفون تطلع لك «أضف إلى Apple Wallet» على طول.{% else %}تفتح بطاقتك في الجوال، وتضيفها للشاشة الرئيسية من زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، فتصير أيقونة كملنا عندك.{% endif %}{% if wallet.google_on %} وفي الأندرويد يفتح Google Wallet.{% endif %}</p>
+          <p class="muted small">تفتح بطاقتك في الجوال، وتضيفها للشاشة الرئيسية من زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، فتصير أيقونة كملنا عندك.</p>
           <p class="field__help">الرمز لجوازك أنت بس، ويشتغل <span class="num">{{ wallet.phone_minutes }}</span> دقيقة. لا تعطيه أحد.</p>
         </div>
       </div>
 
-      {% if wallet.apple_on != wallet.google_on %}
-        <p class="muted small">{% if not wallet.apple_on %}Apple Wallet{% else %}Google Wallet{% endif %} مو مفعّل للحين.</p>
-      {% endif %}
       <form method="post" action="{% url 'wallet_me:card_reset' %}" class="wallet__reset">{% csrf_token %}
         <button type="submit" class="link-btn">ألغِ رابط بطاقتي القديم</button>
         <span class="field__help">إذا أحد شاف رابط بطاقتك أو ضاع جوالك.</span>
       </form>
       {% if card.missing %}<p class="muted small">تكمّل بطاقتك لو أضفت: {{ card.missing|join:"، " }}. <a class="link" href="{% url 'accounts:profile_edit' %}">عدّل بياناتك</a></p>{% endif %}
-      <p class="field__help">البطاقة فيها اللي يظهر في جوازك العام بس، بدون جوالك أو إيميلك. الأهداف والصناعة ما تنسجل في كملنا فما تطلع فيها.{% if wallet.google_on %} لما تضغط Google Wallet تكمّل الحفظ هناك، وما نعتبرها مضافة إلا إذا حفظتها.{% endif %}</p>
+      <p class="field__help">البطاقة فيها اللي يظهر في جوازك العام بس، بدون جوالك أو إيميلك. الأهداف والصناعة ما تنسجل في كملنا فما تطلع فيها.</p>
     </div>
   </div>
 </section>

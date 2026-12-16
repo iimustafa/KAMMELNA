@@ -1,89 +1,21 @@
-"""Wallet endpoints.
+"""The player's passport card.
 
-Player side (login required): every endpoint works on request.user only; no endpoint takes a player id,
-so one player can't reach another's card.
-Apple web service (called by Wallet itself): authenticated with the pass's own token, per Apple's protocol.
-Pictures for Google Wallet: public, addressed by the random membership number (the photo is already public
-on the player's passport page).
+Every endpoint that touches a card works on request.user, a short-lived signed phone link, or the card's own
+secret link; none takes a player id, so one player can't reach another's card.
 """
-import hmac
-import json
-import logging
-
-from django.conf import settings
+import segno
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.http import http_date, parse_http_date_safe
+from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.cache import cache_control
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_POST
 
-from . import apple, data, images, services
-from .models import AppleDevice, AppleRegistration, WalletPass
-
-log = logging.getLogger(__name__)
+from . import data, images, services
 
 
-def _back(request):
-    return redirect("player:passport")
-
-
-# ---- player ----
-
-@login_required
-@require_GET
-def apple_download(request):
-    try:
-        record, package = services.apple_pass(request.user)
-    except services.WalletUnavailable as error:
-        messages.error(request, str(error))
-        return _back(request)
-    return _pkpass_response(record, package)
-
-
-@login_required
-@require_POST
-def google_save(request):
-    try:
-        url = services.google_link(request.user)
-    except services.WalletUnavailable as error:
-        messages.error(request, str(error))
-        return _back(request)
-    return redirect(url)
-
-
-# ---- adding from the phone ----
-
-def _pkpass_response(record, package):
-    response = HttpResponse(package, content_type="application/vnd.apple.pkpass")
-    response["Content-Disposition"] = f'attachment; filename="kammelna-{record.serial}.pkpass"'
-    response["Cache-Control"] = "no-store"
-    return response
-
-
-def _add_for(request, user, via_link):
-    """On an iPhone, hand over the pass straight away (Safari opens the "Add to Apple Wallet" sheet); on
-    Android, go to Google Wallet. Otherwise, or if that wallet isn't enabled, show the choices."""
-    device = services.device_kind(request)
-    error = ""
-    try:
-        if device == "ios" and apple.is_configured():
-            record, package = services.apple_pass(user)
-            return _pkpass_response(record, package)
-        if device == "android" and services.google.is_configured():
-            return redirect(services.google_link(user))
-    except services.WalletUnavailable as problem:
-        error = str(problem)
-    if device in ("ios", "android") and not error:
-        return redirect(services.card_url(data.membership(user)))  # no wallet for this phone: the home-screen card
-    return render(request, "wallet/add.html", {
-        "person": user, "device": device, "error": error, "via_link": via_link,
-        "card_url": services.card_url(data.membership(user)),
-        "apple_on": apple.is_configured(), "google_on": services.google.is_configured(),
-    }, status=200)
-
+# ---- opening the card on the phone ----
 
 @require_GET
 def add_by_link(request, token):
@@ -91,13 +23,7 @@ def add_by_link(request, token):
     user = services.user_from_phone_link(token)
     if user is None:
         return render(request, "wallet/add.html", {"expired": True}, status=410)
-    if request.GET.get("card") == "apple":
-        try:
-            record, package = services.apple_pass(user)
-        except services.WalletUnavailable as problem:
-            return render(request, "wallet/add.html", {"person": user, "error": str(problem), "via_link": True})
-        return _pkpass_response(record, package)
-    return _add_for(request, user, via_link=True)
+    return redirect(services.card_url(data.membership(user)))
 
 
 @login_required
@@ -106,7 +32,7 @@ def add_here(request):
     """The same, for a player who is logged in on the phone (where an expired code sends them)."""
     if not data.eligible(request.user):
         return redirect(request.user.home_url)
-    return _add_for(request, request.user, via_link=False)
+    return redirect(services.card_url(data.membership(request.user)))
 
 
 @login_required
@@ -132,8 +58,6 @@ def _private(response):
 def card_page(request, serial, key):
     """The player's card as a full-screen page they add to the iPhone home screen. Anyone without the secret
     link gets 404; the page shows only what the public passport shows."""
-    import segno
-
     record = services.record_from_card(serial, key)
     if record is None:
         raise Http404
@@ -147,8 +71,6 @@ def card_page(request, serial, key):
 
 @require_GET
 def card_manifest(request, serial, key):
-    from django.urls import reverse
-
     record = services.record_from_card(serial, key)
     if record is None:
         raise Http404
@@ -189,100 +111,11 @@ self.addEventListener("fetch", (e) => {
     return response
 
 
-# ---- pictures for Google Wallet ----
-
 @require_GET
-@cache_control(public=True, max_age=86400)
-def picture(request, serial):
-    record = get_object_or_404(WalletPass.objects.select_related("user__profile"), serial=serial)
-    if not data.eligible(record.user):
+def picture(request, serial, key):
+    """The player's photo (or initials) for their card; only with the card's secret link."""
+    record = services.record_from_card(serial, key)
+    if record is None:
         raise Http404
     body = images.player_picture(record.user.profile.avatar or None, record.user.initials, 660)
-    return HttpResponse(body, content_type="image/png")
-
-
-@require_GET
-@cache_control(public=True, max_age=604800)
-def hero(request):
-    return HttpResponse(images.hero_banner(), content_type="image/png")
-
-
-# ---- Apple Wallet web service (developer.apple.com: "Adding a Web Service to Update Passes") ----
-
-def _authorized_pass(request, pass_type, serial):
-    if pass_type != settings.APPLE_WALLET_PASS_TYPE_ID or not settings.APPLE_WALLET_PASS_TYPE_ID:
-        return None
-    record = WalletPass.objects.select_related("user__profile").filter(serial=serial).first()
-    header = request.headers.get("Authorization", "")
-    if record is None or not header.startswith("ApplePass "):
-        return None
-    if not hmac.compare_digest(header[len("ApplePass "):].encode(), record.auth_token.encode()):
-        return None
-    return record
-
-
-@csrf_exempt
-@require_http_methods(["POST", "DELETE"])
-def apple_registration(request, device_id, pass_type, serial):
-    record = _authorized_pass(request, pass_type, serial)
-    if record is None:
-        return HttpResponse(status=401)
-    if request.method == "DELETE":
-        AppleRegistration.objects.filter(device__library_id=device_id, wallet_pass=record).delete()
-        AppleDevice.objects.filter(library_id=device_id, registrations__isnull=True).delete()
-        return HttpResponse(status=200)
-    try:
-        push_token = json.loads(request.body or b"{}").get("pushToken", "")
-    except (ValueError, AttributeError):
-        push_token = ""
-    if not push_token or len(device_id) > 128 or len(push_token) > 256:
-        return HttpResponse(status=400)
-    device, _ = AppleDevice.objects.update_or_create(library_id=device_id, defaults={"push_token": push_token})
-    _, created = AppleRegistration.objects.get_or_create(device=device, wallet_pass=record)
-    return HttpResponse(status=201 if created else 200)
-
-
-@require_GET
-def apple_updatable(request, device_id, pass_type):
-    """Serial numbers registered on this device that changed since the tag the device last saw."""
-    if pass_type != settings.APPLE_WALLET_PASS_TYPE_ID:
-        return HttpResponse(status=404)
-    records = WalletPass.objects.filter(apple_registrations__device__library_id=device_id)
-    since = request.GET.get("passesUpdatedSince", "")
-    if since.isdigit():
-        records = [r for r in records if int(r.update_tag) > int(since)]
-    records = list(records)
-    if not records:
-        return HttpResponse(status=204)
-    return JsonResponse({"serialNumbers": [r.serial for r in records],
-                         "lastUpdated": str(max(int(r.update_tag) for r in records))})
-
-
-@require_GET
-def apple_latest(request, pass_type, serial):
-    record = _authorized_pass(request, pass_type, serial)
-    if record is None:
-        return HttpResponse(status=401)
-    try:
-        package = services.apple_pass_for_device(record)
-    except apple.AppleWalletError as error:
-        log.error("Apple Wallet update failed for %s: %s", serial, error)
-        return HttpResponse(status=503)
-    modified = int(record.content_updated_at.timestamp())
-    since = parse_http_date_safe(request.headers.get("If-Modified-Since", ""))
-    if since is not None and modified <= since:
-        return HttpResponse(status=304)
-    response = HttpResponse(package, content_type="application/vnd.apple.pkpass")
-    response["Last-Modified"] = http_date(modified)
-    return response
-
-
-@csrf_exempt
-@require_POST
-def apple_log(request):
-    try:
-        for line in json.loads(request.body or b"{}").get("logs", [])[:20]:
-            log.info("Apple Wallet device log: %s", str(line)[:300])
-    except (ValueError, AttributeError):
-        pass
-    return HttpResponse(status=200)
+    return _private(HttpResponse(body, content_type="image/png"))
