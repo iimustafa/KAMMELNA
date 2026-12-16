@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Entry, Fixture, Tournament
+from .models import Entry, Fixture, FixtureEvent, Tournament
 
 
 class EntryInline(admin.TabularInline):
@@ -17,4 +17,14 @@ class TournamentAdmin(admin.ModelAdmin):
     inlines = [EntryInline]
 
 
-admin.site.register(Fixture)
+class FixtureEventInline(admin.TabularInline):
+    model = FixtureEvent
+    extra = 0
+    raw_id_fields = ("entry", "player", "assist")
+
+
+@admin.register(Fixture)
+class FixtureAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "tournament", "round", "home_score", "away_score")
+    list_filter = ("tournament",)
+    inlines = [FixtureEventInline]

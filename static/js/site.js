@@ -249,4 +249,16 @@
     var log = document.querySelector(".chat__log");
     if (log) log.scrollTop = log.scrollHeight;
   }
+
+  document.querySelectorAll("[data-event-form]").forEach(function (form) {
+    var kind = form.querySelector("[data-kind]");
+    var assist = form.querySelector("[data-assist]");
+    function sync() {
+      var goal = kind.value === "goal";
+      assist.hidden = !goal;
+      if (!goal) assist.querySelector("select").value = "";
+    }
+    kind.addEventListener("change", sync);
+    sync();
+  });
 })();

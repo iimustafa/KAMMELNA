@@ -96,7 +96,7 @@
   <section class="card">
     <h2 class="card__title">النتائج</h2>
     {% for f in results %}
-      <p class="mini-row"><span class="num">{{ f.home_score }} – {{ f.away_score }}</span><span>{{ f.home.team.name }} × {{ f.away.team.name }}</span><small class="muted">{{ f.round_label }}{% if f.went_to_penalties %} · بالترجيح{% endif %}</small></p>
+      <a class="mini-row" href="{% url 'tournaments:fixture' t.pk f.pk %}"><span class="num">{{ f.home_score }} – {{ f.away_score }}</span><span>{{ f.home.team.name }} × {{ f.away.team.name }}</span><small class="muted">{{ f.round_label }}{% if f.went_to_penalties %} · بالترجيح{% endif %} · التفاصيل ←</small></a>
     {% empty %}<p class="muted">ما فيه نتائج للحين.</p>{% endfor %}
   </section>
 </div>
@@ -114,8 +114,34 @@
   <div class="t-records">
     {% if stats.best_attack %}<p><span class="muted">أقوى هجوم</span><b>{% for l in stats.best_attack %}{{ l.entry.team.name }}{% if not forloop.last %}، {% endif %}{% endfor %}</b><small class="num">{{ stats.best_attack.0.scored }} هدف</small></p>{% endif %}
     {% if stats.best_defence %}<p><span class="muted">أقوى دفاع</span><b>{% for l in stats.best_defence %}{{ l.entry.team.name }}{% if not forloop.last %}، {% endif %}{% endfor %}</b><small><span class="num">{{ stats.best_defence.0.conceded }}</span> هدف عليه في <span class="num">{{ stats.best_defence.0.played }}</span> مباراة</small></p>{% endif %}
-    {% with f=stats.biggest_win %}{% if f %}<p><span class="muted">أكبر فوز</span><b>{{ f.home.team.name }} <span class="num">{{ f.home_score }} – {{ f.away_score }}</span> {{ f.away.team.name }}</b><small>{{ f.round_label }}</small></p>{% endif %}{% endwith %}
-    {% with f=stats.highest_scoring %}{% if f %}<p><span class="muted">أكثر مباراة أهداف</span><b>{{ f.home.team.name }} <span class="num">{{ f.home_score }} – {{ f.away_score }}</span> {{ f.away.team.name }}</b><small>{{ f.round_label }}</small></p>{% endif %}{% endwith %}
+    {% with f=stats.biggest_win %}{% if f %}<p><span class="muted">أكبر فوز</span><b>{{ f.home.team.name }} <span class="score-rtl num"><span>{{ f.home_score }}</span><span>–</span><span>{{ f.away_score }}</span></span> {{ f.away.team.name }}</b><small>{{ f.round_label }}</small></p>{% endif %}{% endwith %}
+    {% with f=stats.highest_scoring %}{% if f %}<p><span class="muted">أكثر مباراة أهداف</span><b>{{ f.home.team.name }} <span class="score-rtl num"><span>{{ f.home_score }}</span><span>–</span><span>{{ f.away_score }}</span></span> {{ f.away.team.name }}</b><small>{{ f.round_label }}</small></p>{% endif %}{% endwith %}
+  </div>
+  {% endif %}
+  {% if stats.scorers or stats.assisters %}
+  <div class="lead-grid">
+    {% include "tournaments/_leaders.html" with title="الهدّاف" icon="⚽" rows=stats.scorers unit="هدف" empty="ما انسجّلت أهداف للحين" %}
+    {% include "tournaments/_leaders.html" with title="صانع الألعاب" icon="🎯" rows=stats.assisters unit="صناعة" empty="ما انسجّلت صناعة للحين" %}
+  </div>
+  {% if stats.contributors %}
+  <div class="lead-contrib">
+    <h3>⭐ أكثر مساهمة بالأهداف</h3>
+    <div class="lead-contrib__row">
+      {% for l in stats.contributors %}
+        <a class="lead-chip" href="{% url 'passport' l.player.username %}">
+          {% if l.player.profile.avatar %}<img class="avatar avatar--sm" src="{{ l.player.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--sm">{{ l.player.initials }}</span>{% endif %}
+          <span><b>{{ l.player.get_full_name|default:l.player }}</b><small><span class="num">{{ l.line.goals }}</span> هدف · <span class="num">{{ l.line.assists }}</span> صناعة</small></span>
+          <b class="num lead-chip__n">{{ l.value }}</b>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+  {% if stats.carded %}
+  <div class="t-records">
+    <p><span class="muted">البطاقات</span><b><span class="num">{{ stats.yellows }}</span> 🟨 · <span class="num">{{ stats.reds }}</span> 🟥</b>{% if stats.own_goals %}<small><span class="num">{{ stats.own_goals }}</span> هدف عكسي</small>{% endif %}</p>
+    <p><span class="muted">أكثر لاعب أخذ بطاقات</span><b>{{ stats.carded.0.player.get_full_name|default:stats.carded.0.player }}</b><small>{{ stats.carded.0.team }} · <span class="num">{{ stats.carded.0.yellows }}</span> 🟨{% if stats.carded.0.reds %} · <span class="num">{{ stats.carded.0.reds }}</span> 🟥{% endif %}</small></p>
   </div>
   {% endif %}
   <div class="t-table" role="table" aria-label="ترتيب الفرق">

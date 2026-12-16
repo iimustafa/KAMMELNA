@@ -121,3 +121,33 @@ class Fixture(models.Model):
     @property
     def went_to_penalties(self):
         return self.is_played and self.home_score == self.away_score
+
+
+class FixtureEvent(models.Model):
+    class Kind(models.TextChoices):
+        GOAL = "goal", "هدف"
+        OWN_GOAL = "own_goal", "هدف عكسي"
+        YELLOW = "yellow", "بطاقة صفراء"
+        RED = "red", "بطاقة حمراء"
+
+    fixture = models.ForeignKey(Fixture, on_delete=models.CASCADE, related_name="events")
+    entry = models.ForeignKey(Entry, on_delete=models.CASCADE, related_name="events", verbose_name="الفريق")
+    kind = models.CharField("النوع", max_length=8, choices=Kind.choices)
+    player = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tournament_events", verbose_name="اللاعب")
+    assist = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="tournament_assists", verbose_name="صانع الهدف",
+    )
+    minute = models.PositiveSmallIntegerField("الدقيقة", null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(130)])
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "حدث مباراة"
+        verbose_name_plural = "أحداث المباريات"
+        ordering = ["minute", "created_at", "pk"]
+
+    def __str__(self):
+        return f"{self.get_kind_display()}: {self.player}"
+
+    @property
+    def is_goal(self):
+        return self.kind in (self.Kind.GOAL, self.Kind.OWN_GOAL)

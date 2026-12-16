@@ -1,0 +1,73 @@
+{% extends "player/base.html" %}
+
+{% block title %}{{ f.home.team.name }} × {{ f.away.team.name }} | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-narrow">
+  <a class="link-arrow" href="{{ t.get_absolute_url }}#stats">→ {{ t.name }}</a>
+  <header class="card fx-hero">
+    <small class="muted">{{ f.round_label }}{% if f.scheduled_at %} · {{ f.scheduled_at|date:"l j F" }}{% endif %}</small>
+    <div class="fx-hero__score">
+      <b{% if f.winner_id == f.home_id %} class="is-win"{% endif %}>{{ f.home.team.name }}</b>
+      <span class="fx-hero__nums num"><span>{{ f.home_score }}</span><span>–</span><span>{{ f.away_score }}</span></span>
+      <b{% if f.winner_id == f.away_id %} class="is-win"{% endif %}>{{ f.away.team.name }}</b>
+    </div>
+    {% if f.went_to_penalties %}<small class="muted">فاز {{ f.winner.team.name }} بالترجيح</small>{% endif %}
+  </header>
+
+  <section class="card">
+    <h2 class="card__title">أحداث المباراة</h2>
+    {% for e in events %}
+      <div class="ev ev--{{ e.kind }}">
+        <span class="ev__min num">{% if e.minute %}{{ e.minute }}'{% else %}–{% endif %}</span>
+        <span class="ev__icon" aria-hidden="true">{% if e.kind == "goal" %}⚽{% elif e.kind == "own_goal" %}⚽{% elif e.kind == "yellow" %}🟨{% else %}🟥{% endif %}</span>
+        <span class="ev__text">
+          <b>{{ e.player.get_full_name|default:e.player }}</b>
+          {% if e.kind == "own_goal" %}<small class="muted">هدف عكسي لصالح {{ e.entry.team.name }}</small>
+          {% elif e.assist %}<small class="muted">صناعة {{ e.assist.get_full_name|default:e.assist }}</small>
+          {% else %}<small class="muted">{{ e.get_kind_display }} · {{ e.entry.team.name }}</small>{% endif %}
+        </span>
+        {% if is_organizer %}
+          <form method="post" action="{% url 'tournaments:remove_event' t.pk f.pk e.pk %}" data-confirm="تحذف هالحدث؟">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">احذف</button></form>
+        {% endif %}
+      </div>
+    {% empty %}<p class="muted">ما انسجّل شي للحين.</p>{% endfor %}
+  </section>
+
+  {% if is_organizer %}
+  <section class="card">
+    <h2 class="card__title">سجّل حدث</h2>
+    <form method="post" action="{% url 'tournaments:add_event' t.pk f.pk %}" class="form" data-event-form>{% csrf_token %}
+      <div class="form__row">
+        <label class="field"><span>الفريق</span>
+          <select name="side" data-side>
+            <option value="home">{{ f.home.team.name }}</option>
+            <option value="away">{{ f.away.team.name }}</option>
+          </select>
+        </label>
+        <label class="field"><span>وش صار؟</span>
+          <select name="kind" data-kind>{% for value, label in kinds %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <div class="form__row">
+        <label class="field"><span>اللاعب</span>
+          <select name="player" required>
+            <option value="">اختر اللاعب</option>
+            {% for side in sides %}<optgroup label="{{ side.entry.team.name }}">{% for p in side.players %}<option value="{{ p.pk }}">{{ p.get_full_name|default:p }}</option>{% endfor %}</optgroup>{% endfor %}
+          </select>
+        </label>
+        <label class="field" data-assist><span>صانع الهدف <span class="field__optional">(لو فيه)</span></span>
+          <select name="assist">
+            <option value="">بدون صناعة</option>
+            {% for side in sides %}<optgroup label="{{ side.entry.team.name }}">{% for p in side.players %}<option value="{{ p.pk }}">{{ p.get_full_name|default:p }}</option>{% endfor %}</optgroup>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <label class="field"><span>الدقيقة <span class="field__optional">(لو تبي)</span></span><input type="number" name="minute" min="1" max="130" inputmode="numeric"></label>
+      <p class="field__help">الهدف العكسي: اختر الفريق اللي استفاد منه، واللاعب من الفريق الثاني.</p>
+      <div class="form__actions"><button class="btn" type="submit">أضف</button></div>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

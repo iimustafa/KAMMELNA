@@ -6,7 +6,7 @@ from notifications.models import Notification
 from notifications import routing
 from notifications.services import notify
 
-from .models import Entry, Fixture, Tournament
+from .models import Entry, Fixture, FixtureEvent, Tournament
 
 
 class TournamentError(Exception):
@@ -175,3 +175,46 @@ def team_history(team):
         .select_related("tournament", "home__team", "away__team", "winner")
         .order_by("-tournament__starts_on", "-round")
     )
+
+
+def _is_member(entry, user):
+    return entry.team.memberships.filter(player=user).exists()
+
+
+def add_event(fixture, *, by, entry, kind, player, assist=None, minute=None):
+    tournament = fixture.tournament
+    if by.pk != tournament.organizer_id and not by.is_staff:
+        raise TournamentError("تسجيل أحداث المباراة للمنظم بس.")
+    if not fixture.is_played:
+        raise TournamentError("سجّل نتيجة المباراة أول.")
+    if entry.pk not in (fixture.home_id, fixture.away_id):
+        raise TournamentError("الفريق مو من طرفي المباراة.")
+    other = fixture.away if entry.pk == fixture.home_id else fixture.home
+    Kind = FixtureEvent.Kind
+    if kind == Kind.OWN_GOAL:
+        if not _is_member(other, player):
+            raise TournamentError(f"الهدف العكسي يكون من لاعب في {other.team}.")
+        assist = None
+    elif not _is_member(entry, player):
+        raise TournamentError(f"{player} مو من لاعبي {entry.team}.")
+    if kind not in (Kind.GOAL,):
+        assist = None
+    if assist is not None:
+        if assist.pk == player.pk:
+            raise TournamentError("ما يصير اللاعب يصنع لنفسه.")
+        if not _is_member(entry, assist):
+            raise TournamentError(f"صانع الهدف لازم يكون من {entry.team}.")
+    if kind in (Kind.GOAL, Kind.OWN_GOAL):
+        score = fixture.home_score if entry.pk == fixture.home_id else fixture.away_score
+        logged = fixture.events.filter(entry=entry, kind__in=(Kind.GOAL, Kind.OWN_GOAL)).count()
+        if logged >= score:
+            raise TournamentError(f"{entry.team} سجّل {score} أهداف بس، وكلها مسجّلة.")
+    if kind == Kind.RED and fixture.events.filter(player=player, kind=Kind.RED).exists():
+        raise TournamentError(f"{player} أخذ حمراء في هالمباراة من قبل.")
+    return FixtureEvent.objects.create(fixture=fixture, entry=entry, kind=kind, player=player, assist=assist, minute=minute)
+
+
+def remove_event(event, *, by):
+    if by.pk != event.fixture.tournament.organizer_id and not by.is_staff:
+        raise TournamentError("حذف الأحداث للمنظم بس.")
+    event.delete()

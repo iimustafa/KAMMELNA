@@ -1,3 +1,4 @@
+from collections import defaultdict
 from dataclasses import dataclass, field
 
 
@@ -20,6 +21,31 @@ class TeamLine:
 
 
 @dataclass
+class PlayerLine:
+    player: object
+    team: str
+    goals: int = 0
+    assists: int = 0
+    yellows: int = 0
+    reds: int = 0
+
+    @property
+    def contributions(self):
+        return self.goals + self.assists
+
+
+@dataclass
+class Leader:
+    line: PlayerLine
+    value: int
+    bar: int
+
+    @property
+    def player(self):
+        return self.line.player
+
+
+@dataclass
 class TournamentStats:
     played: int = 0
     goals: int = 0
@@ -29,6 +55,13 @@ class TournamentStats:
     best_attack: list = field(default_factory=list)
     best_defence: list = field(default_factory=list)
     table: list = field(default_factory=list)
+    scorers: list = field(default_factory=list)
+    assisters: list = field(default_factory=list)
+    contributors: list = field(default_factory=list)
+    carded: list = field(default_factory=list)
+    own_goals: int = 0
+    yellows: int = 0
+    reds: int = 0
 
     @property
     def average(self):
@@ -89,4 +122,44 @@ def tournament_stats(tournament):
         stats.best_attack = [l for l in active if l.scored == top] if top else []
         fewest = min(l.conceded / l.played for l in active)
         stats.best_defence = [l for l in active if l.conceded / l.played == fewest]
+    _player_stats(tournament, stats)
     return stats
+
+
+def _ranked(lines, value, limit=5):
+    ranked = sorted((l for l in lines if value(l)), key=lambda l: (-value(l), -l.goals, l.player.get_full_name() or l.player.username))[:limit]
+    top = value(ranked[0]) if ranked else 0
+    return [Leader(line=l, value=value(l), bar=round(100 * value(l) / top)) for l in ranked]
+
+
+def _player_stats(tournament, stats):
+    from .models import FixtureEvent
+
+    Kind = FixtureEvent.Kind
+    players = {}
+
+    def line(user, entry):
+        if user.pk not in players:
+            players[user.pk] = PlayerLine(player=user, team=entry.team.name)
+        return players[user.pk]
+
+    events = FixtureEvent.objects.filter(fixture__tournament=tournament).select_related("player", "assist", "entry__team", "fixture")
+    for e in events:
+        if e.kind == Kind.OWN_GOAL:
+            stats.own_goals += 1
+            continue
+        if e.kind == Kind.GOAL:
+            line(e.player, e.entry).goals += 1
+            if e.assist:
+                line(e.assist, e.entry).assists += 1
+        elif e.kind == Kind.YELLOW:
+            line(e.player, e.entry).yellows += 1
+            stats.yellows += 1
+        elif e.kind == Kind.RED:
+            line(e.player, e.entry).reds += 1
+            stats.reds += 1
+    lines = list(players.values())
+    stats.scorers = _ranked(lines, lambda l: l.goals)
+    stats.assisters = _ranked(lines, lambda l: l.assists)
+    stats.contributors = _ranked(lines, lambda l: l.contributions)
+    stats.carded = sorted((l for l in lines if l.yellows or l.reds), key=lambda l: (-l.reds, -l.yellows))[:5]
