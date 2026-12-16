@@ -1,10 +1,8 @@
 {% extends "player/base.html" %}
-{% load static %}
 
 {% block title %}جواز اللاعب: {{ person.get_full_name|default:person.username }} | كملنا{% endblock %}
 {% block head %}
 <meta property="og:title" content="جواز اللاعب: {{ person.get_full_name|default:person.username }} | كملنا">
-{% if wallet %}<script src="{% static 'js/wallet.js' %}?v=1" defer></script>{% endif %}
 <meta property="og:description" content="{{ stats.played }} مباراة · {{ stats.mvp }} MVP{% if stats.rating is not None %} · تقييم {{ stats.rating }}{% endif %}">
 {% endblock %}
 

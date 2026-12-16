@@ -1,4 +1,4 @@
-"""PNG images for the wallet cards, drawn with Pillow in KAMMELNA's colors and fonts.
+"""PNG images for the home-screen card, drawn with Pillow in KAMMELNA's colors and fonts.
 
 The brand mark is the site's logo (static/img/logo-mark.svg): a slanted violet-to-mint tile with «ك».
 The player picture is their profile photo cropped square, or their initials when there's no photo.
@@ -58,21 +58,6 @@ def player_picture(avatar_file, initials, px):
         except (OSError, ValueError):
             pass  # unreadable or missing file: fall back to initials
     return _png(_initials(initials, px))
-
-
-@lru_cache(maxsize=4)
-def hero_banner(width=1032, height=336):
-    """Wide banner for Google Wallet: the brand on the site's dark background."""
-    canvas = Image.new("RGB", (width, height), BG)
-    glow = _gradient((width, height), VIO, MINT).convert("RGBA")
-    glow.putalpha(70)
-    canvas.paste(glow, (0, 0), glow)
-    mark = Image.open(io.BytesIO(brand_mark(int(height * .42))))
-    canvas.paste(mark, (width - mark.width - 48, (height - mark.height) // 2), mark)
-    d = ImageDraw.Draw(canvas)
-    d.text((width - mark.width - 76, height * .42), ar("كملنا"), font=font("bold", height * .2), fill="white", anchor="rm")
-    d.text((width - mark.width - 76, height * .66), "PLAYER PASSPORT", font=font("digits", height * .1), fill=MINT, anchor="rm")
-    return _png(canvas)
 
 
 @lru_cache(maxsize=4)

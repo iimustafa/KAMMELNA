@@ -1,4 +1,4 @@
-"""What goes on the card, prepared once and used by both wallets.
+"""What goes on the player's passport card.
 
 Only information the player already shows on their public Player Passport: name, photo, position, city, and
 statistics counted from real records (player.stats). Never phone numbers, emails, notes, or the database id.
@@ -40,7 +40,7 @@ class CardContent:
     ratings_count: int
     member_since: str  # ISO date
     passport_url: str
-    photo: str  # storage name of the avatar ("" if none); part of the fingerprint so a new photo updates the card
+    photo: str  # storage name of the avatar ("" if none); part of the fingerprint so a new photo busts the cache
 
     @property
     def fingerprint(self):

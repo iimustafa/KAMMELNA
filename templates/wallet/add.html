@@ -1,35 +1,12 @@
 {% extends "base.html" %}
-{% block title %}أضف جوازك للمحفظة | كملنا{% endblock %}
+{% block title %}الرمز انتهى | كملنا{% endblock %}
 {% block content %}
 <section class="section">
   <div class="container container--narrow">
     <div class="card wallet-add">
-      {% if expired %}
-        <h1 class="d o-title">الرمز انتهى</h1>
-        <p class="muted">رمز الإضافة يشتغل ربع ساعة بس. حدّث صفحة جوازك في الكمبيوتر وصوّر الرمز الجديد، أو سجّل دخولك من جوالك وأضفه من هنا.</p>
-        <a class="btn" href="{% url 'wallet_me:add' %}">سجّل دخولك وأضف جوازك</a>
-      {% else %}
-        <h1 class="d o-title">جواز {{ person.get_full_name|default:person.username }}</h1>
-        {% if error %}<p class="alert">{{ error }}</p>{% endif %}
-        {% if not apple_on and not google_on %}
-          <p class="note">الإضافة للمحفظة مو مفعّلة في كملنا للحين، بس تقدر تحفظ بطاقتك على الشاشة الرئيسية لجوالك.</p>
-          <a class="btn" href="{{ card_url }}">افتح بطاقتي</a>
-        {% else %}
-          <p class="muted">اختر محفظتك:</p>
-          <div class="wallet__buttons">
-            {% if apple_on %}
-              <a class="wallet-btn wallet-btn--apple" href="{% if via_link %}?card=apple{% else %}{% url 'wallet_me:apple' %}{% endif %}"><span><small>أضف إلى</small> Apple Wallet</span></a>
-            {% endif %}
-            {% if google_on and not via_link %}
-              <form method="post" action="{% url 'wallet_me:google' %}">{% csrf_token %}<button type="submit" class="wallet-btn wallet-btn--google"><span><small>أضف إلى</small> Google Wallet</span></button></form>
-            {% elif google_on %}
-              <a class="wallet-btn wallet-btn--google" href="{% url 'wallet_me:add' %}"><span><small>أضف إلى</small> Google Wallet</span></a>
-            {% endif %}
-          </div>
-          <p><a class="btn btn--sm" href="{{ card_url }}">افتح بطاقتي (للشاشة الرئيسية)</a></p>
-          {% if device == "other" %}<p class="field__help">افتح هالصفحة من جوالك: الآيفون يضيف البطاقة لـ Apple Wallet، والأندرويد لـ Google Wallet.</p>{% endif %}
-        {% endif %}
-      {% endif %}
+      <h1 class="d o-title">الرمز انتهى</h1>
+      <p class="muted">الرمز يشتغل ربع ساعة بس. حدّث صفحة جوازك في الكمبيوتر وصوّر الرمز الجديد، أو سجّل دخولك من جوالك وافتح بطاقتك من هنا.</p>
+      <a class="btn" href="{% url 'wallet_me:add' %}">سجّل دخولك وافتح بطاقتك</a>
     </div>
   </div>
 </section>

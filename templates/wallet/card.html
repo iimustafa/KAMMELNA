@@ -31,7 +31,7 @@
           <strong>{{ card.name }}</strong>
           <span class="wallet-pass__line">{{ card.position|default:"المركز غير محدد" }}{% if card.city %} · {{ card.city }}{% endif %}</span>
         </div>
-        <img class="wallet-pass__photo" src="{% url 'wallet:picture' serial %}?v={{ card.fingerprint|slice:':10' }}" alt="">
+        <img class="wallet-pass__photo" src="{% url 'wallet:picture' serial key %}?v={{ card.fingerprint|slice:':10' }}" alt="">
       </div>
       <dl class="wallet-pass__stats">
         <div><dt>المباريات</dt><dd class="num">{{ card.played }}</dd></div>
