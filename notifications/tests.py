@@ -82,29 +82,29 @@ class BookingStatusMessageTests(TestCase):
 
     def test_confirmed(self):
         booking = self.book()
-        self.assertTrue(any("تم تأكيد حجزك" in s for s in self.player_subjects()))
+        self.assertTrue(any("حجزك تأكد" in s for s in self.player_subjects()))
         self.assertIn(booking.reference, self.player_texts()[-1])
 
     def test_pending_then_accepted(self):
         booking = self.book(requires_approval=True)
-        self.assertTrue(any("وصل طلب حجزك" in s for s in self.player_subjects()))
+        self.assertTrue(any("طلبك وصل للملعب" in s for s in self.player_subjects()))
         with self.captureOnCommitCallbacks(execute=True):
             accept_booking(booking, by=self.owner)
-        self.assertIn("انقبل حجزك", self.player_subjects()[-1])
+        self.assertIn("الملعب وافق", self.player_subjects()[-1])
         self.assertEqual(len(self.player_texts()), 2)
 
     def test_rejected(self):
         booking = self.book(requires_approval=True)
         with self.captureOnCommitCallbacks(execute=True):
             reject_booking(booking, by=self.owner, reason="صيانة")
-        self.assertIn("ما انقبل", self.player_subjects()[-1])
+        self.assertIn("ما وافق", self.player_subjects()[-1])
         self.assertIn("صيانة", self.player_texts()[-1])
 
     def test_cancelled_by_owner(self):
         booking = self.book()
         with self.captureOnCommitCallbacks(execute=True):
             cancel_booking(booking, by=self.owner, reason="مطر")
-        self.assertIn("الملعب ألغى حجزك", self.player_subjects()[-1])
+        self.assertIn("حجزك انلغى", self.player_subjects()[-1])
         self.assertIn("مطر", self.player_texts()[-1])
 
     def test_sms_off_keeps_email(self):

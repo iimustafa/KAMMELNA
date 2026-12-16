@@ -47,8 +47,8 @@ def register(tournament, team, *, by, today=None):
         except IntegrityError:
             raise TournamentError("فريقك مسجّل في البطولة من قبل.")
     for player in _team_members(team):
-        notify(player, Notification.Kind.TOURNAMENT, f"فريقك تسجّل في {tournament}",
-               f"{by} سجّل {team} في البطولة. تبدأ {tournament.starts_on:%Y-%m-%d}.", tournament.get_absolute_url())
+        notify(player, Notification.Kind.TOURNAMENT, "تم تسجيلك! ورّنا الحماس 🔥",
+               f"{by} سجّل {team} في {tournament}. تبدأ {tournament.starts_on:%Y-%m-%d}.", tournament.get_absolute_url())
     routing.tournament_registered(tournament, team)
     return entry
 
@@ -70,7 +70,7 @@ def _advance(fixture):
         tournament.status = Tournament.Status.FINISHED
         tournament.save(update_fields=["champion", "status"])
         for player in _team_members(fixture.winner.team):
-            notify(player, Notification.Kind.TOURNAMENT, f"🏆 فريقك بطل {tournament}!", "مبروك! الكأس انضاف لجوازك.",
+            notify(player, Notification.Kind.TOURNAMENT, "الكأس لكم! ألف مبروك يا أبطال 🏆", f"{fixture.winner.team} بطل {tournament}، والكأس انضاف لجوازك.",
                    tournament.get_absolute_url(), key=f"champion-{tournament.pk}")
         return
     nxt = Fixture.objects.get(tournament=tournament, round=fixture.round + 1, slot=fixture.slot // 2)
@@ -123,7 +123,7 @@ def start(tournament, *, by, seed=None):
                 _advance(fixture)
     for entry in entries:
         for player in _team_members(entry.team):
-            notify(player, Notification.Kind.TOURNAMENT, f"انطلقت {tournament}", "جدول المباريات نزل، شوف خصمكم.",
+            notify(player, Notification.Kind.TOURNAMENT, "المواجهات جاهزة، شوف مين خصمك 👀", f"{tournament} انطلقت وجدول المباريات نزل.",
                    tournament.get_absolute_url(), key=f"tournament-start-{tournament.pk}")
     return tournament
 

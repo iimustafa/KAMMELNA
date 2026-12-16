@@ -75,11 +75,22 @@ def safe_url(url):
     return url if url_has_allowed_host_and_scheme(url, allowed_hosts=None) else ""
 
 
-def notify(user, kind, title, body="", url="", *, key="", email=None, sms=None, event="", data=None):
+def _details(rows):
+    """[(label, value), ...] → what the notification center shows under "التفاصيل". Empty values are left out."""
+    clean = []
+    for label, value in rows or ():
+        value = str(value or "").strip()
+        if value:
+            clean.append([str(label)[:40], value[:1500]])
+    return clean[:12]
+
+
+def notify(user, kind, title, body="", url="", *, key="", email=None, sms=None, event="", data=None, details=None):
     """Create an in-app notification for ``user`` and deliver it where they want it.
 
     email: (subject, [lines], action label) to also send an email, if the user wants emails for this category.
     sms:   text to also send by SMS, if the user wants SMS and has a phone number.
+    details: [(label, value), ...] shown in full in the notification center (the push stays short).
     A non-empty ``key`` makes the call idempotent: the same key for the same user is sent once.
     Returns the notification, or None when it was already sent or the user doesn't receive this category.
     """
@@ -89,11 +100,14 @@ def notify(user, kind, title, body="", url="", *, key="", email=None, sms=None, 
     if not choice["on"]:
         return None
     url = safe_url(url)
+    data = dict(data or {})
+    if details:
+        data["details"] = _details(details)
     try:
         with transaction.atomic():
             note = Notification.objects.create(
                 user=user, kind=kind, title=title[:140], body=body[:400], url=url, key=key[:80],
-                event=event[:40], data=data or {},
+                event=event[:40], data=data,
             )
     except IntegrityError:
         return None

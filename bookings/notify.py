@@ -2,6 +2,8 @@
 SMS; the owner gets an in-app note and (if they want) an email about new bookings and cancellations.
 Sending never blocks or breaks a booking action.
 """
+from decimal import Decimal
+
 from django.utils import timezone
 from django.utils.formats import date_format
 
@@ -22,7 +24,7 @@ def _when(booking):
 
 
 def _money(booking):
-    return f"{booking.total_price.normalize():f} ر.س"
+    return f"{Decimal(str(booking.total_price)).normalize():f} ر.س"
 
 
 def _details(booking):
@@ -31,6 +33,20 @@ def _details(booking):
         f"الملعب: {booking.stadium} — {booking.stadium.city}، {booking.stadium.district}",
         f"الموعد: {_when(booking)}",
         f"المبلغ: {_money(booking)} (تدفعه في الملعب)",
+    ]
+
+
+def _facts(booking, *extra):
+    """The booking at a glance, for the notification center."""
+    return [
+        ("رقم الحجز", booking.reference),
+        ("الملعب", booking.stadium),
+        ("المكان", f"{booking.stadium.city}، {booking.stadium.district}"),
+        ("الموعد", _when(booking)),
+        ("المدة", f"{int((booking.end - booking.start).total_seconds() // 60)} دقيقة"),
+        ("المبلغ", f"{_money(booking)} (يندفع في الملعب)"),
+        ("الحالة", booking.get_status_display()),
+        *extra,
     ]
 
 
@@ -43,16 +59,19 @@ def _owner_wants(booking, field):
 
 
 def _player(booking, title, lines, sms, action="شوف حجزك"):
+    reason = ("السبب", booking.cancel_reason) if booking.is_cancelled else ("", "")
     notify(
         booking.player, Notification.Kind.BOOKING, title, lines[0], booking.get_absolute_url(),
         email=(f"{title} — {booking.reference}", lines, action), sms=sms,
+        event=f"booking.{booking.status}", details=_facts(booking, reason),
     )
 
 
 def _owner(booking, title, body):
     owner = booking.stadium.owner
     url = booking.get_absolute_url()
-    notify(owner, Notification.Kind.STADIUM, title, body, url, event="stadium.booking")
+    notify(owner, Notification.Kind.STADIUM, title, body, url, event="stadium.booking",
+           details=_facts(booking, ("اللاعب", booking.player), ("طريقة الحجز", "يحتاج موافقتك" if booking.is_pending else "مؤكد مباشرة")))
     return owner, url
 
 
@@ -60,20 +79,21 @@ def _owner(booking, title, body):
 
 def new_booking(booking):
     if booking.is_pending:
-        _player(booking, "وصل طلب حجزك ⏳", [
-            f"طلبك وصل لـ{booking.stadium} وهو الحين بانتظار موافقة الملعب. أول ما يردون بنعلمك.",
+        _player(booking, "طلبك وصل للملعب، باقي الموافقة ⏳", [
+            f"طلبك عند {booking.stadium} يوم {_when(booking)}. أول ما يردّون بنعلمك يا كابتن.",
             *_details(booking),
             "الوقت محجوز لك لين يرد الملعب، وتقدر تسحب طلبك أي وقت قبل الموعد.",
         ], f"وصل طلب حجزك {booking.reference} في {booking.stadium} يوم {_when(booking)}. بانتظار موافقة الملعب.")
     else:
-        _player(booking, "تم تأكيد حجزك ✅", [
-            f"حجزك في {booking.stadium} تأكد. جهّز نفسك!",
+        _player(booking, "كفو! حجزك تأكد ✅", [
+            f"الملعب لكم في {booking.stadium} يوم {_when(booking)}، جهّز حذاءك ولا تتأخر!",
             *_details(booking),
             f"لو تبي تلغي، الإلغاء متاح قبل الموعد بـ{booking.stadium.cancel_hours} ساعات.",
         ], f"تأكد حجزك {booking.reference} في {booking.stadium} يوم {_when(booking)}. المبلغ {_money(booking)}. نشوفك بالملعب!")
 
     action = "ينتظر موافقتك" if booking.is_pending else "مؤكد"
-    owner, url = _owner(booking, f"حجز جديد {booking.reference}", f"{booking.player} حجز {booking.stadium} يوم {_when(booking)}. الحجز {action}.")
+    title = "جاك طلب حجز جديد، فيه كابتن يبي ملعبك 🏟️" if booking.is_pending else "جاك حجز جديد يا بطل 🏟️"
+    owner, url = _owner(booking, title, f"{booking.player} حجز {booking.stadium} يوم {_when(booking)} · {booking.reference}، والحجز {action}.")
     if _owner_wants(booking, "notify_new_bookings"):
         send_email(owner, f"حجز جديد {booking.reference}", [
             f"{booking.player} حجز {booking.stadium} يوم {_when(booking)} بمبلغ {_money(booking)}.",
@@ -83,20 +103,20 @@ def new_booking(booking):
 
 def booking_cancelled(booking):
     if booking.cancelled_by_id == booking.player_id:
-        _player(booking, "انلغى حجزك", [
-            f"ألغيت حجزك في {booking.stadium} يوم {_when(booking)}، وما عليك شي.",
+        _player(booking, "حصل خير، حجزك انلغى", [
+            f"ألغيت حجزك في {booking.stadium} يوم {_when(booking)}، وما عليك ولا هللة.",
             f"رقم الحجز: {booking.reference}",
             "تبي وقت ثاني؟ الملاعب تنتظرك في كملنا.",
         ], f"انلغى حجزك {booking.reference} في {booking.stadium} يوم {_when(booking)}.", "احجز وقت ثاني")
-        owner, url = _owner(booking, f"انلغى الحجز {booking.reference}", f"{booking.player} ألغى حجزه يوم {_when(booking)}. الوقت صار فاضي.")
+        owner, url = _owner(booking, "أحد ألغى حجزه، الموعد صار فاضي", f"{booking.player} ألغى حجز {booking.reference} في {booking.stadium} يوم {_when(booking)}.")
         if _owner_wants(booking, "notify_cancellations"):
             send_email(owner, f"انلغى الحجز {booking.reference}", [
                 f"{booking.player} ألغى حجزه في {booking.stadium} يوم {_when(booking)}. الوقت صار فاضي.",
             ], url, "افتح الحجز")
     else:
         reason = f"السبب: {booking.cancel_reason}" if booking.cancel_reason else "ما ذكروا سبب."
-        _player(booking, "الملعب ألغى حجزك", [
-            f"نعتذر، إدارة {booking.stadium} ألغت حجزك يوم {_when(booking)}.",
+        _player(booking, "حصل خير، حجزك انلغى", [
+            f"حقك علينا، إدارة {booking.stadium} ألغت حجزك يوم {_when(booking)}.",
             reason,
             f"رقم الحجز: {booking.reference}",
             "تقدر تحجز وقت ثاني أو ملعب ثاني من كملنا.",
@@ -105,15 +125,15 @@ def booking_cancelled(booking):
 
 def booking_answered(booking):
     if booking.is_confirmed:
-        _player(booking, "انقبل حجزك ✅", [
-            f"{booking.stadium} وافق على طلبك، وحجزك الحين مؤكد.",
+        _player(booking, "أبشر! الملعب وافق على حجزك 🏟️", [
+            f"{booking.stadium} وافق والملعب لكم يوم {_when(booking)}. لا تتأخرون!",
             *_details(booking),
             f"لو تبي تلغي، الإلغاء متاح قبل الموعد بـ{booking.stadium.cancel_hours} ساعات.",
         ], f"انقبل حجزك {booking.reference} في {booking.stadium} يوم {_when(booking)}. نشوفك بالملعب!")
     else:
         reason = f"السبب: {booking.cancel_reason}" if booking.cancel_reason else "ما ذكروا سبب."
-        _player(booking, "ما انقبل طلب حجزك", [
-            f"للأسف {booking.stadium} ما قدر يقبل طلبك يوم {_when(booking)}.",
+        _player(booking, "يا خسارة! الملعب ما وافق على طلبك", [
+            f"ما ضبطت هالمرة، {booking.stadium} ما قدر يقبل طلبك يوم {_when(booking)}.",
             reason,
             "جرّب وقت ثاني أو ملعب ثاني، أكيد بتلقى اللي يناسبك.",
         ], f"ما انقبل طلب حجزك {booking.reference} في {booking.stadium}. {reason}", "دوّر وقت ثاني")
@@ -121,12 +141,12 @@ def booking_answered(booking):
 
 def attendance_recorded(booking):
     if booking.is_paid:
-        _player(booking, "شكرًا على لعبك 🙌", [
+        _player(booking, "يعطيك العافية يا كابتن، نورت الملعب 🙌", [
             f"سجّل {booking.stadium} حضورك ودفعك لحجز {_when(booking)}. الحجز الحين مكتمل.",
             "وش رايك بالملعب؟ قيّمه بدقيقة وساعد اللاعبين يختارون.",
         ], f"اكتمل حجزك {booking.reference} في {booking.stadium}. شكرًا لك! قيّم الملعب من كملنا.", "قيّم الملعب")
     else:
-        _player(booking, "سجّل الملعب غيابك", [
+        _player(booking, "الملعب سجّلك غايب", [
             f"سجّل {booking.stadium} إنك ما حضرت حجز {_when(booking)}.",
             "لو صار خطأ، تواصل مع الملعب. الغياب المتكرر يأثر على معدل حضورك في جواز اللاعب.",
         ], f"سجّل {booking.stadium} غيابك عن حجز {booking.reference}. لو فيه خطأ تواصل مع الملعب.", "شوف التفاصيل")

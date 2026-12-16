@@ -1316,3 +1316,8 @@ form.inline { display: inline; }
 .pref-row .check { justify-content: center; }
 .pref-row__locked { text-align: center; font-size: .8rem; color: var(--mint); }
 @media (max-width: 560px) { .pref-row { grid-template-columns: 1fr repeat(var(--cols, 2), 52px); } .pref-row > span:first-child small { display: none; } }
+.n-more { margin: .3rem 0 .2rem; }
+.n-more summary { cursor: pointer; color: var(--mint); font-size: .85rem; font-weight: 600; width: max-content; }
+.n-more dl { display: grid; gap: .55rem; margin-top: .6rem; padding: .8rem 1rem; background: var(--panel-3); }
+.n-more dt { color: var(--mute); font-size: .78rem; }
+.n-more dd { margin: 0; white-space: normal; overflow-wrap: anywhere; }

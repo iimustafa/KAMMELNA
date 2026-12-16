@@ -25,7 +25,7 @@ class ActivityAlertTests(ScoutCase):
         with self.captureOnCommitCallbacks(execute=True):
             booking = self.book()
         note = self.scout_notes().get()
-        self.assertIn("حجز حصة تمرين", note.title)
+        self.assertIn("عنده تدريب قريب", note.title)
         self.assertIn("ملعب الكشافة", note.body)
         self.assertTrue(ActivityAlert.objects.filter(kind="session", object_id=booking.pk, event="new").exists())
 
@@ -80,11 +80,11 @@ class ActivityAlertTests(ScoutCase):
             match = open_match(booking=booking, by=organizer, title="مباراة الخميس", capacity=10)
             join_match(match, self.player)
         note = self.scout_notes().get()
-        self.assertIn("انضم لمباراة", note.title)
+        self.assertIn("دخل مباراة", note.title)
         self.assertIn("مباراة الخميس", note.body)
         with self.captureOnCommitCallbacks(execute=True):
             leave_match(match, self.player)
-        self.assertTrue(self.scout_notes().filter(title__contains="انلغت المباراة").exists())
+        self.assertTrue(self.scout_notes().filter(title__contains="المباراة حقت").exists())
 
     def test_match_cancelled_by_organizer(self):
         organizer = make_player("org2")

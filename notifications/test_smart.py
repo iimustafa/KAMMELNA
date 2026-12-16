@@ -46,6 +46,10 @@ def subscribe(user, endpoint=APPLE):
     return PushSubscription.objects.create(user=user, endpoint=endpoint, p256dh=p256dh, auth=auth)
 
 
+def bodies(user):
+    return list(Notification.objects.filter(user=user).values_list("body", flat=True))
+
+
 def titles(user):
     return list(Notification.objects.filter(user=user).values_list("title", flat=True))
 
@@ -75,10 +79,11 @@ class RoleRoutingTests(Setup):
     def test_player_and_organizer_each_get_their_own_side(self):
         match = self.open_match()
         join_match(match, self.player)
-        self.assertIn("تم تأكيد انضمامك للمباراة ✅", titles(self.player))
-        self.assertIn(f"{self.player} انضم لمباراتك", titles(self.organizer))
+        self.assertIn("أنت في التشكيلة! جهّز نفسك ⚽", titles(self.player))
+        self.assertIn("لاعب جديد دخل معكم، العدد يزيد ⚽", titles(self.organizer))
+        self.assertTrue(any(b.startswith(f"{self.player} دخل ") for b in bodies(self.organizer)))
         self.assertFalse(Notification.objects.filter(user=self.owner, kind=K.MATCH).exists())  # owner: not a match note
-        self.assertFalse(Notification.objects.filter(user=self.player, title__contains="انضم لمباراتك").exists())
+        self.assertFalse(Notification.objects.filter(user=self.player, title__contains="دخل معكم").exists())
 
     def test_organizer_hears_full_once_and_waitlist_and_leave(self):
         match = self.open_match(capacity=2)
@@ -87,21 +92,24 @@ class RoleRoutingTests(Setup):
         join_match(match, late)
         leave_match(match, self.player)
         organizer = titles(self.organizer)
-        self.assertEqual(organizer.count("اكتملت مباراتك ✅"), 1)
-        self.assertIn(f"{late} في قائمة الانتظار", organizer)
-        self.assertIn(f"{self.player} انسحب من مباراتك", organizer)
+        self.assertEqual(organizer.count("كمّلنا! مباراتك اكتملت ✅"), 1)
+        self.assertIn("فيه لاعب مدفّي الدكة ينتظر يدخل ⏳", organizer)
+        self.assertIn("لاعب انسحب من المباراة", organizer)
+        said = " ".join(bodies(self.organizer))
+        self.assertIn(f"{late} على الدكة", said)
+        self.assertIn(f"{self.player} انسحب من", said)
 
     def test_match_update_reaches_players_not_organizer(self):
         match = self.open_match()
         join_match(match, self.player)
         update_match(match, by=self.organizer, capacity=6, fee=0)
-        self.assertIn("تحدّثت تفاصيل المباراة", titles(self.player))
-        self.assertNotIn("تحدّثت تفاصيل المباراة", titles(self.organizer))
+        self.assertIn("المنظم غيّر في المباراة، شيّك قبل تجي 📝", titles(self.player))
+        self.assertNotIn("المنظم غيّر في المباراة، شيّك قبل تجي 📝", titles(self.organizer))
 
     def test_owner_hears_only_about_own_stadium(self):
         self.book(player=self.player)
         mine = Notification.objects.filter(user=self.owner)
-        self.assertTrue(mine.filter(kind=K.STADIUM, title__startswith="حجز جديد").exists())
+        self.assertTrue(mine.filter(kind=K.STADIUM, title__startswith="جاك حجز جديد").exists())
         self.assertFalse(Notification.objects.filter(user=self.other_owner).exists())
         self.assertFalse(Notification.objects.filter(user=self.owner, kind=K.BOOKING).exists())
 
@@ -113,11 +121,10 @@ class RoleRoutingTests(Setup):
         self.assertFalse(Notification.objects.filter(user=self.owner, kind=K.ADMIN).exists())
         stadium.status = Stadium.Status.APPROVED
         routing.stadium_decided(stadium)
-        self.assertIn("اعتمدنا ملعبك ✅", titles(self.owner))
+        self.assertIn("مبروك! اعتمدنا ملعبك، يلا نبدأ 🏟️", titles(self.owner))
 
     def test_stadium_create_view_alerts_admins(self):
         self.client.force_login(self.owner)
-        from stadiums.forms import StadiumForm  # noqa: F401 (the view validates the real form)
         with mock.patch("stadiums.views.StadiumForm") as form:
             stadium = Stadium(owner=self.owner, name="ملعب", city="الرياض", district="النرجس", price_per_hour=100)
             form.return_value.is_valid.return_value = True
@@ -159,12 +166,13 @@ class RoleRoutingTests(Setup):
         member = make_user("member")
         team.memberships.create(player=member)
         register(tournament, team, by=self.player)
-        self.assertIn(f"{team} تسجّل في {tournament}", titles(organizer))
+        self.assertIn("فريق جديد دخل البطولة 🔥", titles(organizer))
+        self.assertTrue(any(b.startswith(f"{team} دخل {tournament}") for b in bodies(organizer)))
         leave_team(team, member)
         self.assertIn(f"{member} طلع من {team}", titles(self.player))
         team.memberships.create(player=member)
         remove_member(team, by=self.player, player=member)
-        self.assertIn(f"انشلت من {team}", titles(member))
+        self.assertIn(f"القائد شالك من {team}", titles(member))
         self.assertIsInstance(team, Team)
 
     def test_password_change_is_a_security_notification(self):
@@ -225,6 +233,7 @@ class PreferenceTests(Setup):
             notify(self.player, K.TEAM, "فريق", email=("فريق", ["x"], ""))
         self.assertEqual([m.subject for m in mail.outbox], ["كملنا | فريق"])
 
+    @override_settings(WEBPUSH_VAPID_PRIVATE_KEY="")
     def test_preferences_page_shows_only_relevant_categories(self):
         self.client.force_login(self.owner)
         page = self.client.get(reverse("notifications:preferences"))
@@ -426,12 +435,34 @@ class PushTests(Setup):
         full = push.payload_for(note)
         self.assertLessEqual(len(full["title"]), push.TITLE_MAX)
         self.assertLessEqual(len(full["body"]), push.BODY_MAX)
+        self.assertLessEqual(len(json.dumps(full, ensure_ascii=False).encode()), push.MAX_PAYLOAD)
         self.assertEqual((full["url"], full["tag"], full["category"]), ("/matches/1/", "m-1", "matches"))
         hidden = push.payload_for(note, preview=False)
         self.assertNotIn("سرّي", hidden["title"] + hidden["body"])
         self.assertNotIn("خاص", hidden["title"] + hidden["body"])
         for value in json.dumps(full, ensure_ascii=False), json.dumps(hidden, ensure_ascii=False):
             self.assertNotIn(self.player.email, value)
+
+    def test_details_reach_the_phone_and_watch(self):
+        note = notify(self.player, K.SCOUT, "ماجد عينه عليك 👀", "أكاديمية النخبة", details=[
+            ("الكشّاف", "ماجد"), ("الجهة", "أكاديمية النخبة"), ("سبب التواصل", "تجربة أداء"),
+            ("الرسالة", "شفتك تلعب.\nنبي نعزمك."), ("طريقة التواصل مع الكشّاف", "majed@academy.sa"), ("ملاحظة", "للصفحة بس"),
+        ])
+        self.assertEqual(push.payload_for(note)["body"], "\n".join([
+            "أكاديمية النخبة",
+            "«شفتك تلعب.\nنبي نعزمك.»",
+            push.RULE,
+            "• السبب: تجربة أداء",
+            "• للتواصل: majed@academy.sa",
+        ]))
+        self.assertNotIn("majed", push.payload_for(note, preview=False)["body"])
+
+    def test_long_details_stay_within_one_push(self):
+        note = notify(self.player, K.SCOUT, "طلب", "ملخص", details=[(f"بند {i}", "نص طويل " * 60) for i in range(12)])
+        message = push.payload_for(note)
+        self.assertTrue(message["body"].startswith("ملخص"))
+        self.assertLessEqual(len(message["body"]), push.BODY_MAX)
+        push.encrypt(json.dumps(message, ensure_ascii=False).encode(), *device_keys())  # fits one encrypted record
 
     def test_encrypted_body_decrypts_on_the_device(self):
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -495,7 +526,30 @@ class ReminderTests(Setup):
         with override_settings(MATCH_VOTE_HOURS=0):
             routing.announce_results()
             routing.announce_results()
-        self.assertEqual(titles(self.player).count("فزت بجائزة أفضل لاعب 🏆"), 1)
+        self.assertEqual(titles(self.player).count("وحش! أنت نجم المباراة 🏆"), 1)
+
+
+class TestCommandTests(Setup):
+    @override_settings(DEBUG=True)
+    def test_each_account_gets_only_its_categories(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        out = StringIO()
+        call_command("send_test_notifications", "owner", "scout", "admin", stdout=out)
+        self.assertEqual(set(Notification.objects.filter(user=self.scout).values_list("title", flat=True)),
+                         {"تجربة: الكشافين", "تجربة: إعلانات كملنا", "تجربة: أمان الحساب"})
+        self.assertTrue(Notification.objects.filter(user=self.owner, title="تجربة: ملاعبي").exists())
+        self.assertFalse(Notification.objects.filter(user=self.owner, title="تجربة: المباريات").exists())
+        self.assertTrue(Notification.objects.filter(user=self.admin, title="تجربة: الإدارة").exists())
+
+    def test_refuses_outside_development(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        with self.assertRaises(CommandError):
+            call_command("send_test_notifications", "owner")
 
 
 class AppShellTests(TestCase):

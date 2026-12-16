@@ -32,23 +32,31 @@ def match_joined(match, entry):
     organizer = match.organizer
     if entry.player_id == organizer.pk:
         return
+    player = entry.player
+    profile = getattr(player, "profile", None)
+    about = [("اللاعب", player),
+             ("المركز", profile.get_position_display() if profile and profile.position else ""),
+             ("المدينة", getattr(profile, "city", ""))]
     if entry.is_joined:
-        notify(organizer, K.MATCH, f"{entry.player} انضم لمباراتك",
-               f"{match.display_title} يوم {when(match)}.", match.get_absolute_url(), event="match.player_joined")
+        from matches.services import match_facts
+
+        notify(organizer, K.MATCH, "لاعب جديد دخل معكم، العدد يزيد ⚽",
+               f"{player} دخل {match.display_title} يوم {when(match)}.", match.get_absolute_url(), event="match.player_joined",
+               details=about + match_facts(match)[:5])
         joined = match.participants.filter(status="joined").count()
         if joined >= match.capacity:
-            notify(organizer, K.MATCH, "اكتملت مباراتك ✅", f"{match.display_title}: {joined} من {match.capacity} لاعب.",
+            notify(organizer, K.MATCH, "كمّلنا! مباراتك اكتملت ✅", f"{match.display_title}: {joined} من {match.capacity} لاعب.",
                    match.get_absolute_url(), key=f"match-full-{match.pk}-{match.capacity}", event="match.full")
     else:
-        notify(organizer, K.WAITLIST, f"{entry.player} في قائمة الانتظار",
-               f"{match.display_title} مكتملة، وانضاف لقائمة الانتظار.", match.get_absolute_url(), event="match.player_waiting")
+        notify(organizer, K.WAITLIST, "فيه لاعب مدفّي الدكة ينتظر يدخل ⏳",
+               f"{entry.player} على الدكة في {match.display_title}، لأنها مكتملة.", match.get_absolute_url(), event="match.player_waiting")
 
 
 def match_left(match, player, promoted=None):
     if player.pk == match.organizer_id:
         return
-    body = f"{match.display_title}." + (f" {promoted.player} أخذ مكانه من قائمة الانتظار." if promoted else "")
-    notify(match.organizer, K.MATCH, f"{player} انسحب من مباراتك", body, match.get_absolute_url(), event="match.player_left")
+    body = f"{player} انسحب من {match.display_title}." + (f" {promoted.player} أخذ مكانه من الدكة." if promoted else "")
+    notify(match.organizer, K.MATCH, "لاعب انسحب من المباراة", body, match.get_absolute_url(), event="match.player_left")
 
 
 def match_updated(match, changed):
@@ -56,35 +64,38 @@ def match_updated(match, changed):
     if not changed:
         return
     players = [p.player for p in match.participants.filter(status__in=("joined", "waiting")).select_related("player")]
-    notify_many(players, K.MATCH, "تحدّثت تفاصيل المباراة", f"المنظم عدّل {'، '.join(changed)} في {match.display_title}.",
+    notify_many(players, K.MATCH, "المنظم غيّر في المباراة، شيّك قبل تجي 📝", f"تعدّل {'، '.join(changed)} في {match.display_title}.",
                 match.get_absolute_url(), exclude=[match.organizer], event="match.updated")
 
 
 # ---- stadium owners and admins ----
 
 def stadium_submitted(stadium, again=False):
-    title = "ملعب رجع للمراجعة" if again else "ملعب جديد ينتظر الاعتماد"
+    title = "فيه ملعب ينتظر مراجعتك 🏟️"
+    if again:
+        title += " (بعد التعديل)"
     notify_many(admins(), K.ADMIN, title, f"{stadium} — {stadium.city}، من {stadium.owner}.",
                 f"/admin/stadiums/stadium/{stadium.pk}/change/", event="stadium.submitted")
 
 
 def stadium_decided(stadium):
     if stadium.status == stadium.Status.APPROVED:
-        title, body = "اعتمدنا ملعبك ✅", f"{stadium} صار يظهر للاعبين ويستقبل الحجوزات."
+        title, body = "مبروك! اعتمدنا ملعبك، يلا نبدأ 🏟️", f"{stadium} صار يطلع للاعبين ويستقبل الحجوزات."
     else:
-        title = "ملعبك يحتاج تعديل"
+        title = "باقي خطوة على اعتماد ملعبك، راجع الملاحظات"
         body = stadium.review_note or f"ما قدرنا نعتمد {stadium} للحين. عدّل بياناته وبنراجعه من جديد."
     notify(stadium.owner, K.STADIUM, title, body, "/stadiums/mine/", event=f"stadium.{stadium.status}")
 
 
 def stadium_reviewed(review):
     stadium = review.stadium
-    notify(stadium.owner, K.STADIUM, f"تقييم جديد لـ{stadium}", f"{review.overall} من ٥.", "/owner/reviews/",
+    notify(stadium.owner, K.STADIUM, "كفو! ملعبك أخذ تقييم حلو 🔥" if review.overall >= 4 else "أحد قيّم ملعبك، شف رأيه ⭐",
+           f"{stadium}: {review.overall} من ٥.", "/owner/reviews/",
            key=f"review-{review.pk}", event="stadium.reviewed")
 
 
 def scout_reported(request):
-    notify_many(admins(), K.ADMIN, "بلاغ على كشّاف", f"لاعب بلّغ على طلب من {request.scout}: {request.report_reason}",
+    notify_many(admins(), K.ADMIN, "عندك بلاغ جديد يحتاج مراجعة", f"لاعب بلّغ على طلب من {request.scout}: {request.report_reason}",
                 f"/admin/scouting/scoutrequest/{request.pk}/change/", key=f"scout-report-{request.pk}", event="scout.reported")
 
 
@@ -92,10 +103,10 @@ def scout_reported(request):
 
 def tournament_registered(tournament, team):
     count = tournament.entries.count()
-    notify(tournament.organizer, K.TOURNAMENT, f"{team} تسجّل في {tournament}",
-           f"صار عندك {count} من {tournament.max_teams} فريق.", tournament.get_absolute_url(), event="tournament.registered")
+    notify(tournament.organizer, K.TOURNAMENT, "فريق جديد دخل البطولة 🔥",
+           f"{team} دخل {tournament}، وصار عندك {count} من {tournament.max_teams} فريق.", tournament.get_absolute_url(), event="tournament.registered")
     if count >= tournament.max_teams:
-        notify(tournament.organizer, K.TOURNAMENT, f"اكتمل التسجيل في {tournament}", "وصلت للحد الأعلى من الفرق. تقدر تبدأ البطولة.",
+        notify(tournament.organizer, K.TOURNAMENT, "كفو! اكتمل عدد الفرق 🏆", f"{tournament} وصلت {tournament.max_teams} فرق. يمديك تبدأ البطولة.",
                tournament.get_absolute_url(), key=f"tournament-full-{tournament.pk}", event="tournament.full")
 
 
@@ -109,7 +120,7 @@ def team_member_left(team, player):
 
 
 def team_member_removed(team, player, by):
-    notify(player, K.TEAM, f"انشلت من {team}", f"{by} شالك من الفريق.", "/teams/", event="team.removed")
+    notify(player, K.TEAM, f"القائد شالك من {team}", "ما عاد اسمك في الفريق.", "/teams/", event="team.removed")
 
 
 # ---- account safety ----
@@ -145,14 +156,14 @@ def send_reminders(now=None):
     for entry in entries:
         match, before = entry.match, hours[entry.player_id]
         if before and match.start - now <= timedelta(hours=before):
-            sent += bool(notify(entry.player, K.REMINDER, f"مباراتك بعد {_in(match.start - now)}",
+            sent += bool(notify(entry.player, K.REMINDER, _match_reminder(match.start - now),
                                 f"{match.display_title} في {match.stadium} يوم {when(match)}.", match.get_absolute_url(),
                                 key=f"remind-match-{match.pk}-{int(match.start.timestamp())}", event="match.reminder"))
     for booking in bookings:
         before = hours[booking.player_id]
         if before and booking.start - now <= timedelta(hours=before):
-            sent += bool(notify(booking.player, K.REMINDER, f"حجزك بعد {_in(booking.start - now)}",
-                                f"{booking.stadium} — رقم الحجز {booking.reference}.", booking.get_absolute_url(),
+            sent += bool(notify(booking.player, K.REMINDER, "لا تنسى حجزك يا كابتن، الملعب ينتظرك ⚽",
+                                f"{booking.stadium} بعد {_in(booking.start - now)} — رقم الحجز {booking.reference}.", booking.get_absolute_url(),
                                 key=f"remind-booking-{booking.pk}-{int(booking.start.timestamp())}", event="booking.reminder"))
     return sent
 
@@ -163,6 +174,12 @@ def _in(delta):
         return f"{minutes} دقيقة"
     hours = round(minutes / 60)
     return "ساعة" if hours == 1 else ("ساعتين" if hours == 2 else f"{hours} ساعات")
+
+
+def _match_reminder(delta):
+    if delta > timedelta(hours=12):
+        return "بكرة موعد الحماس، لا تنسى مباراتك 🔥"
+    return f"جهّز حذاءك، مباراتك بعد {_in(delta)} ⚽"
 
 
 def announce_results(now=None):

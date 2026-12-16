@@ -562,7 +562,12 @@ Delivery rules:
   posts anywhere else.
 - `404`/`410` removes the device. `429`/`5xx`/network errors are retried (3 attempts). A device is removed
   after 5 failed deliveries in a row.
-- Payloads are short (title ≤ 48 characters, body ≤ 120), with no email, phone or internal ids.
+- The payload has a one-line title (≤ 60 characters), then a body that starts with a one-line summary and
+  continues with the notification's details, one per line (≤ 900 characters, always one encrypted
+  record). The lock screen shows the start. Opening it on the iPhone, or scrolling on the Apple Watch, shows
+  everything: for a scout request, the message and how to reach the scout. With lock-screen previews off,
+  only "you have a new notification" is shown. Payloads never include the player's email, phone or internal
+  ids.
 - Tapping a notification opens its KAMMELNA page. Pushes run on a background thread
   (`WEBPUSH_BACKGROUND`).
 
@@ -585,7 +590,8 @@ python manage.py send_notification_reminders   # cron every 15 minutes: reminder
 - **Apple Watch:** there is no watchOS app. A paired Apple Watch shows KAMMELNA notifications through iOS
   notification mirroring. iOS decides where a notification appears (usually the watch when the iPhone is
   locked and the watch is worn). Django can't control or guarantee that, and the same notification may not
-  appear on both devices. Short titles and bodies keep them readable on the watch.
+  appear on both devices. The title and the first line are kept short so they read well on the watch; the
+  details follow below them.
 - Behavior differs between iOS versions and browsers. Nothing promises identical delivery everywhere.
 
 ### Local testing

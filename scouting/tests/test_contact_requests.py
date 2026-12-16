@@ -16,6 +16,35 @@ class ContactTests(ScoutCase):
         data = {"message": "شفتك تلعب، نبي نتواصل", "scout_contact": "scout@club.sa", **extra}
         return services.send_request(self.scout, self.player, kind, **data)
 
+    def test_notification_carries_message_and_how_to_reach_the_scout(self):
+        request = self.send(reason="تجربة في الأكاديمية", organization="أكاديمية النخبة")
+        note = Notification.objects.get(user=self.player, kind="scout")
+        details = dict(note.details)
+        self.assertEqual(details["الرسالة"], "شفتك تلعب، نبي نتواصل")
+        self.assertEqual(details["طريقة التواصل مع الكشّاف"], "scout@club.sa")
+        self.assertEqual((details["سبب التواصل"], details["الجهة"]), ("تجربة في الأكاديمية", "أكاديمية النخبة"))
+        self.assertEqual(note.body, "أكاديمية النخبة")
+        self.assertNotIn("موثّق", note.title + note.body + str(note.data))
+        self.assertNotIn("✔", note.title)
+        text = str(note.data)
+        for private in (self.player.email, str(self.player.phone)):
+            self.assertNotIn(private, text)  # nothing about the player goes in it
+        self.client.force_login(self.player)
+        page = self.client.get(reverse("notifications:center"))
+        self.assertContains(page, "طريقة التواصل مع الكشّاف")
+        self.assertContains(page, "scout@club.sa")
+        services.respond(self.player, request, accept=True)
+        answer = Notification.objects.get(user=self.scout, kind="scout")
+        self.assertEqual(dict(answer.details)["طريقة التواصل اللي كتبتها"], "scout@club.sa")
+
+    def test_trial_notification_has_time_and_place(self):
+        self.send("trial", trial_type="academy", title="يوم مواهب", venue="ملعب الأكاديمية",
+                  proposed_at=timezone.now() + timedelta(days=3), instructions="جيب حذاء ملاعب")
+        details = dict(Notification.objects.get(user=self.player, kind="scout").details)
+        self.assertEqual((details["الفرصة"], details["المكان"], details["تعليمات إضافية"]),
+                         ("يوم مواهب", "ملعب الأكاديمية", "جيب حذاء ملاعب"))
+        self.assertIn("الموعد المقترح", details)
+
     def test_contact_flow(self):
         self.client.force_login(self.scout)
         self.client.post(reverse("scouting:contact", args=["p1"]), {"message": "هلا", "scout_contact": "x@y.sa", "organization": "نادي"})
@@ -30,7 +59,7 @@ class ContactTests(ScoutCase):
         request.refresh_from_db()
         self.assertEqual(request.status, "accepted")
         self.assertContains(self.client.get(reverse("scouts_me:inbox")), "x@y.sa")
-        self.assertTrue(Notification.objects.filter(user=self.scout, title__contains="قبل").exists())
+        self.assertTrue(Notification.objects.filter(user=self.scout, title__contains="وافق").exists())
 
     def test_decline(self):
         request = self.send()

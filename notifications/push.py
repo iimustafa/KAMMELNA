@@ -33,7 +33,17 @@ log = logging.getLogger(__name__)
 RECORD_SIZE = 4096
 MAX_PAYLOAD = 3000  # one aes128gcm record, with room to spare
 GIVE_UP_AFTER = 5  # consecutive failed deliveries before a device is forgotten
-TITLE_MAX, BODY_MAX = 48, 120  # short enough to read on a lock screen or an Apple Watch
+# The title fits one line on a lock screen or a watch. The body starts with the one-line summary (what the
+# lock screen shows first); the details follow, one per line, and show in full when the notification is
+# opened on the iPhone or scrolled on the Apple Watch.
+TITLE_MAX, SUMMARY_MAX, BODY_MAX = 60, 140, 900
+# How details read in a push: free text is quoted on its own lines, facts become short bullets, and what
+# the title already says (or what only makes sense on the page) is left out.
+PUSH_QUOTE = {"الرسالة", "التفاصيل", "عن المباراة", "تعليمات إضافية"}
+PUSH_SKIP = {"ملاحظة", "الكشّاف", "اللاعب", "الحالة", "الرد", "الحضور"}
+PUSH_LABEL = {"طريقة التواصل مع الكشّاف": "للتواصل", "طريقة التواصل اللي كتبتها": "للتواصل",
+              "سبب التواصل": "السبب", "الموعد المقترح": "الموعد", "التاريخ المطلوب": "التاريخ"}
+RULE = "────────"
 
 
 class PushError(Exception):
@@ -160,20 +170,51 @@ def valid_keys(p256dh, auth):
 
 # ---- payload ----
 
-def _short(text, limit):
-    text = " ".join((text or "").split())
+def _short(text, limit, keep_lines=False):
+    if keep_lines:
+        lines = [" ".join(line.split()) for line in (text or "").splitlines()]
+        text = "\n".join(line for line in lines if line)
+    else:
+        text = " ".join((text or "").split())
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
+def push_body(note):
+    """Summary line, then the quoted message, then the facts as bullets:
+
+        أكاديمية النخبة · كشّاف موثّق
+        «شفتك تلعب في خماسي الخميس…»
+        ────────
+        • السبب: تجربة أداء
+        • للتواصل: majed@academy.sa
+    """
+    summary = _short(note.body, SUMMARY_MAX)
+    quotes, facts = [], []
+    for label, value in note.details:
+        if label in PUSH_SKIP or not value or value in (note.body or "") or value in note.title:
+            continue
+        if label in PUSH_QUOTE:
+            quotes.append(f"«{_short(value, 400, keep_lines=True)}»")
+        else:
+            facts.append(f"• {PUSH_LABEL.get(label, label)}: {_short(value, 120)}")
+    parts = [summary] if summary else []
+    parts += quotes
+    if facts:
+        if parts:
+            parts.append(RULE)
+        parts += facts
+    return _short("\n".join(parts), BODY_MAX, keep_lines=True)
+
+
 def payload_for(note, preview=True):
-    """What the device shows. Most important first and short, so it reads on a watch. With previews off,
-    the lock screen and the watch show only that something arrived."""
+    """What the iPhone and the Apple Watch show. With previews off, the lock screen and the watch show only
+    that something arrived, and the content stays in KAMMELNA."""
     category = note.category
     if preview:
-        title, body = _short(note.title, TITLE_MAX), _short(note.body, BODY_MAX)
+        title, body = _short(note.title, TITLE_MAX), push_body(note)
     else:
-        title, body = f"كملنا · {category.label}", "عندك إشعار جديد، افتحه في كملنا."
-    return {
+        title, body = f"كملنا · {category.label}", "جاك إشعار جديد، افتح كملنا وشوفه."
+    message = {
         "title": title, "body": body,
         "url": note.url or "/notifications/",
         "tag": note.key or f"{category.slug}-{note.pk}",
@@ -181,6 +222,9 @@ def payload_for(note, preview=True):
         "id": note.pk,
         "ts": int(note.created_at.timestamp() * 1000),
     }
+    while len(json.dumps(message, ensure_ascii=False).encode()) > MAX_PAYLOAD - 100 and len(message["body"]) > SUMMARY_MAX:
+        message["body"] = _short(message["body"], len(message["body"]) - 100, keep_lines=True)
+    return message
 
 
 # ---- sending ----
@@ -269,6 +313,7 @@ def deliver(note, preview=True):
             finally:
                 close_old_connections()
 
-        threading.Thread(target=threaded, daemon=True).start()
+        # Not a daemon: a management command waits for its pushes before the process exits.
+        threading.Thread(target=threaded, daemon=False).start()
     else:
         run()

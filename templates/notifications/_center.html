@@ -33,6 +33,12 @@
         <div class="n-item__body">
           <b>{{ note.title }}{% if not note.is_read %} <span class="sr-only">(جديد)</span>{% endif %}</b>
           {% if note.body %}<p class="muted">{{ note.body }}</p>{% endif %}
+          {% if note.details %}
+            <details class="n-more">
+              <summary>التفاصيل</summary>
+              <dl>{% for label, value in note.details %}<div><dt>{{ label }}</dt><dd dir="auto">{{ value|linebreaksbr }}</dd></div>{% endfor %}</dl>
+            </details>
+          {% endif %}
           <small class="muted">{{ note.category.label }} · <time datetime="{{ note.created_at|date:'c' }}" title="{{ note.created_at|date:'j F Y، g:i A' }}">قبل {{ note.created_at|timesince }}</time></small>
         </div>
         <div class="n-item__actions">

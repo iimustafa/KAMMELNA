@@ -41,8 +41,10 @@ def invite(team, *, by, player):
     except IntegrityError:
         raise TeamError(f"أرسلت دعوة لـ{player} من قبل، وتنتظر رده.")
     notify(
-        player, Notification.Kind.TEAM, "تم إرسال دعوة للانضمام إلى فريق",
+        player, Notification.Kind.TEAM, f"فريق {team} يبونك معهم، وش تقول؟ 🤝",
         f"{by} يدعوك تنضم لفريق {team}.", "/me/#invites",
+        details=[("الفريق", team), ("المدينة", team.city), ("القائد", by), ("عدد الأعضاء", team.memberships.count()),
+                 ("الرد", "اقبل أو ارفض من لوحتك.")],
         email=(f"دعوة لفريق {team}", [f"{by} يدعوك تنضم لفريق {team} في {team.city}.", "تقدر تقبل أو ترفض من لوحتك في كملنا."], "شوف الدعوة"),
     )
     return item
@@ -60,7 +62,7 @@ def answer_invite(item, *, by, accept, now=None):
         if accept:
             Membership.objects.get_or_create(team=item.team, player=by)
     if accept:
-        notify(item.team.captain, Notification.Kind.TEAM, f"{by} انضم لفريقك", f"قبل دعوتك وصار عضو في {item.team}.", item.team.get_absolute_url())
+        notify(item.team.captain, Notification.Kind.TEAM, "أبشر! صار عندكم لاعب جديد 💪", f"{by} قبل دعوتك وصار واحد من {item.team}.", item.team.get_absolute_url())
     return item
 
 
@@ -75,7 +77,7 @@ def join_open_team(team, player):
     if not created:
         raise TeamError("أنت عضو في الفريق من قبل.")
     Invite.objects.filter(team=team, invited=player, status=Invite.Status.PENDING).update(status=Invite.Status.ACCEPTED, answered_at=timezone.now())
-    notify(team.captain, Notification.Kind.TEAM, f"{player} انضم لفريقك", f"انضم لـ{team}.", team.get_absolute_url())
+    notify(team.captain, Notification.Kind.TEAM, "أبشر! صار عندكم لاعب جديد 💪", f"{player} صار واحد من {team}.", team.get_absolute_url())
 
 
 def leave_team(team, player):
@@ -103,4 +105,4 @@ def make_captain(team, *, by, player):
         raise TeamError("القائد الجديد لازم يكون عضو في الفريق.")
     team.captain = player
     team.save(update_fields=["captain"])
-    notify(player, Notification.Kind.TEAM, f"صرت قائد {team}", f"{by} سلّمك قيادة الفريق.", team.get_absolute_url())
+    notify(player, Notification.Kind.TEAM, f"الشارة لك! صرت قائد {team} 🎖️", f"{by} سلّمك قيادة الفريق.", team.get_absolute_url())

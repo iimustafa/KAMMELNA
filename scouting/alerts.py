@@ -75,7 +75,8 @@ def activity_started(kind, obj, player):
         return 0
     starts, body = _details(kind, obj, venue)
     name = player.get_full_name() or player.username
-    title = f"{name} انضم لمباراة جديدة" if kind == ActivityAlert.Kind.MATCH else f"{name} حجز حصة تمرين"
+    title = "اللاعب اللي تتابعه دخل مباراة جديدة ⚽" if kind == ActivityAlert.Kind.MATCH else "اللاعب اللي تتابعه عنده تدريب قريب 👀"
+    body = f"{name} · {body}"
     sent = 0
     for profile in _watchers(player):
         if _record(profile, player, kind, obj.pk, ActivityAlert.Event.NEW, starts):
@@ -97,7 +98,7 @@ def activity_cancelled(kind, obj, player):
         if profile is None or not policy.scout_may_hear(alert.scout, player):
             continue
         if _record(profile, player, kind, obj.pk, ActivityAlert.Event.CANCELLED, alert.starts_at):
-            _send(profile, player, f"انلغت {what} حقت {name}", f"اللي كانت {_when(alert.starts_at)}.", kind, obj.pk,
+            _send(profile, player, f"{what} حقت {name} انلغت ❌", f"اللي كانت {_when(alert.starts_at)}.", kind, obj.pk,
                   ActivityAlert.Event.CANCELLED)
             sent += 1
     return sent
@@ -145,7 +146,7 @@ def send_reminders(now=None):
         if _record(profile, player, kind, alert.object_id, ActivityAlert.Event.REMINDER, alert.starts_at, hours):
             _, body = _details(kind, obj, venue)
             name = player.get_full_name() or player.username
-            _send(profile, player, f"تذكير: نشاط {name} بعد أقل من {hours} ساعة", body, kind, alert.object_id,
+            _send(profile, player, f"{name} بيلعب بعد أقل من {hours} ساعة ⏰", body, kind, alert.object_id,
                   ActivityAlert.Event.REMINDER, hours)
             sent += 1
     return sent

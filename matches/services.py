@@ -22,6 +22,21 @@ def when(match):
     return f"{date_format(start, 'l j F')}، {hour}"
 
 
+def match_facts(match, *extra):
+    """The match at a glance, for the notification center."""
+    joined = match.participants.filter(status=Participant.Status.JOINED).count()
+    return [
+        ("المباراة", match.display_title),
+        ("الملعب", f"{match.stadium} — {match.stadium.city}، {match.stadium.district}"),
+        ("الموعد", when(match)),
+        ("المستوى", match.get_level_display()),
+        ("اللاعبين", f"{joined} من {match.capacity}"),
+        ("الرسوم", f"{match.fee.normalize():f} ر.س" if match.fee else "مجانية"),
+        ("المنظم", match.organizer),
+        *extra,
+    ]
+
+
 def _overlapping_entry(player, match):
     return (
         Participant.objects.filter(player=player, status=Participant.Status.JOINED, match__status=Match.Status.OPEN)
@@ -85,9 +100,9 @@ def cancel_match(match, *, reason="", cause="لأن حجز الملعب انلغ
     gone = (Participant.Status.LEFT, Participant.Status.REMOVED)
     for entry in match.participants.exclude(player=match.organizer).exclude(status__in=gone).select_related("player"):
         notify(
-            entry.player, Notification.Kind.MATCH, "انلغت المباراة",
+            entry.player, Notification.Kind.MATCH, "للأسف المباراة انلغت، نعوضها بغيرها ❌",
             f"{match.display_title} يوم {when(match)} انلغت {cause}.", match.get_absolute_url(),
-            email=("انلغت المباراة", [f"نعتذر، {match.display_title} في {match.stadium} يوم {when(match)} انلغت {cause}.",
+            email=("للأسف المباراة انلغت", [f"نعتذر، {match.display_title} في {match.stadium} يوم {when(match)} انلغت {cause}.",
                                       *([f"السبب: {reason}"] if reason else []),
                                       "دوّر مباراة ثانية من كملنا."], "دوّر مباراة"),
         )
@@ -114,9 +129,9 @@ def _promote_waiting(match, slots):
 def _announce_promotions(match, promoted):
     for entry in promoted:
         notify(
-            entry.player, Notification.Kind.WAITLIST, "تم ترقيتك من قائمة الانتظار 🎉",
+            entry.player, Notification.Kind.WAITLIST, "يا سلام! طلعت من الدكة للملعب 🎉",
             f"فضى مكان في {match.display_title} يوم {when(match)}، وصرت من اللاعبين.", match.get_absolute_url(),
-            email=("تم ترقيتك من قائمة الانتظار", [
+            email=("يا سلام! طلعت من الدكة للملعب", [
                 f"فضى مكان في {match.display_title}، وأنت الحين من اللاعبين.",
                 f"الملعب: {match.stadium}", f"الموعد: {when(match)}",
                 "ما تقدر تحضر؟ انسحب من صفحة المباراة عشان ياخذ مكانك غيرك.",
@@ -167,7 +182,7 @@ def remove_player(match, entry, *, by, now=None):
         entry.save(update_fields=["status", "side"])
         promoted = _promote_waiting(match, 1) if was_joined else []
     notify(
-        entry.player, Notification.Kind.MATCH, "انشلت من المباراة",
+        entry.player, Notification.Kind.MATCH, "هالمرة ما ضبطت، جرّب مباراة ثانية يا كابتن",
         f"المنظم شالك من {match.display_title} يوم {when(match)}.", match.get_absolute_url(),
     )
     _announce_promotions(match, promoted)
@@ -212,20 +227,23 @@ def join_match(match, player, now=None):
 
     if entry.is_joined:
         notify(
-            player, Notification.Kind.MATCH, "تم تأكيد انضمامك للمباراة ✅",
+            player, Notification.Kind.MATCH, "أنت في التشكيلة! جهّز نفسك ⚽",
             f"{match.display_title} في {match.stadium} يوم {when(match)}.", match.get_absolute_url(),
-            email=("تم تأكيد انضمامك للمباراة", [
+            email=("أنت في التشكيلة! جهّز نفسك", [
                 f"أنت الحين ضمن لاعبي {match.display_title}.",
                 f"الملعب: {match.stadium} — {match.stadium.city}، {match.stadium.district}",
                 f"الموعد: {when(match)}",
                 f"رسوم المشاركة: {match.fee.normalize():f} ر.س" if match.fee else "المشاركة مجانية.",
                 "رمز الحضور (QR) تلقاه في صفحة المباراة، ورّه للمنظم أول ما توصل.",
             ], "افتح المباراة"),
+            event="match.joined", details=match_facts(match, ("عن المباراة", match.description),
+                                                     ("الحضور", "رمز الحضور (QR) في صفحة المباراة، ورّه للمنظم أول ما توصل.")),
         )
     else:
         notify(
-            player, Notification.Kind.WAITLIST, "انضممت لقائمة الانتظار",
-            f"{match.display_title} مكتملة. ترتيبك {entry.waiting_position()} وبنعلمك أول ما يفضى مكان.", match.get_absolute_url(),
+            player, Notification.Kind.WAITLIST, "فيه لاعب مدفّي الدكة ينتظر يدخل ⏳",
+            f"{match.display_title} مكتملة، وأنت رقم {entry.waiting_position()} في الانتظار. أول ما يفضى مكان تدخل.", match.get_absolute_url(),
+            event="match.waiting", details=match_facts(match, ("ترتيبك في الانتظار", entry.waiting_position())),
         )
     routing.match_joined(match, entry)
     return entry
@@ -337,7 +355,7 @@ def rate_player(match, *, rater, rated, score, comment="", now=None):
             rating = PlayerRating.objects.create(match=match, rater=rater, rated=rated, score=int(score), comment=comment.strip()[:300])
     except IntegrityError:
         raise MatchError("قيّمت هاللاعب في هالمباراة من قبل.")
-    notify(rated, Notification.Kind.RATING, "حصلت على تقييم جديد ⭐", f"لاعب قيّم أداءك في {match.display_title}.", "/me/passport/")
+    notify(rated, Notification.Kind.RATING, "جاك تقييم جديد، شف وش قالوا عنك ⭐", f"لاعب قيّم أداءك في {match.display_title}.", "/me/passport/")
     return rating
 
 
@@ -354,7 +372,7 @@ def vote_mvp(match, *, voter, nominee, now=None):
     except IntegrityError:
         raise MatchError("صوّتت في هالمباراة من قبل.")
     notify(
-        nominee, Notification.Kind.MVP, "تم ترشيحك لجائزة MVP 🏅",
+        nominee, Notification.Kind.MVP, "رشّحوك نجم المباراة 🏅",
         f"لاعب رشّحك أفضل لاعب في {match.display_title}. النتيجة تطلع بعد ما يقفل التصويت.",
         match.get_absolute_url(), key=f"mvp-nominated-{match.pk}",
     )
@@ -364,7 +382,7 @@ def vote_mvp(match, *, voter, nominee, now=None):
 def announce_mvp(match):
     for user, votes in match.mvp_winners():
         notify(
-            user, Notification.Kind.MVP, "فزت بجائزة أفضل لاعب 🏆",
+            user, Notification.Kind.MVP, "وحش! أنت نجم المباراة 🏆",
             f"اللاعبين اختاروك MVP في {match.display_title} بـ{votes} صوت.", match.get_absolute_url(),
             key=f"mvp-won-{match.pk}",
             email=("فزت بجائزة أفضل لاعب", [f"مبروك! اللاعبين اختاروك أفضل لاعب في {match.display_title} بـ{votes} صوت.",

@@ -66,7 +66,7 @@ class OpenAndJoinTests(MatchSetup):
         self.assertEqual(promoted.player, p3)
         self.assertEqual(match.participants.get(player=p3).status, Participant.Status.JOINED)
         self.assertEqual(match.participants.get(player=p4).status, Participant.Status.WAITING)
-        self.assertTrue(Notification.objects.filter(user=p3, kind=Notification.Kind.WAITLIST, title__contains="ترقيتك").exists())
+        self.assertTrue(Notification.objects.filter(user=p3, kind=Notification.Kind.WAITLIST, title__contains="طلعت من الدكة للملعب").exists())
         self.assertEqual(sms.outbox[-1]["to"], p3.phone)
         self.assertTrue(sms.outbox[-1]["body"].startswith("كملنا: "))
 
@@ -97,7 +97,7 @@ class OpenAndJoinTests(MatchSetup):
         cancel_booking(self.booking, by=self.organizer)
         match.refresh_from_db()
         self.assertEqual(match.status, Match.Status.CANCELLED)
-        self.assertTrue(Notification.objects.filter(user=p2, title="انلغت المباراة").exists())
+        self.assertTrue(Notification.objects.filter(user=p2, title__contains="المباراة انلغت").exists())
         with self.assertRaises(MatchError):
             join_match(match, make_user("late"))
 
@@ -235,7 +235,7 @@ class OrganizerToolsTests(MatchSetup):
         remove_player(self.match, entry, by=self.organizer)
         self.assertEqual(self.status(self.p2), Participant.Status.REMOVED)
         self.assertEqual(self.status(self.w1), Participant.Status.JOINED)
-        self.assertTrue(Notification.objects.filter(user=self.p2, title="انشلت من المباراة").exists())
+        self.assertTrue(Notification.objects.filter(user=self.p2, body__contains="المنظم شالك من").exists())
 
     def test_removed_player_cannot_rejoin(self):
         remove_player(self.match, Participant.objects.get(match=self.match, player=self.p2), by=self.organizer)
@@ -259,7 +259,7 @@ class OrganizerToolsTests(MatchSetup):
         self.booking.refresh_from_db()
         self.assertEqual(self.match.status, Match.Status.CANCELLED)
         self.assertTrue(self.booking.is_confirmed)
-        self.assertTrue(Notification.objects.filter(user=self.p2, title="انلغت المباراة").exists())
+        self.assertTrue(Notification.objects.filter(user=self.p2, title__contains="المباراة انلغت").exists())
         with self.assertRaises(MatchError):
             join_match(self.match, make_user("late"))
 

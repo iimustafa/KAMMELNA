@@ -71,6 +71,10 @@ class Notification(models.Model):
         return self.read_at is not None
 
     @property
+    def details(self):
+        return (self.data or {}).get("details") or []
+
+    @property
     def category(self):
         from .categories import of_kind
 
