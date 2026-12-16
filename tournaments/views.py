@@ -12,6 +12,7 @@ from accounts.models import SAUDI_CITIES
 from stadiums.models import Stadium
 from teams.models import Team
 
+from .stats import tournament_stats
 from . import services
 from .models import Fixture, Tournament
 
@@ -85,6 +86,7 @@ def detail(request, pk):
         "my_entered": [team for team in my_teams if team.pk in entered],
         "can_register": tournament.registration_open() and tournament.spots_left > 0,
         "upcoming": tournament.fixtures.filter(winner__isnull=True, home__isnull=False, away__isnull=False).select_related("tournament", "home__team", "away__team").order_by("scheduled_at", "round", "slot"),
+        "stats": tournament_stats(tournament) if tournament.bracket_size else None,
         "results": tournament.fixtures.filter(winner__isnull=False, is_bye=False).select_related("tournament", "home__team", "away__team").order_by("-round", "slot"),
     })
 

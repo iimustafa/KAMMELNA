@@ -1321,3 +1321,18 @@ form.inline { display: inline; }
 .n-more dl { display: grid; gap: .55rem; margin-top: .6rem; padding: .8rem 1rem; background: var(--panel-3); }
 .n-more dt { color: var(--mute); font-size: .78rem; }
 .n-more dd { margin: 0; white-space: normal; overflow-wrap: anywhere; }
+.t-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); margin-bottom: 1.2rem; }
+.t-kpis > div { display: grid; gap: .2rem; padding: 1rem; background: var(--panel-2); }
+.t-kpis b { font-size: 1.9rem; color: var(--mint); line-height: 1; }
+.t-kpis span { color: var(--mute); font-size: .85rem; }
+.t-records { display: grid; grid-template-columns: repeat(2, 1fr); gap: .8rem 1.5rem; margin-bottom: 1.4rem; }
+.t-records p { display: grid; gap: .15rem; margin: 0; }
+.t-records small { color: var(--mute); }
+.t-table { overflow-x: auto; }
+.t-row { display: grid; grid-template-columns: minmax(130px, 2fr) repeat(6, minmax(38px, .5fr)) minmax(90px, 1fr); align-items: center; gap: .4rem; padding: .7rem .8rem; border-bottom: 1px solid var(--line); min-width: 560px; }
+.t-row > span:not(:first-child) { text-align: center; }
+.t-row--h { font-family: var(--display); font-size: .78rem; font-weight: 700; color: var(--mute); background: var(--panel-2); border-bottom: 0; }
+.t-row.is-champ { background: linear-gradient(90deg, transparent, rgba(25, 242, 180, .12)); }
+.t-row.is-champ a { color: var(--mint); font-weight: 700; }
+.t-row.is-out { opacity: .65; }
+@media (max-width: 700px) { .t-kpis { grid-template-columns: repeat(2, 1fr); } .t-records { grid-template-columns: 1fr; } }

@@ -100,6 +100,38 @@
     {% empty %}<p class="muted">ما فيه نتائج للحين.</p>{% endfor %}
   </section>
 </div>
+
+{% if stats %}
+<section class="card" id="stats">
+  <h2 class="card__title">إحصائيات البطولة</h2>
+  <div class="t-kpis">
+    <div><b class="num">{{ stats.played }}</b><span>مباراة انلعبت</span></div>
+    <div><b class="num">{{ stats.goals }}</b><span>هدف</span></div>
+    <div><b class="num">{{ stats.average|floatformat:"-1u" }}</b><span>هدف بالمباراة</span></div>
+    <div><b class="num">{{ stats.shootouts }}</b><span>حسمت بالترجيح</span></div>
+  </div>
+  {% if stats.played %}
+  <div class="t-records">
+    {% if stats.best_attack %}<p><span class="muted">أقوى هجوم</span><b>{% for l in stats.best_attack %}{{ l.entry.team.name }}{% if not forloop.last %}، {% endif %}{% endfor %}</b><small class="num">{{ stats.best_attack.0.scored }} هدف</small></p>{% endif %}
+    {% if stats.best_defence %}<p><span class="muted">أقوى دفاع</span><b>{% for l in stats.best_defence %}{{ l.entry.team.name }}{% if not forloop.last %}، {% endif %}{% endfor %}</b><small><span class="num">{{ stats.best_defence.0.conceded }}</span> هدف عليه في <span class="num">{{ stats.best_defence.0.played }}</span> مباراة</small></p>{% endif %}
+    {% with f=stats.biggest_win %}{% if f %}<p><span class="muted">أكبر فوز</span><b>{{ f.home.team.name }} <span class="num">{{ f.home_score }} – {{ f.away_score }}</span> {{ f.away.team.name }}</b><small>{{ f.round_label }}</small></p>{% endif %}{% endwith %}
+    {% with f=stats.highest_scoring %}{% if f %}<p><span class="muted">أكثر مباراة أهداف</span><b>{{ f.home.team.name }} <span class="num">{{ f.home_score }} – {{ f.away_score }}</span> {{ f.away.team.name }}</b><small>{{ f.round_label }}</small></p>{% endif %}{% endwith %}
+  </div>
+  {% endif %}
+  <div class="t-table" role="table" aria-label="ترتيب الفرق">
+    <div class="t-row t-row--h" role="row"><span>الفريق</span><span title="لعب">ل</span><span title="فاز">ف</span><span title="خسر">خ</span><span title="له">له</span><span title="عليه">عليه</span><span title="الفارق">±</span><span>وصل</span></div>
+    {% for l in stats.table %}
+      <div class="t-row{% if l.is_champion %} is-champ{% elif l.is_out %} is-out{% endif %}" role="row">
+        <span><a href="{{ l.entry.team.get_absolute_url }}">{{ l.entry.team.name }}</a></span>
+        <span class="num">{{ l.played }}</span><span class="num">{{ l.won }}</span><span class="num">{{ l.lost }}</span>
+        <span class="num">{{ l.scored }}</span><span class="num">{{ l.conceded }}</span>
+        <span class="num" dir="ltr">{% if l.difference > 0 %}+{% endif %}{{ l.difference }}</span>
+        <span>{% if l.is_champion %}🏆 {% endif %}{{ l.stage }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endif %}
 
 <div class="o-grid">
