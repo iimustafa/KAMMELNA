@@ -31,6 +31,9 @@ def date_choices(days=None):
 
 
 def stadium_list(request):
+    if request.user.is_authenticated and request.user.is_organizer:
+        messages.info(request, "حساب المنظم ما يحجز ملاعب. ملعب البطولة تختاره من إعدادات البطولة.")
+        return redirect("player:home")
     form = StadiumFilterForm(request.GET or None)
     stadiums = Stadium.objects.public().prefetch_related("working_hours")
     day = None
@@ -266,6 +269,8 @@ def stadium_bookings(request, pk):
 
 
 def home(request):
+    if request.user.is_authenticated and request.user.is_organizer:
+        return redirect("player:home")  # the landing page sells stadium booking, which organizers don't do
     today = timezone.localdate()
     return render(request, "home.html", {
         "featured": Stadium.objects.public().order_by("-created_at")[:3],

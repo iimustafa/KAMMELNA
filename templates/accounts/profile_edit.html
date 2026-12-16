@@ -24,7 +24,7 @@
       </fieldset>
 
       <fieldset class="card form-section">
-        <legend>{% if player %}وش تلعب؟{% elif user.is_scout %}صورتك ومدينتك{% else %}عنك كمالك ملعب{% endif %}</legend>
+        <legend>{% if player %}وش تلعب؟{% elif user.is_scout %}صورتك ومدينتك{% elif user.is_organizer %}عنك كمنظم بطولات{% else %}عنك كمالك ملعب{% endif %}</legend>
         {% include "partials/field.html" with field=profile_form.avatar %}
         {% if not player %}
           {% include "partials/field.html" with field=profile_form.city %}

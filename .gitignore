@@ -224,6 +224,7 @@ __marimo__/
 
 # KAMMELNA local files
 /media/
+/private_media/
 /staticfiles/
 /.claude/
 

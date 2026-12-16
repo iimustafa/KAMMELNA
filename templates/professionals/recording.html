@@ -1,0 +1,100 @@
+{% extends "player/base.html" %}
+{% block title %}{{ recording }} | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div><h1 class="d o-title">{{ recording }}</h1>
+    <span class="muted">{% if recording.test %}{{ recording.test.title }} · {{ recording.test.get_kind_display }}{% else %}عينة حرة بدون تقييم{% endif %} · <span class="num">{{ recording.duration|floatformat:0 }}</span> ثانية{% if not owner and pro %} · <a href="{{ pro.get_absolute_url }}">{{ pro.display_name }}</a>{% endif %}</span></div>
+  {% if owner %}<div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'professionals:recordings' %}">تسجيلاتي</a></div>{% endif %}
+</div>
+
+<article class="card">
+  <audio controls preload="metadata" src="{% url 'professionals:audio' recording.pk %}" style="width:100%"></audio>
+  {% if owner %}
+  <div class="row-actions">
+    {% if recording.is_published %}
+      <form method="post" action="{% url 'professionals:recording_action' recording.pk 'unpublish' %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">أخفه من ملفي</button></form>
+    {% else %}
+      <form method="post" action="{% url 'professionals:recording_action' recording.pk 'publish' %}">{% csrf_token %}<button class="btn btn--sm" type="submit">انشره في ملفي</button></form>
+    {% endif %}
+    <form method="post" action="{% url 'professionals:recording_action' recording.pk 'delete' %}" onsubmit="return confirm('تحذف التسجيل وملفه نهائيًا؟')">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">احذف</button></form>
+  </div>
+  {% if recording.is_published and not pro.is_published %}<p class="field__help">التسجيل منشور، بس يطلع للناس لما يكون <a href="{% url 'professionals:edit' 'commentator' %}">ملف المعلّق</a> منشور.</p>{% endif %}
+  {% endif %}
+</article>
+
+{% if assessment and owner and assessment.status == "queued" or assessment and owner and assessment.status == "processing" %}
+<article class="card" data-poll="{% url 'professionals:recording_status' recording.pk %}">
+  <h2 class="card__title">التقييم</h2>
+  <p><span class="status status--pending" data-poll-label>{{ assessment.get_status_display }}</span> <span class="muted">يحدّث نفسه لحاله، وبيوصلك إشعار لما يخلص.</span></p>
+</article>
+<script>
+(function () {
+  var box = document.querySelector("[data-poll]"); if (!box) return;
+  var start = "{{ assessment.status }}";
+  var timer = setInterval(function () {
+    fetch(box.dataset.poll, {credentials: "same-origin"}).then(function (r) { return r.json(); }).then(function (d) {
+      box.querySelector("[data-poll-label]").textContent = d.label;
+      if (d.status !== start && d.status !== "processing" && d.status !== "queued") { clearInterval(timer); location.reload(); }
+    }).catch(function () {});
+  }, 4000);
+})();
+</script>
+{% endif %}
+
+{% if assessment and owner and assessment.status == "unavailable" %}
+<article class="card pro-note"><b>خدمة التقييم الآلي مو مفعّلة في هالنسخة.</b> <p class="muted">{{ assessment.failure_reason|default:"ما فيه مزوّد لتحويل الصوت لنص." }} تسجيلك محفوظ، وتقدر تعيد المحاولة بعد ما تتفعّل الخدمة. ما نعطي درجة بدون تحليل حقيقي.</p>
+  <form method="post" action="{% url 'professionals:recording_action' recording.pk 'retry' %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">أعد المحاولة</button></form></article>
+{% elif assessment and owner and assessment.status == "failed" %}
+<article class="card pro-note"><b>ما اكتمل التقييم.</b> <p class="muted">{{ assessment.failure_reason }}</p>
+  <form method="post" action="{% url 'professionals:recording_action' recording.pk 'retry' %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">أعد المحاولة</button></form></article>
+{% endif %}
+
+{% if show_result and assessment.overall is not None %}
+<div class="strip strip--sm kpis p-kpis">
+  <div><b class="num">{{ assessment.overall|floatformat:0 }}</b><small>من ١٠٠</small><span class="delta">{% if assessment.passed %}ناجح{% else %}درجة النجاح {{ recording.test.pass_score }}{% endif %}</span></div>
+  <div><b>{{ assessment.get_status_display }}</b><small>الحالة</small></div>
+  <div><b class="num">{{ assessment.completed_at|date:"j/n/Y" }}</b><small>تاريخ التقييم</small></div>
+</div>
+{% if assessment.status == "needs_review" %}<p class="field__help">بعض الأحداث ما قدرنا نحكم عليها آليًا، فالتقييم ينتظر مراجعة بشرية والشارات تتأجل لين تخلص.</p>{% endif %}
+
+<div class="o-grid o-grid--side">
+  <div class="dash-main">
+    <article class="card">
+      <h2 class="card__title">المعايير</h2>
+      {% for key, label, value, weight in rows %}
+      <div class="mini-row mini-row--wide"><span>{{ label }} <small class="muted num">{% if weight %}{{ weight }}٪{% endif %}</small></span>
+        {% if value is None %}<span class="chip-sm" title="ما قدرنا نقيسه بثقة، فما انحسب في الدرجة">ما انقاس</span>{% else %}<span class="meter" style="--w:{{ value|floatformat:0 }}%"></span><b class="num">{{ value|floatformat:0 }}</b>{% endif %}</div>
+      {% endfor %}
+    </article>
+    <article class="card">
+      <h2 class="card__title">الأحداث</h2>
+      {% for e in assessment.events %}
+      <div class="mini-row mini-row--wide">
+        <span><b>{{ e.label }}</b> <small class="muted num">{{ e.at|floatformat:1 }}ث</small>{% if e.is_key %} <span class="chip-sm">لحظة مهمة</span>{% endif %}<br><small class="muted">{{ e.description }}</small></span>
+        <span>{% if e.status == "matched" %}<span class="chip-sm chip-sm--on">وصفته{% if e.latency is not None %} بعد <span class="num">{{ e.latency }}</span>ث{% endif %}</span>{% elif e.status == "premature" %}<span class="chip-sm">قلته قبل يصير</span>{% elif e.status == "missed" %}<span class="chip-sm">فاتك</span>{% else %}<span class="chip-sm">غير مؤكد</span>{% endif %}</span>
+        {% if e.heard %}<small class="muted">«{{ e.heard|truncatechars:90 }}»</small>{% endif %}
+      </div>
+      {% endfor %}
+    </article>
+  </div>
+  <aside class="dash-main">
+    {% if assessment.strengths %}<article class="card"><h2 class="card__title">نقاط قوتك</h2><ul>{% for s in assessment.strengths %}<li>{{ s }}</li>{% endfor %}</ul></article>{% endif %}
+    {% if assessment.improvements %}<article class="card"><h2 class="card__title">وش تطوّر؟</h2><ul>{% for s in assessment.improvements %}<li>{{ s }}</li>{% endfor %}</ul></article>{% endif %}
+    {% if assessment.explanation %}<article class="card"><p class="muted">{{ assessment.explanation }}</p></article>{% endif %}
+    {% if badges %}<article class="card"><h2 class="card__title">شارات من هالتقييم</h2>{% for b in badges %}<p>{{ b.badge.icon }} {{ b.badge.name }} <small class="muted">{{ b.get_status_display }}</small></p>{% endfor %}</article>{% endif %}
+    {% if owner %}
+    <article class="card">
+      <h2 class="card__title">تشوف التقييم غلط؟</h2>
+      {% if assessment.review %}<p class="muted">{{ assessment.get_review_display }}{% if assessment.review_note %}: {{ assessment.review_note }}{% endif %}</p>
+      {% else %}
+      <form method="post" action="{% url 'professionals:recording_action' recording.pk 'report' %}" class="form form--tight">{% csrf_token %}
+        <input type="text" name="reason" maxlength="400" required placeholder="وش اللي تشوفه غلط؟"><button class="btn btn--ghost btn--sm" type="submit">اطلب مراجعة بشرية</button></form>
+      {% endif %}
+      {% if assessment.transcript %}<details><summary class="btn btn--ghost btn--sm">النص المحوّل من صوتك</summary><p class="muted">{{ assessment.transcript }}</p></details>{% endif %}
+    </article>
+    {% endif %}
+    <p class="field__help">تقييم تدريبي آلي من أكاديمية كملنا، مو اعتماد رسمي.</p>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

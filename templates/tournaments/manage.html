@@ -1,0 +1,90 @@
+{% extends "player/base.html" %}
+
+{% block title %}لوحة المنظم: {{ t.name }} | كملنا{% endblock %}
+
+{% block panel %}
+{% include "tournaments/_head.html" %}
+
+<section class="card org-steps">
+  <h2 class="card__title">مراحل البطولة</h2>
+  <p class="muted">الحالة الحين: <b>{{ t.get_status_display }}</b>{% if t.status == "open" %} · التسجيل لين {{ t.registration_closes|date:"j F" }} ويقفل تلقائي بعدها{% endif %}</p>
+  <div class="row-actions">
+    {% if t.status == "draft" or t.status == "open" or t.status == "closed" %}{% if not t.bracket_size %}<a class="btn btn--ghost btn--sm" href="{% url 'tournaments:edit' t.pk %}">عدّل البطولة</a>{% endif %}{% endif %}
+    {% if t.status == "draft" or t.status == "closed" and not t.bracket_size %}
+      <form method="post" action="{% url 'tournaments:action' t.pk 'open' %}">{% csrf_token %}<button class="btn btn--sm" type="submit">{% if t.status == "draft" %}افتح التسجيل{% else %}رجّع فتح التسجيل{% endif %}</button></form>
+    {% endif %}
+    {% if t.status == "open" %}<form method="post" action="{% url 'tournaments:action' t.pk 'close' %}" data-confirm="تقفل التسجيل؟">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">اقفل التسجيل</button></form>{% endif %}
+    {% if can_draw %}<a class="btn btn--vio btn--sm" href="{% url 'tournaments:bracket' t.pk %}">اعرض القرعة واعتمدها</a>{% endif %}
+    {% if t.status != "draft" %}<a class="btn btn--ghost btn--sm" href="{% url 'posters:studio' 'tournament' t.pk %}">صمّم بوستر</a>{% endif %}
+  </div>
+</section>
+
+{% if pending %}
+<section class="card attention">
+  <h2 class="card__title">طلبات تنتظر ردك</h2>
+  {% for e in pending %}
+    <div class="invite">
+      <span class="avatar avatar--sm">{{ e.team.initials }}</span>
+      <div class="invite__body"><b><a href="{{ e.team.get_absolute_url }}">{{ e.team.name }}</a></b><small class="muted">{{ e.team.city }} · <span class="num">{{ e.members }}</span> لاعب · القائد {{ e.team.captain.get_full_name|default:e.team.captain }} · {{ e.created_at|date:"j/n" }}</small></div>
+      <div class="row-actions">
+        <form method="post" action="{% url 'tournaments:decide' t.pk e.pk 'approve' %}">{% csrf_token %}<button class="btn btn--sm" type="submit">اقبل</button></form>
+        <form method="post" action="{% url 'tournaments:decide' t.pk e.pk 'reject' %}" class="fx__form">{% csrf_token %}<input type="text" name="note" maxlength="250" placeholder="سبب الرفض (لو تبي)" aria-label="سبب الرفض"><button class="btn btn--ghost btn--sm" type="submit">ارفض</button></form>
+      </div>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<div class="o-grid">
+  <section class="card">
+    <div class="card__head"><h2 class="card__title">الفرق المقبولة</h2><span class="chip-sm"><span class="num">{{ approved|length }}</span> من <span class="num">{{ t.max_teams }}</span> · الأقل <span class="num">{{ t.min_teams }}</span></span></div>
+    {% if t.seeding == "manual" and not t.bracket_size and approved %}
+      <form method="post" action="{% url 'tournaments:seeds' t.pk %}">{% csrf_token %}
+        {% for e in approved %}
+          <div class="mini-row mini-row--wide"><span>{{ e.team.name }}</span><input type="number" name="seed-{{ e.pk }}" min="1" max="{{ approved|length }}" value="{{ e.seed|default_if_none:'' }}" aria-label="تصنيف {{ e.team.name }}" class="fx__seed"><small class="muted"><span class="num">{{ e.members }}</span> لاعب</small></div>
+        {% endfor %}
+        <button class="btn btn--ghost btn--sm" type="submit">احفظ التصنيف</button>
+      </form>
+    {% else %}
+      {% for e in approved %}<a class="mini-row" href="{{ e.team.get_absolute_url }}"><span class="num">{% if e.seed %}#{{ e.seed }}{% else %}{{ forloop.counter }}{% endif %}</span><span>{{ e.team.name }}</span><small class="muted"><span class="num">{{ e.members }}</span> لاعب · القائد {{ e.team.captain.get_full_name|default:e.team.captain }}</small></a>{% empty %}<p class="muted">ما فيه فرق مقبولة للحين.</p>{% endfor %}
+    {% endif %}
+    {% if past %}
+      <h3 class="sub">سجل الطلبات</h3>
+      {% for e in past %}<p class="mini-row"><span class="tag tag--xs tag--dark">{{ e.get_status_display }}</span><span>{{ e.team.name }}</span><small class="muted">{% if e.note %}{{ e.note }} · {% endif %}{{ e.decided_at|default:e.withdrawn_at|date:"j/n" }}</small></p>{% endfor %}
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2 class="card__title">مباريات تحتاج شغلك</h2>
+    {% for f in attention %}
+      <a class="mini-row" href="{{ f.get_absolute_url }}"><span class="num">{% if f.scheduled_at %}{{ f.scheduled_at|date:"j/n" }}{% else %}—{% endif %}</span><span>{{ f.home.team.name }} × {{ f.away.team.name }}</span><small class="muted">{{ f.round_label }} · {% if f.has_draft_result %}نتيجة تنتظر الاعتماد{% elif not f.scheduled_at %}بدون موعد{% else %}{{ f.get_status_display }}{% endif %}</small></a>
+    {% empty %}<p class="muted">{% if t.bracket_size %}كل شي تمام.{% else %}المباريات تظهر بعد القرعة.{% endif %}</p>{% endfor %}
+  </section>
+</div>
+
+{% if t.is_live %}
+<section class="card">
+  <h2 class="card__title">إعادة القرعة</h2>
+  <p class="muted">ترجع البطولة لمرحلة "التسجيل مقفل" ويتمسح الجدول. لو فيه نتائج، اكتب اسم البطولة بالضبط للتأكيد. النتائج القديمة تنحفظ في سجل البطولة وتوصل للفرق رسالة.</p>
+  <form method="post" action="{% url 'tournaments:reset' t.pk %}" class="fx__form" data-confirm="متأكد تعيد القرعة؟">{% csrf_token %}
+    <input type="text" name="confirm_name" placeholder="{{ t.name }}" aria-label="اسم البطولة للتأكيد">
+    <button class="btn btn--ghost btn--sm" type="submit">أعد القرعة</button>
+  </form>
+</section>
+{% endif %}
+
+{% if not t.is_over %}
+<section class="card">
+  <h2 class="card__title">إلغاء البطولة</h2>
+  <form method="post" action="{% url 'tournaments:action' t.pk 'cancel' %}" class="fx__form" data-confirm="تلغي البطولة؟ ما ينفع ترجع فيها.">{% csrf_token %}
+    <input type="text" name="reason" maxlength="250" placeholder="السبب يوصل لكل الفرق" aria-label="سبب الإلغاء" required>
+    <button class="btn btn--ghost btn--sm" type="submit">ألغِ البطولة</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 class="card__title">سجل البطولة</h2>
+  {% for item in log %}<p class="mini-row"><span class="num">{{ item.created_at|date:"j/n" }}</span><span>{{ item.label }}{% if item.summary %} · {{ item.summary }}{% endif %}</span><small class="muted">{{ item.by.get_full_name|default:item.by|default:"تلقائي" }}</small></p>{% empty %}<p class="muted">ما فيه شي للحين.</p>{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "player/base.html" %}
+{% block title %}أكاديمية التحكيم | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div><h1 class="d o-title">أكاديمية التحكيم</h1><span class="muted">اختبر فهمك لقوانين اللعبة وقراراتك على حالات حقيقية.</span></div>
+</div>
+
+<article class="card pro-note">
+  <b>عن الأسئلة</b>
+  <p class="muted">كل سؤال كتبه وراجعه مختص، ومربوط بإصدار قوانين محدد ومرجعه في القانون. الاختيار من متعدد ينصحح بالإجابة المخزنة، وشرحك لقرارات الفيديو يقارنه الذكاء الاصطناعي بالشرح المرجعي ويرجع للمراجعة البشرية لو ما تأكد. الشارات تدريبية من كملنا، مو رخصة تحكيم ولا اعتماد من IFAB أو أي اتحاد.</p>
+</article>
+
+<h2 class="card__title">الاختبارات</h2>
+{% if tests %}
+<div class="m-grid">
+  {% for t, available in tests %}
+  <article class="card m-card sv-card">
+    <div class="card__head"><h3 class="card__title">{{ t.title }}</h3><span class="tag tag--xs tag--dark">{{ t.get_level_display }}</span></div>
+    {% if t.description %}<p class="muted">{{ t.description|truncatechars:160 }}</p>{% endif %}
+    <p class="muted">{{ t.law_version }} · <span class="num">{{ t.question_count }}</span> سؤال{% if t.time_limit_minutes %} · <span class="num">{{ t.time_limit_minutes }}</span> دقيقة{% endif %} · النجاح <span class="num">{{ t.pass_score }}</span></p>
+    {% if available >= t.question_count %}
+    <form method="post" action="{% url 'professionals:referee_start' t.pk %}">{% csrf_token %}<button class="btn btn--sm" type="submit">ابدأ</button></form>
+    {% else %}<p class="field__help">بنك الأسئلة ما اكتمل لهالاختبار للحين.</p>{% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-box"><span class="empty-box__icon" aria-hidden="true">⚑</span><p>ما فيه اختبارات منشورة للحين. الأسئلة تنضاف بعد ما يكتبها ويراجعها مختصين.</p></div>
+{% endif %}
+
+{% if badges %}
+<h2 class="card__title">الشارات</h2>
+<ul class="badges">{% for b in badges %}<li class="badge{% if b.pk in earned %} is-earned{% endif %}"><span class="badge__icon" aria-hidden="true">{{ b.icon }}</span><b>{{ b.name }}</b><small class="muted">{{ b.description }}</small><small class="muted">{{ b.referee_test }}{% if b.topic %} · {{ b.topic }}{% endif %} · <span class="num">{{ b.pass_score }}</span>+</small></li>{% endfor %}</ul>
+{% endif %}
+
+{% if attempts %}
+<article class="card">
+  <h2 class="card__title">محاولاتك</h2>
+  {% for a in attempts %}
+  <a class="mini-row mini-row--wide" href="{% url 'professionals:attempt' a.pk %}">
+    <span><b>{{ a.test }}</b> <small class="muted">{{ a.law_version }}</small></span>
+    <span class="num muted">{{ a.started_at|date:"j/n/Y" }}</span>
+    <span class="status status--{% if a.status == 'completed' %}{% if a.passed %}accepted{% else %}declined{% endif %}{% elif a.status == 'expired' %}cancelled{% else %}pending{% endif %}">{% if a.score is not None and a.status == 'completed' %}<span class="num">{{ a.score|floatformat:0 }}</span> من ١٠٠{% else %}{{ a.get_status_display }}{% endif %}</span>
+  </a>
+  {% endfor %}
+</article>
+{% endif %}
+{% endblock %}

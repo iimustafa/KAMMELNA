@@ -6,7 +6,7 @@
     </div>
     <div class="footer__col">
       <h4>المنصة</h4>
-      {% if not user.is_scout %}<a href="{% url 'stadiums:list' %}">الملاعب</a>{% endif %}
+      {% if not user.is_scout and not user.is_organizer %}<a href="{% url 'stadiums:list' %}">الملاعب</a>{% endif %}
       <a href="{% url 'home' %}#features">المميزات</a>
       <a href="{% url 'home' %}#how">كيف تشتغل</a>
       <a href="{% url 'home' %}#roles">أنواع الحسابات</a>
@@ -22,6 +22,8 @@
           <a href="{% url 'owner:bookings' %}">الحجوزات</a>
         {% elif user.is_scout %}
           <a href="{% url 'scouting:dashboard' %}">لوحة الكشّاف</a>
+        {% elif user.is_organizer %}
+          <a href="{% url 'player:home' %}">لوحة المنظم</a>
         {% else %}
           <a href="{% url 'bookings:mine' %}">حجوزاتي</a>
         {% endif %}

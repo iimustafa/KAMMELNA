@@ -1,0 +1,25 @@
+{% extends "player/base.html" %}
+{% block title %}{{ album.title }} | {{ pro.display_name }} | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">{{ album.title }}</h1>
+    <span class="muted"><a href="{{ pro.get_absolute_url }}">{{ pro.display_name }}</a>{% if album.event_name %} · {{ album.event_name }}{% endif %}{% if album.event_date %} · <span class="num">{{ album.event_date|date:"j/n/Y" }}</span>{% endif %}</span>
+  </div>
+  <div class="head-row__actions"><a class="btn btn--ghost" href="{{ pro.get_absolute_url }}">ملف المصوّر</a></div>
+</div>
+{% if album.description %}<p class="muted">{{ album.description }}</p>{% endif %}
+{% if photos %}
+<div class="gallery">
+  {% for it in photos %}
+    <figure>
+      <a href="{% url 'professionals:photo' it.pk 'preview' %}" target="_blank" rel="noopener"><img src="{% url 'professionals:photo' it.pk 'thumb' %}" alt="{{ it.title }}" loading="lazy"></a>
+      <figcaption><span>{{ it.title|default:"" }}</span>{% if it.verified %}<span class="chip-sm chip-sm--on">✔ عمل موثّق في كملنا</span>{% endif %}</figcaption>
+    </figure>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-box"><span class="empty-box__icon" aria-hidden="true">▦</span><p>ما فيه صور في هالألبوم.</p></div>
+{% endif %}
+<p class="field__help">الصور المعروضة نسخ مصغّرة عليها علامة المصوّر. الأصل ما ينعرض للناس.</p>
+{% endblock %}

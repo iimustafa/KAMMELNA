@@ -20,6 +20,7 @@ class Notification(models.Model):
         TOURNAMENT = "tournament", "البطولات"
         SERVICE = "service", "السوق الرياضي"
         SCOUT = "scout", "الكشافين"
+        PRO = "pro", "طاقم المباريات"
         STADIUM = "stadium", "ملاعبي"
         PLATFORM = "platform", "إعلانات كملنا"
         ADMIN = "admin", "الإدارة"
@@ -27,7 +28,7 @@ class Notification(models.Model):
 
     ICONS = {
         "booking": "▦", "match": "⚽", "waitlist": "⏫", "reminder": "⏰", "team": "◉",
-        "rating": "★", "mvp": "♛", "tournament": "🏆", "service": "✦", "scout": "◎",
+        "rating": "★", "mvp": "♛", "tournament": "🏆", "service": "✦", "scout": "◎", "pro": "✪",
         "stadium": "▣", "platform": "✺", "admin": "⚑", "security": "⛨",
     }
 

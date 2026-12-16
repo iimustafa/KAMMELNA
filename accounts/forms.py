@@ -231,14 +231,21 @@ class ProfileUpdateForm(forms.ModelForm):
 
     PLAYER_FIELDS = ("date_of_birth", "position", "preferred_foot", "skill_level")
 
-    def __init__(self, *args, player=True, **kwargs):
+    BIO = {
+        "organizer": ("نبذة عنك كمنظم بطولات",
+                      "مثلاً: أنظم بطولات خماسي في الرياض من ٢٠٢٢، نظمت ٦ بطولات وأهتم بالتحكيم والتنظيم والجوائز."),
+    }
+
+    def __init__(self, *args, player=True, role="", **kwargs):
         super().__init__(*args, **kwargs)
         if not player:
-            # A stadium owner's account isn't a player passport: no position, foot or level.
+            # A stadium owner's or organizer's account isn't a player passport: no position, foot or level.
             for name in self.PLAYER_FIELDS:
                 del self.fields[name]
             self.fields["bio"].label = "نبذة عنك وعن ملاعبك"
             self.fields["bio"].widget.attrs["placeholder"] = "مثلاً: عندي ملعبين خماسي في الرياض، مفتوحة كل يوم من العصر."
+            if role in self.BIO:
+                self.fields["bio"].label, self.fields["bio"].widget.attrs["placeholder"] = self.BIO[role]
         required = {
             "city": "اختر مدينتك.",
             "date_of_birth": "اختر تاريخ ميلادك.",

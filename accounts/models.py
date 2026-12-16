@@ -156,6 +156,6 @@ class Profile(models.Model):
     @property
     def completion(self):
         fields = [self.avatar, self.bio, self.city]
-        if not self.user.is_stadium_owner:
+        if not self.user.is_stadium_owner and not self.user.is_organizer:
             fields += [self.date_of_birth, self.position, self.preferred_foot]
         return round(100 * sum(1 for f in fields if f) / len(fields))

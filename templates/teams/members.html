@@ -1,0 +1,41 @@
+{% extends "player/base.html" %}
+
+{% block title %}أعضاء {{ team.name }} | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">أعضاء {{ team.name }}</h1>
+    <p class="muted"><span class="num">{{ members|length }}</span> من <span class="num">{{ team.max_members }}</span> لاعب · القائد يدير الأدوار، ونائبه يدعو ويشيل اللاعبين.</p>
+  </div>
+  <div class="head-row__actions"><a class="btn btn--ghost" href="{% if is_member %}{% url 'teams:dashboard' team.pk %}{% else %}{{ team.get_absolute_url }}{% endif %}">رجوع للفريق</a></div>
+</div>
+
+<section class="card">
+  <ul class="people">
+    {% for m in members %}
+      <li class="person">
+        <a class="person__id" href="{% url 'passport' m.player.username %}">
+          {% if m.player.profile.avatar %}<img class="avatar avatar--sm" src="{{ m.player.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--sm">{{ m.player.initials }}</span>{% endif %}
+          <span><b>{{ m.player.get_full_name|default:m.player }}</b><small class="muted">{{ m.player.profile.get_position_display|default:"بدون مركز" }} · {% if m.role == "player" %}لاعب{% else %}<span class="mint">{{ m.get_role_display }}</span>{% endif %} · من {{ m.joined_at|date:"j/n/Y" }}</small></span>
+        </a>
+        {% if m.role != "captain" and m.player_id != user.pk %}
+          <span class="row-actions">
+            {% if is_captain %}
+              {% if m.role == "player" %}
+                <form method="post" action="{% url 'teams:member' team.pk m.player_id %}">{% csrf_token %}<input type="hidden" name="next" value="members"><input type="hidden" name="action" value="vice"><button class="btn btn--ghost btn--sm" type="submit">نائب القائد</button></form>
+              {% else %}
+                <form method="post" action="{% url 'teams:member' team.pk m.player_id %}">{% csrf_token %}<input type="hidden" name="next" value="members"><input type="hidden" name="action" value="player"><button class="btn btn--ghost btn--sm" type="submit">رجّعه لاعب</button></form>
+              {% endif %}
+              <form method="post" action="{% url 'teams:member' team.pk m.player_id %}" data-confirm="تسلّم القيادة لـ{{ m.player.first_name|default:m.player }}؟ بتصير نائب القائد.">{% csrf_token %}<input type="hidden" name="next" value="members"><input type="hidden" name="action" value="captain"><button class="btn btn--ghost btn--sm" type="submit">سلّمه القيادة</button></form>
+            {% endif %}
+            {% if is_captain or is_leader and m.role == "player" %}
+              <form method="post" action="{% url 'teams:member' team.pk m.player_id %}" data-confirm="تشيل {{ m.player.first_name|default:m.player }} من الفريق؟">{% csrf_token %}<input type="hidden" name="next" value="members"><input type="hidden" name="action" value="remove"><button class="btn btn--ghost btn--sm" type="submit">شيله</button></form>
+            {% endif %}
+          </span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

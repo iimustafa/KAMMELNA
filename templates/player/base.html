@@ -5,16 +5,18 @@
 {% block content %}
 {% if user.is_authenticated and not user.is_stadium_owner %}
 <div class="o-shell container">
-  <aside class="o-side p-side-nav" aria-label="{% if user.is_scout %}لوحة الكشّاف{% else %}لوحة اللاعب{% endif %}">
+  <aside class="o-side p-side-nav" aria-label="{% if user.is_scout %}لوحة الكشّاف{% elif user.is_organizer %}لوحة المنظم{% else %}لوحة اللاعب{% endif %}">
     <div class="o-side__head">
       <a class="p-me" href="{% if user.is_scout %}{% url 'scouting:profile' %}{% else %}{% url 'accounts:profile' %}{% endif %}">
         {% if user.profile.avatar %}<img class="avatar avatar--sm" src="{{ user.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--sm">{{ user.initials }}</span>{% endif %}
         <span><b>{{ user.get_full_name|default:user.username }}</b><small class="muted" dir="ltr">@{{ user.username }}</small></span>
       </a>
-      <span class="p-slogan">{% if user.is_scout %}كشّاف مواهب{% else %}YOUR GAME. YOUR PEOPLE.{% endif %}</span>
+      <span class="p-slogan">{% if user.is_scout %}كشّاف مواهب{% elif user.is_organizer %}منظم بطولات{% else %}YOUR GAME. YOUR PEOPLE.{% endif %}</span>
     </div>
     {% if user.is_scout %}
     {% include "scouting/_side_nav.html" %}
+    {% elif user.is_organizer %}
+    {% include "organizer/_side_nav.html" %}
     {% else %}
     <nav class="o-nav">
       <a href="{% url 'player:home' %}" class="{% if section == 'home' %}is-on{% endif %}"><i aria-hidden="true">◧</i>الرئيسية</a>
@@ -26,9 +28,10 @@
       {% if user.is_provider or user.is_staff %}
         <a href="{% url 'market:mine' %}" class="{% if section == 'my_services' %}is-on{% endif %}"><i aria-hidden="true">✚</i>خدماتي</a>
       {% endif %}
+      <a href="{% url 'professionals:discover' %}" class="{% if section == 'pros' %}is-on{% endif %}"><i aria-hidden="true">✪</i>طاقم المباريات</a>
+      <a href="{% url 'professionals:dashboard' %}" class="{% if section == 'pro_me' or section == 'academy' %}is-on{% endif %}"><i aria-hidden="true">✎</i>ملفي في الطاقم</a>
       <a href="{% url 'player:passport' %}" class="{% if section == 'passport' %}is-on{% endif %}"><i aria-hidden="true">▣</i>جواز اللاعب</a>
       <a href="{% url 'scouts_me:inbox' %}" class="{% if section == 'scouts_me' %}is-on{% endif %}"><i aria-hidden="true">◌</i>الكشافين وخصوصيتي</a>
-      <a href="{% url 'assistant:chat' %}" class="{% if section == 'assistant' %}is-on{% endif %}"><i aria-hidden="true">✺</i>المساعد الذكي</a>
       <a href="{% url 'notifications:center' %}" class="{% if section == 'notifications' %}is-on{% endif %}"><i aria-hidden="true">◔</i>الإشعارات{% if unread_notifications %} <span class="count" title="إشعارات جديدة"><span class="num">{{ unread_notifications }}</span></span>{% endif %}</a>
       <a href="{% url 'accounts:profile' %}" class="{% if section == 'profile' %}is-on{% endif %}"><i aria-hidden="true">☺</i>ملفي الشخصي</a>
       <a href="{% url 'player:settings' %}" class="{% if section == 'settings' %}is-on{% endif %}"><i aria-hidden="true">⚙</i>الإعدادات</a>

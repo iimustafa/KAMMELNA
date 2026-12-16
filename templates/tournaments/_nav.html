@@ -1,0 +1,12 @@
+<nav class="tabs" aria-label="أقسام البطولة">
+  <a href="{% url 'tournaments:detail' t.pk %}" class="{% if tab == 'overview' %}is-on{% endif %}">نظرة عامة</a>
+  {% if t.bracket_size or is_organizer and t.status != "draft" %}<a href="{% url 'tournaments:bracket' t.pk %}" class="{% if tab == 'bracket' %}is-on{% endif %}">الجدول</a>{% endif %}
+  {% if t.bracket_size %}
+    <a href="{% url 'tournaments:fixtures' t.pk %}" class="{% if tab == 'fixtures' %}is-on{% endif %}">المباريات</a>
+    <a href="{% url 'tournaments:results' t.pk %}" class="{% if tab == 'results' %}is-on{% endif %}">النتائج</a>
+    <a href="{% url 'tournaments:stats' t.pk %}" class="{% if tab == 'stats' %}is-on{% endif %}">الإحصائيات</a>
+  {% endif %}
+  {% if t.status == "open" %}<a href="{% url 'tournaments:register' t.pk %}" class="{% if tab == 'register' %}is-on{% endif %}">التسجيل</a>{% endif %}
+  {% if t.organizer_id == user.pk %}<a href="{% url 'tournaments:crew' t.pk %}" class="{% if tab == 'crew' %}is-on{% endif %}">طاقم البطولة</a>{% endif %}
+  {% if is_organizer %}<a href="{% url 'tournaments:manage' t.pk %}" class="{% if tab == 'manage' %}is-on{% endif %}">لوحة المنظم</a>{% endif %}
+</nav>

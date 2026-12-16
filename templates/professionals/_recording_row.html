@@ -1,0 +1,6 @@
+<a class="mini-row mini-row--wide" href="{% url 'professionals:recording' r.pk %}">
+  <span><b>{{ r }}</b> <small class="muted">{% if r.test %}{{ r.test.get_kind_display }}{% else %}عينة حرة{% endif %}</small></span>
+  <span class="num muted">{{ r.created_at|date:"j/n/Y" }}</span>
+  {% if r.assessment %}<span class="status status--{% if r.assessment.status == 'completed' %}accepted{% elif r.assessment.status == 'failed' or r.assessment.status == 'unavailable' %}declined{% else %}pending{% endif %}">{% if r.assessment.status == "completed" %}<span class="num">{{ r.assessment.overall|floatformat:0 }}</span> من ١٠٠{% else %}{{ r.assessment.get_status_display }}{% endif %}</span>{% else %}<span class="chip-sm">بدون تقييم</span>{% endif %}
+  {% if r.is_published %}<span class="chip-sm chip-sm--on">منشور</span>{% endif %}
+</a>

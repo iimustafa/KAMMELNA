@@ -6,7 +6,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from django.utils import timezone
 from django.utils.formats import date_format
 
@@ -140,7 +140,7 @@ def stadium_free_slots(user, stadium_id, date):
 
 
 def list_tournaments(user, city=None, open_only=True, pitch_size=None):
-    qs = Tournament.objects.exclude(status=Tournament.Status.DRAFT).annotate(teams=Count("entries"))
+    qs = Tournament.objects.exclude(status=Tournament.Status.DRAFT).annotate(teams=Count("entries", filter=Q(entries__status="approved")))
     if open_only:
         qs = qs.filter(status=Tournament.Status.OPEN, registration_closes__gte=timezone.localdate())
     if city:
@@ -235,7 +235,7 @@ def team_details(user, team_id):
         "open_to_join": team.is_open, "i_am_member": is_member,
         "tournaments": [{"name": e.tournament.name, "status": e.tournament.get_status_display(),
                          "starts_on": e.tournament.starts_on.isoformat(), "url": e.tournament.get_absolute_url()}
-                        for e in team.tournament_entries.select_related("tournament").order_by("-tournament__starts_on")[:5]],
+                        for e in team.tournament_entries.filter(status="approved").select_related("tournament").order_by("-tournament__starts_on")[:5]],
     }
     if is_member:  # member names are only shown to the team itself
         data["members"] = [{"name": m.player.get_full_name() or m.player.username,
@@ -245,6 +245,97 @@ def team_details(user, team_id):
             "title": m.display_title, "stadium": m.stadium.name, **_when(m.start), "url": m.get_absolute_url(),
         } for m in Match.objects.upcoming().filter(team=team).select_related("stadium").order_by("start")[:5]]
     return data
+
+
+def my_tournaments(user):
+    """The organizer's own tournaments with what's waiting on them."""
+    from professionals.models import ProRequest
+    from tournaments.models import Entry, Fixture
+
+    now = timezone.now()
+    rows = (Tournament.objects.filter(organizer=user)
+            .annotate(approved=Count("entries", filter=Q(entries__status=Entry.Status.APPROVED), distinct=True),
+                      pending=Count("entries", filter=Q(entries__status=Entry.Status.PENDING), distinct=True))
+            .order_by("-starts_on")[:12])
+    out = []
+    for t in rows:
+        games = t.fixtures.filter(home__isnull=False, away__isnull=False, is_bye=False)
+        out.append({
+            "id": t.pk, "name": t.name, "status": t.get_status_display(), "city": t.city, "url": t.get_absolute_url(),
+            "manage_url": f"/tournaments/{t.pk}/manage/", "crew_url": f"/tournaments/{t.pk}/crew/",
+            "starts_on": t.starts_on.isoformat(), "registration_closes": t.registration_closes.isoformat(),
+            "teams_approved": t.approved, "registration_requests_waiting": t.pending,
+            "min_teams": t.min_teams, "max_teams": t.max_teams, "draw_done": bool(t.bracket_size),
+            "games_waiting_for_result": games.exclude(status=Fixture.Status.COMPLETED).filter(scheduled_at__lt=now).count(),
+            "games_without_time": games.filter(status=Fixture.Status.SCHEDULED, scheduled_at__isnull=True).count(),
+            "crew_confirmed": ProRequest.objects.filter(tournament=t, status__in=("accepted", "completed")).count(),
+            "crew_requests_waiting": ProRequest.objects.filter(tournament=t, status="pending").count(),
+        })
+    return {"tournaments": out}
+
+
+def tournament_overview(user, tournament_id):
+    """One of the organizer's tournaments in detail: teams, requests, next games, crew."""
+    from professionals.models import ProRequest
+    from tournaments.models import Entry, Fixture
+
+    t = Tournament.objects.filter(pk=tournament_id, organizer=user).first()
+    if t is None:
+        raise ToolInputError("ما لقيت بطولة بهالرقم من بطولاتك.")
+    now = timezone.now()
+    games = t.fixtures.filter(home__isnull=False, away__isnull=False, is_bye=False).select_related("home__team", "away__team", "winner__team")
+    return {
+        "id": t.pk, "name": t.name, "status": t.get_status_display(), "url": t.get_absolute_url(),
+        "manage_url": f"/tournaments/{t.pk}/manage/", "crew_url": f"/tournaments/{t.pk}/crew/",
+        "city": t.city, "stadium": t.stadium.name if t.stadium else "", "pitch": t.get_size_display(),
+        "starts_on": t.starts_on.isoformat(), "registration_closes": t.registration_closes.isoformat(),
+        "requires_approval": t.requires_approval, "min_teams": t.min_teams, "max_teams": t.max_teams,
+        "min_players": t.min_players, "entry_fee_sar": _money(t.entry_fee), "prize": t.prize,
+        "draw_done": bool(t.bracket_size), "current_round": t.round_name(t.current_round) if t.bracket_size and t.current_round else "",
+        "teams_approved": [e.team.name for e in t.entries.filter(status=Entry.Status.APPROVED).select_related("team")],
+        "registration_requests_waiting": [e.team.name for e in t.entries.filter(status=Entry.Status.PENDING).select_related("team")],
+        "games_waiting_for_result": [{"game": f"{f.home.team} × {f.away.team}", **_when(f.scheduled_at), "url": f.get_absolute_url()}
+                                     for f in games.exclude(status=Fixture.Status.COMPLETED).filter(scheduled_at__lt=now)[:8]],
+        "next_games": [{"game": f"{f.home.team} × {f.away.team}", **_when(f.scheduled_at), "url": f.get_absolute_url()}
+                       for f in games.filter(status=Fixture.Status.SCHEDULED, scheduled_at__gte=now).order_by("scheduled_at")[:6]],
+        "games_without_time": games.filter(status=Fixture.Status.SCHEDULED, scheduled_at__isnull=True).count(),
+        "crew": [{"name": r.profile.display_name, "role": r.get_service_type_display(), "status": r.get_status_display(),
+                  "rated": hasattr(r, "review")}
+                 for r in ProRequest.objects.filter(tournament=t).exclude(status__in=("declined", "cancelled")).select_related("profile", "review")],
+    }
+
+
+def search_crew(user, kind, city=None):
+    """Referees, commentators or photographers: published crew profiles (best rated first), then matching services
+    offered in the sports market."""
+    from professionals.models import Kind, ProfessionalProfile
+
+    if kind not in Kind.values:
+        raise ToolInputError("النوع لازم يكون referee أو commentator أو photographer.")
+    qs = (ProfessionalProfile.objects.published().filter(kind=kind)
+          .annotate(score=Avg("reviews__rating", filter=Q(reviews__is_hidden=False)),
+                    jobs=Count("reviews", filter=Q(reviews__is_hidden=False), distinct=True)))
+    if city:
+        city = _city(city)
+        qs = qs.filter(Q(city=city) | Q(service_cities__icontains=city))
+    crew = [{
+        "source": "طاقم المباريات", "name": p.display_name, "kind": p.get_kind_display(), "icon": p.icon,
+        "avatar": p.avatar.url if p.avatar else "", "city": p.city, "years_experience": p.years_experience,
+        "availability": p.get_availability_display(), "rating": round(p.score, 1) if p.score else None, "rated_jobs": p.jobs,
+        "price_from_sar": _money(p.price_from) if p.price_from is not None else None, "price_unit": "",
+        "verified": p.verification == "verified", "url": p.get_absolute_url(),
+    } for p in qs.order_by("-score", "-jobs", "display_name")[:MAX_ROWS]]
+    services = Service.objects.active().filter(category=kind).exclude(provider=user).select_related("provider__profile")
+    if city:
+        services = services.filter(city=city)
+    crew += [{
+        "source": "السوق الرياضي", "name": s.title, "provider": s.provider.get_full_name() or s.provider.username,
+        "kind": s.get_category_display(), "icon": s.icon,
+        "avatar": s.image.url if s.image else (s.provider.profile.avatar.url if s.provider.profile.avatar else ""),
+        "city": s.city, "years_experience": None, "availability": "", "rating": None, "rated_jobs": 0,
+        "price_from_sar": _money(s.price), "price_unit": s.get_unit_display(), "verified": False, "url": s.get_absolute_url(),
+    } for s in services[:MAX_ROWS - min(len(crew), MAX_ROWS // 2)]]
+    return {"crew": crew}
 
 
 def platform_help(user, topic):
@@ -275,9 +366,27 @@ def platform_help(user, topic):
         "tournaments": [
             "تسجيل الفريق في البطولة يكون من قائد الفريق، والتسجيل مفتوح لين تاريخ إغلاق التسجيل.",
             "لازم يكون في الفريق الحد الأدنى من اللاعبين اللي تحدده البطولة، وما يتجاوز عدد الفرق الحد الأعلى.",
+            "بعض البطولات تحتاج موافقة المنظم على التسجيل، والقائد يوصله إشعار بالقبول أو الرفض.",
+            "اللاعب يلعب مع فريق واحد بس في البطولة، والفريق يقدر ينسحب لين تنزل القرعة.",
+            "نظام البطولة خروج المغلوب. لو عدد الفرق مو ٤ أو ٨ أو ١٦ أو ٣٢، أعلى الفرق تصنيفًا تتأهل مباشرة للدور الثاني.",
+            "الفائز يتأهل بعد ما يعتمد المنظم النتيجة، ولو تعادلوا تنحسم بركلات الترجيح.",
+        ],
+        "organizing": [
+            "البطولة تبدأ مسودة. تفتح التسجيل من «لوحة المنظم»، ويقفل تلقائي بعد آخر يوم للتسجيل أو تقفله بنفسك.",
+            "لو فعّلت «التسجيل يحتاج موافقتي» تقبل أو ترفض طلبات الفرق من لوحة المنظم، والقائد يوصله إشعار.",
+            "بعد قفل التسجيل تعرض القرعة وتعتمدها، وبعدها تحدد مواعيد المباريات وتسجّل النتائج وتعتمدها.",
+            "الفائز ما يتأهل إلا بعد ما تعتمد النتيجة. تقدر تعطي فوز إداري، أو ترجع تفتح نتيجة اعتمدتها لو فيها غلط.",
+            "تقدر تلغي البطولة بسبب واضح، ويوصل إشعار للفرق المسجلة.",
+        ],
+        "crew": [
+            "تضيف حكام ومعلقين ومصورين لبطولتك من تبويب «طاقم البطولة» في صفحة البطولة.",
+            "يوصلهم طلب، وما ينضمون للطاقم إلا بعد ما يقبلون. وسائل التواصل تنفتح للطرفين بعد القبول.",
+            "بعد ما يخلص الشغل تأكد إنه تم من صفحة الطلب، وبعدها تقيّمه من ١ إلى ٥ مرة وحدة.",
+            "الطاقم المؤكد يطلع للناس في صفحة البطولة.",
         ],
         "teams": [
             "تقدر تسوي فريق وتصير قائده، والفريق ممكن يكون مفتوح لأي لاعب أو بالدعوة بس.",
+            "في الفريق قائد واحد، ويقدر يعيّن نواب قائد يدعون لاعبين ويشيلون اللاعبين. القائد ما يطلع إلا بعد ما يسلّم القيادة.",
             "المنظم يوزع لاعبي المباراة على فرق متوازنة من صفحة «وزّع الفرق»، والتوزيع ما يطلع للاعبين إلا بعد ما يعتمده.",
         ],
     }
@@ -374,23 +483,91 @@ TOOLS = [
     },
 ]
 
+ORGANIZER_TOOL_DEFS = [
+    {
+        "name": "my_tournaments",
+        "description": "The signed-in organizer's own tournaments: status, dates, approved teams, registration requests "
+                       "waiting, games waiting for a result or a time, and crew counts. Use first for any question about "
+                       "'my tournaments' or what needs doing.",
+        "input_schema": {"type": "object", "additionalProperties": False, "properties": {}},
+    },
+    {
+        "name": "tournament_overview",
+        "description": "One of the organizer's own tournaments by id: teams, waiting requests, games waiting for results, "
+                       "next games and the crew (referees, commentators, photographers) with their status.",
+        "input_schema": {"type": "object", "additionalProperties": False, "required": ["tournament_id"],
+                         "properties": {"tournament_id": {"type": "integer"}}},
+    },
+    {
+        "name": "search_crew",
+        "description": "Find referees, commentators or photographers on KAMMELNA for a tournament: crew profiles "
+                       "(rating, experience, availability, starting price) and services offered in the sports market "
+                       "(price and unit). Each row's 'source' says which.",
+        "input_schema": {"type": "object", "additionalProperties": False, "required": ["kind"], "properties": {
+            "kind": {"type": "string", "enum": ["referee", "commentator", "photographer"]}, "city": _city_prop,
+        }},
+    },
+    {
+        "name": "platform_help",
+        "description": "Official rules of KAMMELNA for an organizer. Use for any 'how do I / can I' question about running "
+                       "a tournament, the tournament crew or teams.",
+        "input_schema": {"type": "object", "additionalProperties": False, "required": ["topic"], "properties": {
+            "topic": {"type": "string", "enum": ["organizing", "crew", "tournaments", "teams"]},
+        }},
+    },
+]
+# Organizers don't book stadiums, so the stadium tools stay with players.
+_SHARED_FOR_ORGANIZER = ("list_tournaments", "team_details")
+ORGANIZER_TOOLS = [t for t in TOOLS if t["name"] in _SHARED_FOR_ORGANIZER] + ORGANIZER_TOOL_DEFS
+# Players keep their own help topics; the organizer-only ones are added to the organizer's schema above.
+
 FUNCTIONS = {
     "search_matches": search_matches, "search_stadiums": search_stadiums, "stadium_free_slots": stadium_free_slots,
     "list_tournaments": list_tournaments, "my_profile": my_profile, "my_schedule": my_schedule, "my_teams": my_teams,
     "search_services": search_services, "match_details": match_details, "team_details": team_details,
     "platform_help": platform_help,
+    "my_tournaments": my_tournaments, "tournament_overview": tournament_overview, "search_crew": search_crew,
 }
 
-_ALLOWED = {tool["name"]: set(tool["input_schema"]["properties"]) for tool in TOOLS}
+
+# Tools whose rows are also shown as clickable cards under the answer: tool name -> key of the list in its result.
+CARD_TOOLS = {"search_crew": "crew"}
+MAX_CARDS = 8
+
+
+def cards_from(name, text):
+    """The card rows from one successful tool result (JSON text), or []."""
+    import json
+
+    key = CARD_TOOLS.get(name)
+    if not key:
+        return []
+    try:
+        rows = json.loads(text).get(key) or []
+    except (ValueError, AttributeError):
+        return []
+    fields = ("source", "name", "provider", "kind", "icon", "avatar", "city", "years_experience", "availability", "rating",
+              "rated_jobs", "price_from_sar", "price_unit", "verified", "url")
+    return [{f: row.get(f) for f in fields} for row in rows if isinstance(row, dict) and str(row.get("url", "")).startswith("/")]
+
+
+def tools_for(user):
+    """Organizers get their own assistant: their tournaments and crew, not a player's matches and stats."""
+    return ORGANIZER_TOOLS if getattr(user, "is_organizer", False) else TOOLS
+
+
+def _allowed(user):
+    return {tool["name"]: set(tool["input_schema"]["properties"]) for tool in tools_for(user)}
 
 
 def run(user, name, arguments):
     """Run one tool call. Returns (json_text, is_error)."""
     import json
 
-    if name not in FUNCTIONS:
+    allowed = _allowed(user)
+    if name not in FUNCTIONS or name not in allowed:
         return f"Unknown tool {name}", True
-    if not isinstance(arguments, dict) or set(arguments) - _ALLOWED[name]:
+    if not isinstance(arguments, dict) or set(arguments) - allowed[name]:
         return f"Invalid arguments for {name}: {arguments}", True
     try:
         result = FUNCTIONS[name](user, **arguments)

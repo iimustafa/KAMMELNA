@@ -1,0 +1,43 @@
+{% extends "player/base.html" %}
+
+{% block title %}مباريات {{ t.name }} | كملنا{% endblock %}
+
+{% block panel %}
+{% include "tournaments/_head.html" %}
+
+{% for round in rounds %}
+  <section class="card">
+    <h2 class="card__title">{{ round.name }}</h2>
+    {% for f in round.fixtures %}
+      <div class="fx">
+        <a class="fx__teams" href="{{ f.get_absolute_url }}">
+          <b>{{ f.home.team.name|default:"ينتظر المتأهل" }} {% if f.is_played and not f.walkover %}<span class="num">{{ f.home_score }} – {{ f.away_score }}</span>{% else %}×{% endif %} {{ f.away.team.name|default:"ينتظر المتأهل" }}</b>
+          <small class="muted">
+            <span class="tag tag--xs {% if f.is_confirmed %}tag--mint{% else %}tag--dark{% endif %}">{{ f.get_status_display }}</span>
+            {% if f.scheduled_at %}{{ f.scheduled_at|date:"l j F" }} <span class="num">{{ f.scheduled_at|time:"g:i A" }}</span>{% else %}الموعد يتحدد{% endif %}{% if f.stadium %} · {{ f.stadium.name }}{% endif %}
+            {% if f.walkover %} · فوز إداري لـ{{ f.winner.team.name }}{% elif f.went_to_penalties %} · بالترجيح <span class="num">{{ f.home_penalties }}–{{ f.away_penalties }}</span>{% endif %}
+            {% if f.has_draft_result %} · نتيجة <span class="num">{{ f.home_score }}–{{ f.away_score }}</span> تنتظر الاعتماد{% endif %}
+          </small>
+        </a>
+        {% if is_organizer and f.ready and t.is_live %}
+          <form method="post" action="{% url 'tournaments:fixture_action' t.pk f.pk 'schedule' %}" class="fx__form">{% csrf_token %}
+            <input type="hidden" name="next" value="fixtures">
+            <input type="datetime-local" name="scheduled_at" aria-label="موعد المباراة"{% if f.scheduled_at %} value="{{ f.scheduled_at|date:'Y-m-d\TH:i' }}"{% endif %} required>
+            <button class="btn btn--ghost btn--sm" type="submit">{% if f.scheduled_at %}غيّر الموعد{% else %}حدد الموعد{% endif %}</button>
+            <a class="btn btn--sm" href="{{ f.get_absolute_url }}">النتيجة</a>
+          </form>
+        {% endif %}
+      </div>
+    {% empty %}<p class="muted">كل فرق هالدور تأهلت مباشرة.</p>{% endfor %}
+  </section>
+{% empty %}
+  <div class="empty-box"><span class="empty-box__icon">♜</span><h2>المباريات ما تحددت للحين</h2><p class="muted">تنزل بعد القرعة.</p></div>
+{% endfor %}
+
+{% if byes %}
+  <section class="card">
+    <h2 class="card__title">تأهلوا مباشرة للدور الثاني</h2>
+    <div class="chips chips--lg">{% for f in byes %}<span class="chip-link">{{ f.home.team.name }}</span>{% endfor %}</div>
+  </section>
+{% endif %}
+{% endblock %}

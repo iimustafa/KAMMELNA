@@ -46,6 +46,28 @@ def not_for_scouts(view_func):
     return wrapper
 
 
+def not_for_organizers(view_func):
+    """Pages that only make sense for a player (passport, my teams, scouts and privacy): organizers go back to their
+    own dashboard."""
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if request.user.is_authenticated and request.user.is_organizer:
+            from django.contrib import messages
+            from django.shortcuts import redirect
+
+            messages.info(request, "هالصفحة للاعبين. حساب المنظم يدير البطولات وطاقمها من لوحته.")
+            return redirect("player:home")
+        return view_func(request, *args, **kwargs)
+
+    return wrapper
+
+
+def close_to_organizers(urlpatterns):
+    for pattern in urlpatterns:
+        pattern.callback = not_for_organizers(pattern.callback)
+    return urlpatterns
+
+
 def close_to_scouts(urlpatterns):
     for pattern in urlpatterns:
         pattern.callback = not_for_scouts(pattern.callback)

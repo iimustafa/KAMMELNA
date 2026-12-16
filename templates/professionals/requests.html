@@ -1,0 +1,25 @@
+{% extends "player/base.html" %}
+{% block title %}طلبات الطاقم | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head"><div><h1 class="d o-title">{% if user.is_organizer %}طلبات الطاقم{% else %}الطلبات{% endif %}</h1>{% if user.is_organizer %}<span class="muted">الحكام والمعلقين والمصورين اللي طلبتهم لبطولاتك.</span>{% endif %}</div></div>
+{% if not user.is_organizer %}
+<div class="cat-pills">
+  <a class="{% if show != 'sent' %}is-on{% endif %}" href="?show=received">وصلتني</a>
+  <a class="{% if show == 'sent' %}is-on{% endif %}" href="?show=sent">أرسلتها</a>
+</div>
+{% endif %}
+{% if page.object_list %}
+<div class="card">
+  {% for r in page.object_list %}
+  <a class="mini-row mini-row--wide" href="{{ r.get_absolute_url }}">
+    <span><b>{{ r.get_service_type_display }}</b> · {% if show == "sent" %}{{ r.profile.display_name }}{% if r.tournament %} · {{ r.tournament }}{% endif %}{% else %}{{ r.requester.get_full_name|default:r.requester.username }}{% endif %}</span>
+    <span class="num">{{ r.starts_at|date:"j/n/Y H:i" }}</span>
+    <span class="status status--{{ r.status }}">{{ r.get_status_display }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty-box"><span class="empty-box__icon" aria-hidden="true">✉</span><p>{% if show == "sent" %}ما أرسلت طلبات. <a href="{% url 'professionals:discover' %}">دوّر في طاقم المباريات</a>.{% else %}ما وصلك طلب للحين.{% endif %}</p></div>
+{% endif %}
+{% endblock %}

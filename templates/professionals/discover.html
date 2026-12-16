@@ -1,0 +1,51 @@
+{% extends "player/base.html" %}
+{% block title %}طاقم المباريات | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">طاقم المباريات</h1>
+    <p class="muted">مصورين ومعلّقين وحكام لمبارياتك وبطولاتك.</p>
+  </div>
+  {% if user.is_authenticated and not user.is_scout and not user.is_stadium_owner %}<div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'professionals:dashboard' %}">ملفي في الطاقم</a></div>{% endif %}
+</div>
+
+<nav class="cat-pills" aria-label="نوع الطاقم">
+  <a href="?" class="{% if not kind %}is-on{% endif %}">الكل</a>
+  {% for value, label in kinds %}<a href="?kind={{ value }}" class="{% if kind == value %}is-on{% endif %}">{{ label }}</a>{% endfor %}
+</nav>
+<form method="get" class="o-filters">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <label class="o-filters__f">المدينة <select name="city"><option value="">كل المدن</option>{% for c in cities %}<option value="{{ c }}"{% if c == city %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  {% if specialties %}<label class="o-filters__f">{% if kind == "commentator" %}الأسلوب{% elif kind == "referee" %}الدور والتخصص{% else %}التخصص{% endif %} <select name="specialty"><option value="">الكل</option>{% for s in specialties %}<option value="{{ s.slug }}"{% if s.slug == specialty %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>{% endif %}
+  {% if kind == "commentator" %}<label class="o-filters__f">اللغة <select name="language"><option value="">الكل</option>{% for l in languages %}<option{% if l == language %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>{% endif %}
+  {% if badges %}<label class="o-filters__f">شارة <select name="badge"><option value="">الكل</option>{% for b in badges %}<option value="{{ b.slug }}"{% if b.slug == badge %} selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></label>{% endif %}
+  {% if kind == "commentator" or kind == "referee" %}<label class="o-filters__f">أقل درجة في الأكاديمية <select name="score"><option value="">الكل</option><option value="60"{% if score == "60" %} selected{% endif %}>60+</option><option value="70"{% if score == "70" %} selected{% endif %}>70+</option><option value="80"{% if score == "80" %} selected{% endif %}>80+</option><option value="90"{% if score == "90" %} selected{% endif %}>90+</option></select></label>{% endif %}
+  <label class="o-filters__f">التوفر <select name="availability"><option value="">الكل</option>{% for v, l in availabilities %}<option value="{{ v }}"{% if v == availability %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="o-filters__f">التقييم <select name="rating"><option value="">الكل</option><option value="4"{% if rating == "4" %} selected{% endif %}>٤ وأكثر</option><option value="3"{% if rating == "3" %} selected{% endif %}>٣ وأكثر</option></select></label>
+  {% if kind == "photographer" %}<label class="check"><input type="checkbox" name="portfolio" value="1"{% if portfolio %} checked{% endif %}> <span>عنده معرض أعمال</span></label>{% endif %}
+  {% if kind == "referee" %}<label class="check"><input type="checkbox" name="verified" value="1"{% if verified %} checked{% endif %}> <span>مؤهل رسمي موثّق</span></label>{% endif %}
+  <label class="o-filters__f">بحث <input type="search" name="q" value="{{ q }}" placeholder="اسم أو بطولة"></label>
+  <button class="btn btn--sm" type="submit">ابحث</button>
+</form>
+
+{% if page.object_list %}
+  <div class="m-grid">
+    {% for p in page.object_list %}
+      <a class="m-card sv-card" href="{{ p.get_absolute_url }}">
+        <div class="m-card__top"><span class="sv-card__icon" aria-hidden="true">{{ p.icon }}</span><span class="tag tag--dark">{{ p.get_kind_display }}</span>{% if p.verification == "verified" %}<span class="chip-sm chip-sm--on">✔ موثّق</span>{% endif %}</div>
+        <b class="sv-card__title">{{ p.display_name }}</b>
+        <p class="muted">{{ p.city }}{% if p.years_experience %} · <span class="num">{{ p.years_experience }}</span> سنة خبرة{% endif %} · {{ p.get_availability_display }}</p>
+        <p class="muted">{% for s in p.specialties.all|slice:":3" %}{{ s.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+        <p class="m-card__fee">
+          {% if p.avg_rating %}<b class="num">{{ p.avg_rating|floatformat:1 }}</b>★ <small class="muted">من <span class="num">{{ p.reviews_count }}</span> عمل</small>{% else %}<small class="muted">ما فيه تقييمات للحين</small>{% endif %}
+          {% if p.show_assessments and p.kind == "commentator" and p.best_commentary %} · <small class="muted">أعلى تقييم آلي <span class="num">{{ p.best_commentary|floatformat:0 }}</span></small>{% endif %}
+          {% if p.show_assessments and p.kind == "referee" and p.best_referee %} · <small class="muted">أعلى درجة <span class="num">{{ p.best_referee|floatformat:0 }}</span></small>{% endif %}
+        </p>
+      </a>
+    {% endfor %}
+  </div>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="empty-box"><span class="empty-box__icon">✪</span><h2>ما لقينا أحد من الطاقم بهالبحث</h2><p class="muted">جرّب مدينة أو فلتر ثاني.</p></div>
+{% endif %}
+{% endblock %}

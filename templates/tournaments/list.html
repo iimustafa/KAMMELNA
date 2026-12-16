@@ -13,9 +13,9 @@
 
 <div class="cal-bar">
   <nav class="tabs" aria-label="حالة البطولات">
-    <a href="?show=open{% if city %}&city={{ city|urlencode }}{% endif %}" class="{% if show == 'open' %}is-on{% endif %}">التسجيل مفتوح <span class="num">{{ counts.open }}</span></a>
+    <a href="?show=open{% if city %}&city={{ city|urlencode }}{% endif %}" class="{% if show == 'open' %}is-on{% endif %}">التسجيل <span class="num">{{ counts.open }}</span></a>
     <a href="?show=ongoing{% if city %}&city={{ city|urlencode }}{% endif %}" class="{% if show == 'ongoing' %}is-on{% endif %}">جارية <span class="num">{{ counts.ongoing }}</span></a>
-    <a href="?show=finished{% if city %}&city={{ city|urlencode }}{% endif %}" class="{% if show == 'finished' %}is-on{% endif %}">انتهت <span class="num">{{ counts.finished }}</span></a>
+    <a href="?show=finished{% if city %}&city={{ city|urlencode }}{% endif %}" class="{% if show == 'finished' %}is-on{% endif %}">انتهت أو انلغت <span class="num">{{ counts.finished }}</span></a>
   </nav>
   <form method="get" class="o-filters o-filters--inline"><input type="hidden" name="show" value="{{ show }}">
     <select name="city" aria-label="المدينة" data-autosubmit><option value="">كل المدن</option>{% for c in cities %}<option value="{{ c }}"{% if c == city %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>
@@ -27,10 +27,11 @@
     <span class="tr-row__icon" aria-hidden="true">♜</span>
     <span class="tr-row__main">
       <b>{{ t.name }}</b>
-      <small class="muted">{{ t.city }}{% if t.stadium %} · {{ t.stadium.name }}{% endif %} · {{ t.get_size_display }} · تبدأ {{ t.starts_on|date:"j F" }}</small>
+      <small class="muted">{% if t.status != "open" and show != "finished" %}{{ t.get_status_display }} · {% endif %}{{ t.city }}{% if t.stadium %} · {{ t.stadium.name }}{% endif %} · {{ t.get_size_display }} · تبدأ {{ t.starts_on|date:"j F" }}</small>
     </span>
     <span class="tr-row__meta">
-      {% if show == "finished" and t.champion %}<span>🏆 {{ t.champion.team.name }}</span>
+      {% if t.status == "cancelled" %}<span class="tag tag--xs tag--dark">ملغية</span>
+      {% elif show == "finished" and t.champion %}<span>🏆 {{ t.champion.team.name }}</span>
       {% else %}<span><span class="num">{{ t.teams }} / {{ t.max_teams }}</span> فريق</span>{% if t.entry_fee %}<small class="muted"><span class="num">{{ t.entry_fee|floatformat:"-2" }}</span> ر.س للفريق</small>{% endif %}{% endif %}
     </span>
   </a>
@@ -42,7 +43,7 @@
   <section class="card">
     <h2 class="card__title">بطولاتك كمنظم</h2>
     {% for t in mine %}
-      <a class="mini-row" href="{{ t.get_absolute_url }}"><span class="tag tag--xs tag--dark">{{ t.get_status_display }}</span><span>{{ t.name }}</span><small class="muted"><span class="num">{{ t.teams }}/{{ t.max_teams }}</span> فريق</small></a>
+      <a class="mini-row" href="{% url 'tournaments:manage' t.pk %}"><span class="tag tag--xs tag--dark">{{ t.get_status_display }}</span><span>{{ t.name }}</span><small class="muted"><span class="num">{{ t.teams }}/{{ t.max_teams }}</span> فريق{% if t.waiting %} · <span class="mint"><span class="num">{{ t.waiting }}</span> طلب ينتظر</span>{% endif %}</small></a>
     {% endfor %}
   </section>
 {% endif %}

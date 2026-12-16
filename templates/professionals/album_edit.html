@@ -1,0 +1,20 @@
+{% extends "player/base.html" %}
+{% block title %}{{ album.title }} | كملنا{% endblock %}
+{% block panel %}
+<div class="o-narrow">
+  <h1 class="d o-title">عدّل الألبوم</h1>
+  <form method="post" class="card form" novalidate>
+    {% csrf_token %}
+    {% for field in form %}{% if field.name == "is_public" %}<label class="check">{{ field }} <span>{{ field.label }}</span></label>{% else %}{% include "partials/field.html" %}{% endif %}{% endfor %}
+    {% if photos %}
+    <div class="field"><label for="cover">صورة الغلاف</label>
+      <select name="cover" id="cover"><option value="">بدون تغيير</option>{% for p in photos %}<option value="{{ p.pk }}"{% if album.cover_id == p.pk %} selected{% endif %}>{{ p.title|default:p.pk }}</option>{% endfor %}</select></div>
+    {% endif %}
+    <div class="form__actions"><a class="btn btn--ghost" href="{% url 'professionals:portfolio' %}">رجوع</a><button class="btn" type="submit">احفظ</button></div>
+  </form>
+  <form method="post" class="card form form--tight" onsubmit="return confirm('تأرشف الألبوم؟ الصور تبقى في معرضك.')">
+    {% csrf_token %}<input type="hidden" name="archive" value="1">
+    <button class="btn btn--ghost btn--sm" type="submit">أرشف الألبوم</button>
+  </form>
+</div>
+{% endblock %}

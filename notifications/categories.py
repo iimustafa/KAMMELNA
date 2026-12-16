@@ -28,6 +28,7 @@ CATEGORIES = (
     Category("scouting", "الكشافين", "طلبات التواصل ودعوات التجربة، ونشاط اللاعبين اللي تتابعهم.", ("scout",)),
     Category("stadium", "ملاعبي", "حجوزات ملاعبك وإلغاؤها، واعتماد الملاعب وتقييماتها.", ("stadium",)),
     Category("market", "السوق الرياضي", "طلبات الخدمات وحالتها.", ("service",)),
+    Category("professionals", "طاقم المباريات", "طلبات التوظيف، نتائج الأكاديمية، الشارات وتقييمات عملك.", ("pro",)),
     Category("platform", "إعلانات كملنا", "التحديثات المهمة عن المنصة.", ("platform",)),
     Category("admin", "الإدارة", "اللي يحتاج تدخّل الإدارة: ملاعب للاعتماد وبلاغات.", ("admin",), locked=True),
     Category("security", "أمان الحساب", "تغيير كلمة السر وأي شي يخص أمان حسابك.", ("security",), locked=True),
@@ -36,7 +37,7 @@ CATEGORIES = (
 BY_SLUG = {c.slug: c for c in CATEGORIES}
 OF_KIND = {kind: c for c in CATEGORIES for kind in c.kinds}
 
-PLAYING = {"matches", "bookings", "reminders", "teams", "tournaments", "performance", "scouting", "market"}
+PLAYING = {"matches", "bookings", "reminders", "teams", "tournaments", "performance", "scouting", "market", "professionals"}
 ALWAYS = {"platform", "security"}
 BY_ROLE = {
     "player": PLAYING,

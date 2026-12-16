@@ -1,0 +1,8 @@
+<div class="o-head">
+  <div>
+    <div class="m-hero__tags"><span class="tag tag--xs {% if t.status == 'open' %}tag--mint{% else %}tag--dark{% endif %}">{{ t.get_status_display }}</span><span class="chip-sm">{{ t.get_size_display }}</span>{% if current_round %}<span class="chip-sm chip-sm--on">{{ current_round }}</span>{% endif %}</div>
+    <h1 class="d o-title"><a href="{{ t.get_absolute_url }}">{{ t.name }}</a></h1>
+    <p class="muted">{{ t.city }}{% if t.stadium %} · {{ t.stadium.name }}{% endif %} · تبدأ {{ t.starts_on|date:"j F" }}</p>
+  </div>
+</div>
+{% include "tournaments/_nav.html" %}

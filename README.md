@@ -76,9 +76,10 @@ Our mission is simple:
 <td width="50%">
 
 ### 🏆 Tournaments
-- Organize tournaments.
-- Register teams.
-- Generate knockout brackets.
+- Organize tournaments with registration approval.
+- Register teams and manage squads with captains and vice captains.
+- Generate knockout brackets with seeding and byes.
+- Confirm results, track scorers and leaderboards.
 - Create tournament posters.
 
 </td>
@@ -604,6 +605,216 @@ python manage.py test notifications      # routing, preferences, center, push (m
 Push works on `localhost` in desktop Chrome or Firefox once VAPID keys are set. To test on an iPhone you
 need an `https` address, for example a tunnel. Add it to `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` and
 `SITE_URL`.
+
+---
+
+## 🎙️ Sports Professionals: Photographers, Commentators & Referees
+
+The `professionals` app (`/pro/`) adds professional profiles on top of existing accounts. A player, organizer or
+service provider can hold one profile per kind (photographer, commentator, referee). Scouts and stadium owners can't.
+
+### Profiles, discovery and privacy
+- **Discovery** at `/pro/`: filter by kind, city, availability, specialty, language, badge, minimum rating, minimum academy score, with portfolio and verified experience only.
+- **A profile is public only when** its owner publishes it **and** is 18 or older by the date of birth in their account. Minors and accounts without a date of birth can train privately but can't publish or be hired, because guardian consent isn't built.
+- **Contact details** show only to the two sides of an accepted request.
+- **Self-declared experience** is labelled as such until staff verify it. Official qualifications are uploaded as private documents and appear only after staff verify them.
+
+### Photographer portfolio
+- Uploads are checked with Pillow (JPEG/PNG/WebP, `PRO_PHOTO_MAX_MB`, pixel cap, max `PRO_PHOTOS_PER_UPLOAD` per upload). Nothing is saved if any file fails.
+- The **original** stays in private storage and only its owner and staff can open it. Visitors get a 1600px preview without EXIF (no GPS or camera data), with a light watermark, plus a 480px thumbnail.
+- Albums, categories, featured photos, ordering, archive and permanent delete. A photo shows **"عمل موثّق في كملنا"** only when the photographer completed a KAMMELNA hiring request for that match or tournament. Otherwise an event name is shown as claimed by the photographer.
+
+### Commentator academy
+1. Staff upload a test clip with a license note and enter its event timeline (`CommentaryEvent`), then mark the timeline verified. Only verified, active tests are shown.
+2. The browser (`static/js/recorder.js`) records the microphone with MediaRecorder while the clip plays. It stores the clip's start offset inside the recording, so event times line up.
+3. The server checks consent, magic bytes, size and duration (ffprobe/ffmpeg), stores the file privately and queues an `Assessment` after commit.
+4. The pipeline:
+   - **Speech to text** with word timestamps (Whisper via `PRO_STT_*`).
+   - **Local audio measurement** with numpy (loudness, pauses).
+   - **Deterministic event matching** against the verified timeline, using an Arabic football lexicon.
+   - **Scores for seven criteria**, with weights from `PRO_COMMENTARY_WEIGHTS`, overridable per test. Criteria that can't be measured are left out and the rest are rescaled.
+   - **Optional wording** by the text model. It only rewords measured results.
+
+   No language model ever judges raw audio.
+5. **When `PRO_STT_PROVIDER=none`**, assessments are marked **unavailable** and no score is shown. If event accuracy can't be determined, the status is **needs_review** and badges wait for staff.
+
+### Referee academy
+- **Law versions:** `LawVersion` has exactly one current edition. Marking an edition outdated sends its questions back to review and marks its badges outdated.
+- **Question bank:**
+  - Experts write the questions, each with a law reference, a reference explanation and key points.
+  - Only **reviewed** questions of the test's own law edition are drawn.
+  - KAMMELNA doesn't copy IFAB text. Staff link to the official source.
+- **Grading:**
+  - Multiple choice uses the stored answer.
+  - A video decision is 60% the decision plus 40% the written explanation, graded by the text model against the reference.
+  - A wrong decision caps the explanation at 30.
+  - Ambiguous questions, uncertain verdicts or no model send the answer to human review, and staff finish it with the admin action.
+- **Badges:**
+  - Internal KAMMELNA skill badges: never a licence or an IFAB or federation qualification.
+  - Private until the holder shows them, with optional expiry. Staff can revoke or outdate them, but can't hand them out.
+
+### Hiring and reviews
+- **Request lifecycle:** pending → accepted / declined; accepted → completed / cancelled.
+- **Cancelling:** the requester can't cancel an accepted job within `PRO_CANCEL_HOURS` of the start time.
+- **Completing:** a job can be marked completed only after it starts.
+- **Reviews:** one review per completed request, by the requester only. The professional can report it, and staff can hide it.
+
+### Notifications
+Notifications use the category **طاقم المباريات** (kind `pro`) for:
+- New, accepted, declined, cancelled and completed requests, plus a reminder a day before.
+- Assessment results, review requests and failures.
+- Badges and their status changes.
+
+Staff get admin notifications for items waiting for review.
+
+### Setup and commands
+```bash
+python manage.py migrate                      # professionals 0001 + seed lists 0002 (specialties, photo categories, the 17 Laws)
+python manage.py process_pro_assessments      # cron every 5 min: queued/stuck assessments, badge expiry
+python manage.py send_notification_reminders  # cron every 15 min: also sends the hiring reminders
+python manage.py test professionals
+```
+To turn on commentary assessment, set in `.env`: `PRO_STT_PROVIDER=groq` (or `openai`) and `PRO_STT_API_KEY=...`.
+Requires `ffmpeg`/`ffprobe` on the server. Private files live in `PRIVATE_MEDIA_ROOT` (default `private_media/`,
+git-ignored) and are only served through permission-checked views with HTTP Range support.
+
+---
+
+## 🏆 Teams & Tournaments (Phase 5)
+
+Teams and single-elimination tournaments, built on the existing accounts, matches and notifications. Every rule is enforced in `teams/services.py` and `tournaments/services.py` (not only in templates), with row locks where two people could act at once.
+
+### Teams
+
+- **Create and edit** (`/teams/new/`, `/teams/<id>/edit/`): name, sport (football or futsal), city, logo, cover, description, preferred formation and style, positions wanted, squad limit (5–30), public or private, open or invite-only.
+- **Ownership and roles.** `Team.captain` is the team's accountable owner, and that member has `role=captain`. A database constraint allows exactly one captain membership per team. Roles:
+  - **Captain:** edits the team, invites, removes anyone but themselves, names or drops vice captains, hands over the captaincy, registers the team in tournaments, and pauses or reactivates the team.
+  - **Vice captain:** invites, cancels invitations and removes ordinary players.
+  - **Player:** views the team, answers invitations and leaves.
+- **Last-captain protection.** The captain can't leave, be removed or be demoted. The captaincy only moves by handing it to another member, and the old captain stays on as vice captain.
+- **Invitations.** Only one pending invitation per player and team. Nobody can be invited twice or join twice. The squad limit is checked when inviting, accepting and joining an open team, with the team row locked. A cancelled invitation can't be accepted. A paused team can't invite.
+- **Privacy.** A private team returns 404 to non-members, and its page, members list and discovery entry stay hidden. A paused team is hidden from discovery and can't register in tournaments. It can't be paused while registered in a tournament that hasn't finished.
+- **Pages:**
+  - Discover: `/teams/discover/`, filtered by city, sport, wanted position and open joining.
+  - My teams: `/teams/`.
+  - Invitations: `/teams/invites/`.
+  - Public team page: `/teams/<id>/`.
+  - Team dashboard (members only): `/teams/<id>/dashboard/`, with the squad, pending invitations, upcoming and past matches, tournament participation and the team's record.
+  - Members: `/teams/<id>/members/`.
+
+### Tournament lifecycle
+
+`draft → open → closed → upcoming → ongoing → finished`. Any state before finished can become `cancelled`, and the reason is sent to the teams.
+
+| Step | Who | What happens |
+|------|-----|--------------|
+| Create | Organizer account or staff | Saved as a draft, visible only to the organizer. |
+| Open registration | Organizer | Teams can register between `registration_opens` (optional) and `registration_closes`. |
+| Close registration | Organizer, or automatically the day after `registration_closes` | No new registrations. |
+| Draw | Organizer | Preview, then confirm. The bracket is published and the status becomes `upcoming`. |
+| First confirmed result | Organizer | Status becomes `ongoing`. |
+| Final confirmed | Organizer | The champion is set and the status becomes `finished`. |
+
+The sport, player limits and approval setting are locked once registration opens. A tournament can't be edited after its draw.
+
+### Registration rules
+
+- Only the team captain registers. The team must be active, play the tournament's sport, and have between `min_players` and `max_players` members.
+- A player can only play for one team per tournament. Registration is refused if the squads overlap, and a player can't appear for two teams in the results.
+- Only one active (pending or approved) registration per team, enforced by a conditional unique constraint. Pending and approved registrations together can't exceed `max_teams`, checked with the tournament row locked.
+- With **"requires approval"**, registrations wait for the organizer to approve or reject them, optionally with a reason. The captain is notified either way. All pending registrations must be decided before the draw.
+- The captain can withdraw the team until the draw. Withdrawn and rejected registrations stay as history, and the team can register again later.
+- The entry fee is shown but not collected: payment isn't connected to tournaments yet.
+
+### Bracket generation and byes
+
+`tournaments/bracket.py` holds pure functions (no database writes):
+
+1. The bracket size is the smallest power of two that fits the teams: 2, 4, 8, 16 or 32.
+2. Teams are placed by **standard seeding order**. For 8 slots the order is `1,8,4,5,2,7,3,6`, so the games are 1v8, 4v5, 2v7 and 3v6. Seeds 1 and 2 can only meet in the final.
+3. With fewer teams than slots, the missing seeds are **byes**. They are always the highest seed numbers, so every bye faces a real team: the top seeds go straight to round two and no game is ever empty.
+4. **Random draw:** the teams are shuffled with a recorded number, so the previewed draw is exactly the one that gets confirmed. **Manual seeding:** the organizer numbers the teams 1..N, each number used once.
+5. The preview is stored nowhere. Confirming checks a fingerprint of the approved teams and their seeds, and refuses if they changed since the preview.
+6. Confirming creates every fixture of every round. Byes are recorded as completed and their winners are already placed in round two.
+7. A second draw is refused. **Reset** (organizer only) goes back to `closed`. If any result exists, the organizer must type the tournament name, and every fixture, score and event is copied into `TournamentLog` first. A finished tournament can't be reset.
+
+### Fixtures, results and progression
+
+- Each fixture has a round, a slot, both teams, a status (`scheduled`, `postponed`, `abandoned`, `cancelled`, `completed`), a date, a stadium, the score, the penalty score and the winner. It can be linked to an existing open match (`matches.Match`) organized by the tournament organizer or by one of the two captains.
+- The organizer **saves** a result as a draft and **confirms** it. Only a confirmed result decides the winner and advances them into `(round + 1, slot // 2)`. The winner always comes from the score, or from the shootout when the score is level. Penalties are stored separately and only allowed when the score is level, and a shootout can't end level.
+- Validation:
+  - Scores are whole numbers from 0 to 99.
+  - Scorers, assisters and carded players must be in their side's squad, and the assister must be a teammate of the scorer.
+  - Goals credited to players can't exceed the score; an own goal counts for the other side.
+  - A player can't play for both sides, and the MVP must have played.
+- **Postponed** games can't take a result until they are rescheduled. **Abandoned** games lose their score and can be replayed. **Cancelled** games, or a no-show, are settled by a **walkover**: the organizer picks the winner and must give a reason, which is logged.
+- A confirmed result can be **reopened** for correction only while the next-round game has no result. Its winner is removed from the next game, and reopening the final removes the champion.
+- Organizer-only actions are refused for anyone else (403), and a fixture is only reachable through its own tournament (404 otherwise).
+
+### Statistics (`tournaments/stats.py`)
+
+All numbers come from confirmed results only. Nothing is estimated:
+
+- **Teams:** played, won, lost, won or lost on penalties, goals for and against, goal difference, current stage, and status (champion, still in, out in round X). A walkover counts as a win or loss with no goals.
+- **Players:**
+  - Appearances: the lineup the organizer ticks. Scorers, assisters and carded players are added automatically.
+  - Goals and assists: excluding own goals.
+  - Yellow and red cards.
+  - MVP awards: the organizer's man of the match.
+  - Ratings: player ratings from the linked match, counted only for players who appeared in it.
+- **Leaderboards:** top scorers, assists, highest rated (at least `MIN_RATINGS = 2` ratings), most MVP awards, discipline, and team performance. Equal values share a rank (1, 1, 3), listed by name within a tie. Saving a result again replaces its events, so nothing is counted twice.
+
+### Notifications
+
+All notifications use the existing categories (`team`, `tournament`, `reminder`), the user's preferences and idempotency keys. They are sent **after the database transaction commits** (`notifications.services.after_commit`), and a failure is logged without undoing the action.
+
+- **Teams:**
+  - Invitation (to the player).
+  - Accepted or joined (to the captain and vice captains).
+  - Declined (to whoever invited).
+  - Removed, left.
+  - Vice captain or captain assigned.
+  - Team details changed, team paused or reactivated (to the squad).
+- **Tournaments:**
+  - Registration submitted, approved or rejected (to the captain), or approved (to the players).
+  - New request, team joined, tournament full, team withdrew, registration closing tomorrow, registration closed (to the organizer).
+  - Tournament cancelled, bracket published, bracket reset.
+  - Game scheduled or rescheduled, game postponed, abandoned or cancelled.
+  - Qualified or eliminated with the score (to each team's players).
+  - Champion and runner-up, tournament finished (to the other teams and the organizer).
+  - Game reminder, at each player's chosen reminder time.
+
+### URLs
+
+| URL | Page |
+|-----|------|
+| `/teams/`, `/teams/discover/`, `/teams/invites/`, `/teams/new/` | My teams, discover, invitations, create |
+| `/teams/<id>/`, `/teams/<id>/dashboard/`, `/teams/<id>/members/`, `/teams/<id>/edit/` | Team page, dashboard, members, edit |
+| `/tournaments/`, `/tournaments/new/` | List, create |
+| `/tournaments/<id>/` | Overview: information, teams, current round, upcoming games, recent results, bracket, totals, top scorers, champion |
+| `/tournaments/<id>/register/` | Registration, showing each of your teams' eligibility |
+| `/tournaments/<id>/manage/` | Organizer dashboard: lifecycle, approvals, seeding, games needing action, reset, cancel, log |
+| `/tournaments/<id>/bracket/` | Bracket, plus the draw preview and confirm for the organizer |
+| `/tournaments/<id>/fixtures/`, `/tournaments/<id>/fixtures/<f>/` | Fixtures by round, one game (result form, events, lineup, schedule, status, walkover, link match) |
+| `/tournaments/<id>/results/`, `/tournaments/<id>/stats/` | Confirmed results, statistics and leaderboards |
+
+### Migrations and commands
+
+```bash
+python manage.py migrate   # teams.0002_phase5, tournaments.0002_phase5
+```
+
+The migrations only add columns and tables. Existing captains get `role=captain`, results recorded before confirmation existed are marked confirmed, and existing registrations become `approved`. No data is deleted.
+
+`python manage.py send_notification_reminders` (run every 15 minutes) now also closes overdue registrations, warns organizers the day before registration closes, and sends game reminders. No new environment variables.
+
+### Tests
+
+```bash
+python manage.py test teams tournaments
+```
+
+They cover: roles and permissions, invitations, squad limits, last-captain protection, privacy, registration windows and eligibility, approval and capacity, 4/8/16/32-team brackets and other team counts with byes, seeding, preview and confirm, reset rules, score and event validation, penalties, walkovers, postponed and abandoned games, correction, progression to the champion, team and player statistics, ties, no double counting, ratings from linked matches, and notifications.
 
 ---
 

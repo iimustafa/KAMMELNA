@@ -1,0 +1,22 @@
+{% extends "player/base.html" %}
+{% block title %}شاراتي | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head"><div><h1 class="d o-title">شاراتي</h1><span class="muted">شارات مهارة داخلية من أكاديمية كملنا. مو رخص ولا اعتمادات رسمية من أي اتحاد.</span></div></div>
+{% if awards %}
+<div class="card">
+  {% for a in awards %}
+    <div class="mini-row mini-row--wide">
+      <span><span aria-hidden="true">{{ a.badge.icon }}</span> <b>{{ a.badge.name }}</b> <small class="muted">{{ a.badge.category }}{% if a.law_version %} · {{ a.law_version }}{% endif %}</small></span>
+      <span>{% if a.status == "active" %}<span class="chip-sm chip-sm--on">فعّالة</span>{% else %}<span class="chip-sm">{{ a.get_status_display }}</span>{% endif %}{% if a.status_note %} <small class="muted">{{ a.status_note }}</small>{% endif %}</span>
+      <small class="muted">درجة <span class="num">{{ a.score|floatformat:0 }}</span> · <span class="num">{{ a.awarded_at|date:"j/n/Y" }}</span>{% if a.expires_at %} · تنتهي <span class="num">{{ a.expires_at|date:"j/n/Y" }}</span>{% endif %}</small>
+      {% if a.status == "active" %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="award" value="{{ a.pk }}"><input type="hidden" name="public" value="{% if a.is_public %}0{% else %}1{% endif %}">
+        <button class="btn btn--ghost btn--sm" type="submit">{% if a.is_public %}أخفها من ملفي{% else %}أظهرها في ملفي{% endif %}</button></form>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-box"><span class="empty-box__icon" aria-hidden="true">★</span><p>ما عندك شارات للحين. جرّب <a href="{% url 'professionals:commentary' %}">أكاديمية التعليق</a> أو <a href="{% url 'professionals:referee' %}">أكاديمية التحكيم</a>.</p></div>
+{% endif %}
+{% endblock %}

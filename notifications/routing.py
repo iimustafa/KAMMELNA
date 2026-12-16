@@ -102,7 +102,7 @@ def scout_reported(request):
 # ---- tournament organizers and teams ----
 
 def tournament_registered(tournament, team):
-    count = tournament.entries.count()
+    count = tournament.approved_entries().count()
     notify(tournament.organizer, K.TOURNAMENT, "فريق جديد دخل البطولة 🔥",
            f"{team} دخل {tournament}، وصار عندك {count} من {tournament.max_teams} فريق.", tournament.get_absolute_url(), event="tournament.registered")
     if count >= tournament.max_teams:

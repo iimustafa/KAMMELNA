@@ -37,6 +37,10 @@ def _shared(view):
 @_not_owner
 def home(request):
     user = request.user
+    if user.is_organizer:
+        from tournaments.organizer import dashboard
+
+        return render(request, "organizer/home.html", {"section": "home", **dashboard(user)})
     numbers = stats.summary(user)
     coming = stats.upcoming(user, limit=6)
     next_up = next((row for row in coming if row["kind"] == "booking" or row["entry"].is_joined), None)
@@ -83,6 +87,8 @@ def settings_view(request):
 
 @_not_owner
 def my_passport(request):
+    if request.user.is_organizer:
+        return redirect("accounts:profile")  # an organizer's account has no player passport
     return redirect("passport", username=request.user.username)
 
 
@@ -90,7 +96,7 @@ def passport(request, username):
     person = get_object_or_404(User.objects.select_related("profile"), username=username, is_active=True)
     if person.is_scout:
         raise Http404("الكشافين ما عندهم جواز لاعب.")
-    if person.is_stadium_owner:
+    if person.is_stadium_owner or person.is_organizer:
         return redirect("accounts:public_profile", username=username)
     numbers = stats.summary(person)
     return render(request, "player/passport.html", {

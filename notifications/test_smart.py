@@ -165,13 +165,16 @@ class RoleRoutingTests(Setup):
         team = create_team(captain=self.player, name="الصقور")
         member = make_user("member")
         team.memberships.create(player=member)
-        register(tournament, team, by=self.player)
+        with self.captureOnCommitCallbacks(execute=True):
+            register(tournament, team, by=self.player)
         self.assertIn("فريق جديد دخل البطولة 🔥", titles(organizer))
         self.assertTrue(any(b.startswith(f"{team} دخل {tournament}") for b in bodies(organizer)))
-        leave_team(team, member)
+        with self.captureOnCommitCallbacks(execute=True):
+            leave_team(team, member)
         self.assertIn(f"{member} طلع من {team}", titles(self.player))
         team.memberships.create(player=member)
-        remove_member(team, by=self.player, player=member)
+        with self.captureOnCommitCallbacks(execute=True):
+            remove_member(team, by=self.player, player=member)
         self.assertIn(f"القائد شالك من {team}", titles(member))
         self.assertIsInstance(team, Team)
 

@@ -1,0 +1,56 @@
+{% extends "player/base.html" %}
+{% block title %}نتيجة {{ attempt.test }} | كملنا{% endblock %}
+{% block panel %}
+<div class="o-head">
+  <div><h1 class="d o-title">{{ attempt.test }}</h1><span class="muted">{{ attempt.law_version }} · {{ attempt.get_status_display }}</span></div>
+  <div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'professionals:referee' %}">الأكاديمية</a></div>
+</div>
+
+{% if attempt.status == "grading" %}
+<article class="card pro-note"><b>جاري تصحيح شروحاتك.</b> <span class="muted">بيوصلك إشعار لما تطلع النتيجة.</span></article>
+<script>setTimeout(function () { location.reload(); }, 6000);</script>
+{% elif attempt.status == "needs_review" %}
+<article class="card pro-note"><b>بعض الإجابات تحتاج مراجعة بشرية.</b> <span class="muted">النتيجة النهائية والشارات تطلع بعد المراجعة.</span></article>
+{% elif attempt.status == "expired" %}
+<article class="card pro-note"><b>انتهى الوقت قبل التسليم.</b></article>
+{% endif %}
+
+{% if attempt.score is not None %}
+<div class="strip strip--sm kpis p-kpis">
+  <div><b class="num">{{ attempt.score|floatformat:0 }}</b><small>من ١٠٠</small><span class="delta">{% if attempt.passed %}ناجح{% else %}النجاح {{ attempt.test.pass_score }}{% endif %}</span></div>
+  <div><b class="num">{{ answers|length }}</b><small>سؤال</small></div>
+  {% if attempt.completed_at %}<div><b class="num">{{ attempt.completed_at|date:"j/n/Y" }}</b><small>تاريخ النتيجة</small></div>{% endif %}
+</div>
+{% endif %}
+
+{% if badges %}<article class="card"><h2 class="card__title">شارات من هالمحاولة</h2>{% for b in badges %}<p>{{ b.badge.icon }} <b>{{ b.badge.name }}</b> <small class="muted">{{ b.get_status_display }}</small></p>{% endfor %}<p class="field__help">شارات تدريبية من كملنا، مو رخص تحكيم رسمية. <a href="{% url 'professionals:badges' %}">تحكّم بظهورها</a>.</p></article>{% endif %}
+
+{% if attempt.status != "grading" %}
+{% for a in answers %}
+<article class="card">
+  <div class="card__head"><h2 class="card__title">سؤال <span class="num">{{ forloop.counter }}</span></h2>
+    <span class="status status--{% if a.verdict == 'correct' %}accepted{% elif a.verdict == 'partial' %}pending{% elif a.verdict == 'incorrect' or a.verdict == 'unanswered' %}declined{% else %}pending{% endif %}">{{ a.get_verdict_display|default:"ينتظر" }}{% if a.score is not None %} · <span class="num">{{ a.score|floatformat:0 }}</span>{% endif %}</span></div>
+  <p>{{ a.question.prompt|linebreaksbr }}</p>
+  {% if a.choice %}<p>إجابتك: <b>{{ a.choice.text }}</b></p>{% endif %}
+  {% if a.question.correct_choice and a.verdict != ambiguous %}<p>الإجابة: <b>{{ a.question.correct_choice.text }}</b></p>{% endif %}
+  {% if a.explanation %}<p class="muted">شرحك: {{ a.explanation }}</p>{% endif %}
+  {% if a.feedback.summary %}<p>{{ a.feedback.summary }}</p>{% endif %}
+  {% if a.feedback.covered_points %}<p class="muted">ذكرت: {{ a.feedback.covered_points|join:"، " }}</p>{% endif %}
+  {% if a.feedback.missing_points %}<p class="muted">فاتك: {{ a.feedback.missing_points|join:"، " }}</p>{% endif %}
+  {% if a.feedback.wrong_reasoning %}<p class="muted">غلط في التعليل: {{ a.feedback.wrong_reasoning|join:"، " }}</p>{% endif %}
+  <small class="muted">المرجع: {{ a.question.law_reference }} · {{ a.question.law_version }}{% if a.needs_review %} · بانتظار مراجعة بشرية{% endif %}</small>
+</article>
+{% endfor %}
+{% endif %}
+
+{% if owner %}
+<div class="row-actions">
+  {% if attempt.status == "completed" %}
+    <form method="post" action="{% url 'professionals:attempt_action' attempt.pk attempt.is_public|yesno:'unpublish,publish' %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">{% if attempt.is_public %}أخفها من ملفي{% else %}أظهر النتيجة في ملفي{% endif %}</button></form>
+  {% endif %}
+  {% if attempt.status == "completed" or attempt.status == "needs_review" %}{% if not attempt.review %}
+    <form method="post" action="{% url 'professionals:attempt_action' attempt.pk 'report' %}" class="form form--tight">{% csrf_token %}<input type="text" name="reason" maxlength="400" required placeholder="وش تشوفه غلط في التصحيح؟"><button class="btn btn--ghost btn--sm" type="submit">اطلب مراجعة</button></form>
+  {% else %}<p class="muted">{{ attempt.get_review_display }}{% if attempt.review_note %}: {{ attempt.review_note }}{% endif %}</p>{% endif %}{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+<nav class="o-nav">
+  <a href="{% url 'player:home' %}" class="{% if section == 'home' %}is-on{% endif %}"><i aria-hidden="true">◧</i>الرئيسية</a>
+  <a href="{% url 'tournaments:list' %}" class="{% if section == 'tournaments' %}is-on{% endif %}"><i aria-hidden="true">♜</i>البطولات</a>
+  <a href="{% url 'tournaments:create' %}" class="{% if section == 'tournament_new' %}is-on{% endif %}"><i aria-hidden="true">✚</i>أنشئ بطولة</a>
+  <a href="{% url 'professionals:discover' %}" class="{% if section == 'pros' %}is-on{% endif %}"><i aria-hidden="true">✪</i>طاقم المباريات</a>
+  <a href="{% url 'professionals:requests' %}" class="{% if section == 'crew_requests' %}is-on{% endif %}"><i aria-hidden="true">✉</i>طلبات الطاقم</a>
+  <a href="{% url 'market:list' %}" class="{% if section == 'market' %}is-on{% endif %}"><i aria-hidden="true">✦</i>السوق الرياضي</a>
+  <a href="{% url 'notifications:center' %}" class="{% if section == 'notifications' %}is-on{% endif %}"><i aria-hidden="true">◔</i>الإشعارات{% if unread_notifications %} <span class="count" title="إشعارات جديدة"><span class="num">{{ unread_notifications }}</span></span>{% endif %}</a>
+  <a href="{% url 'accounts:profile' %}" class="{% if section == 'profile' %}is-on{% endif %}"><i aria-hidden="true">☺</i>ملفي الشخصي</a>
+  <a href="{% url 'player:settings' %}" class="{% if section == 'settings' %}is-on{% endif %}"><i aria-hidden="true">⚙</i>الإعدادات</a>
+</nav>

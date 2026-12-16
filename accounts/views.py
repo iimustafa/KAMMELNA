@@ -65,6 +65,20 @@ class KammelnaLogoutView(LogoutView):
 def profile_context(person):
     if person.is_stadium_owner:
         return {"owner_stadiums": person.stadiums.public().order_by("name")}
+    if person.is_organizer:
+        from tournaments.models import Tournament
+
+        from django.db.models import Count, Q
+
+        organized = list(Tournament.objects.filter(organizer=person).exclude(status=Tournament.Status.DRAFT)
+                         .annotate(teams=Count("entries", filter=Q(entries__status="approved")))
+                         .select_related("champion__team").order_by("-starts_on"))
+        finished = [t for t in organized if t.status == Tournament.Status.FINISHED]
+        return {"organized": organized, "organized_stats": {
+            "total": len(organized), "finished": len(finished),
+            "live": sum(1 for t in organized if t.status not in (Tournament.Status.FINISHED, Tournament.Status.CANCELLED)),
+            "teams": sum(t.teams for t in organized if t.status != Tournament.Status.CANCELLED),
+        }}
     from matches.models import PlayerRating
     from player.stats import summary
 
@@ -76,7 +90,9 @@ def profile_context(person):
 
 
 def profile_template(person):
-    return "accounts/profile.html" if person.is_stadium_owner else "player/profile.html"
+    if person.is_stadium_owner:
+        return "accounts/profile.html"
+    return "organizer/profile.html" if person.is_organizer else "player/profile.html"
 
 
 @login_required
@@ -115,10 +131,10 @@ def profile_edit(request):
     if request.user.is_stadium_owner:
         return redirect("owner:settings")  # owners edit their details with the rest of their settings
     profile = request.user.profile
-    player = not request.user.is_scout  # a scout's account has no position, foot or level
+    player = not request.user.is_scout and not request.user.is_organizer  # no position, foot or level for these accounts
     if request.method == "POST":
         user_form = UserUpdateForm(request.POST, instance=request.user)
-        profile_form = ProfileUpdateForm(request.POST, request.FILES, instance=profile, player=player)
+        profile_form = ProfileUpdateForm(request.POST, request.FILES, instance=profile, player=player, role=request.user.role)
         if user_form.is_valid() and profile_form.is_valid():
             with transaction.atomic():
                 user_form.save()
@@ -127,5 +143,5 @@ def profile_edit(request):
             return redirect("scouting:profile" if request.user.is_scout else "accounts:profile")
     else:
         user_form = UserUpdateForm(instance=request.user)
-        profile_form = ProfileUpdateForm(instance=profile, player=player)
+        profile_form = ProfileUpdateForm(instance=profile, player=player, role=request.user.role)
     return render(request, "accounts/profile_edit.html", {"user_form": user_form, "profile_form": profile_form, "player": player, "section": "profile"})
