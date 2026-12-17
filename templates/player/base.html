@@ -23,16 +23,11 @@
     <nav class="o-nav">
       <a href="{% url 'player:home' %}" class="{% if section == 'home' %}is-on{% endif %}"><i aria-hidden="true">◧</i>الرئيسية</a>
       <a href="{% url 'matches:list' %}" class="{% if section == 'matches' %}is-on{% endif %}"><i aria-hidden="true">⚽</i>استكشف المباريات</a>
+      <a href="{% url 'player:matches' %}" class="{% if section == 'my_matches' %}is-on{% endif %}"><i aria-hidden="true">◷</i>مبارياتي</a>
       <a href="{% url 'bookings:mine' %}" class="{% if section == 'bookings' %}is-on{% endif %}"><i aria-hidden="true">▦</i>حجوزاتي</a>
       <a href="{% url 'teams:mine' %}" class="{% if section == 'teams' %}is-on{% endif %}"><i aria-hidden="true">◉</i>فرقي</a>
       <a href="{% url 'tournaments:list' %}" class="{% if section == 'tournaments' %}is-on{% endif %}"><i aria-hidden="true">♜</i>البطولات</a>
-      <a href="{% url 'market:list' %}" class="{% if section == 'market' %}is-on{% endif %}"><i aria-hidden="true">✦</i>السوق الرياضي</a>
-      {% if can_provide_services %}
-        <a href="{% url 'market:mine' %}" class="{% if section == 'my_services' %}is-on{% endif %}"><i aria-hidden="true">✚</i>خدماتي</a>
-      {% endif %}
       <a href="{% url 'kits:list' %}" class="{% if section == 'kits' %}is-on{% endif %}"><i aria-hidden="true">◭</i>مصمم الأطقم</a>
-      <a href="{% url 'professionals:discover' %}" class="{% if section == 'pros' %}is-on{% endif %}"><i aria-hidden="true">✪</i>طاقم المباريات</a>
-      <a href="{% url 'professionals:dashboard' %}" class="{% if section == 'pro_me' or section == 'academy' %}is-on{% endif %}"><i aria-hidden="true">✎</i>ملفي في الطاقم</a>
       <a href="{% url 'player:passport' %}" class="{% if section == 'passport' %}is-on{% endif %}"><i aria-hidden="true">▣</i>جواز اللاعب</a>
       <a href="{% url 'scouts_me:inbox' %}" class="{% if section == 'scouts_me' %}is-on{% endif %}"><i aria-hidden="true">◌</i>الكشافين وخصوصيتي</a>
       <a href="{% url 'notifications:center' %}" class="{% if section == 'notifications' %}is-on{% endif %}"><i aria-hidden="true">◔</i>الإشعارات{% if unread_notifications %} <span class="count" title="إشعارات جديدة"><span class="num">{{ unread_notifications }}</span></span>{% endif %}</a>

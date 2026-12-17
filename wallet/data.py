@@ -12,7 +12,6 @@ from dataclasses import asdict, dataclass
 from django.conf import settings
 from django.urls import reverse
 
-from player import stats
 
 from .models import WalletPass
 
@@ -66,7 +65,9 @@ def membership(user):
 def content(user, card=None):
     card = card or membership(user)
     profile = user.profile
-    numbers = stats.summary(user)
+    from player.journey import overview
+
+    numbers = overview(user)["numbers"]  # the same numbers as the passport page (tournament games included)
     return CardContent(
         serial=card.serial,
         name=user.get_full_name() or user.username,

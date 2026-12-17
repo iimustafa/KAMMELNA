@@ -1464,3 +1464,18 @@ a.bk:hover { box-shadow: inset 0 0 0 1px var(--mint); }
 .t-rules ol { list-style: none; counter-reset: rule; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .t-rules li { counter-increment: rule; display: grid; grid-template-columns: 1.7rem 1fr; gap: .6rem; align-items: start; font-size: .93rem; line-height: 1.7; }
 .t-rules li::before { content: counter(rule); display: grid; place-items: center; width: 1.7rem; height: 1.7rem; font-family: var(--digits); font-weight: 700; font-size: .8rem; color: var(--ink, #07060B); background: var(--mint); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+
+/* Player journey: rating trend, timeline, recent form (Phase 7) */
+.trend { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.trend li { display: grid; grid-template-columns: 5.5rem 1fr auto auto; align-items: center; gap: .7rem; font-size: .9rem; }
+.trend__bar { display: block; height: 6px; background: var(--line); position: relative; }
+.trend__bar::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--w); background: var(--mint); }
+.trend b { color: var(--mint); }
+.journey { list-style: none; margin: 0; padding: 0; display: grid; }
+.journey li { display: grid; grid-template-columns: 2rem 1fr auto; gap: .7rem; align-items: center; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.journey li:last-child { border-bottom: 0; }
+.journey__icon { display: grid; place-items: center; width: 2rem; height: 2rem; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.journey a { color: inherit; }
+.journey a:hover { color: var(--mint); }
+.form-line { display: flex; align-items: center; gap: .35rem; margin-top: .8rem; color: var(--mute); font-size: .9rem; }
+@media (max-width: 600px) { .trend li { grid-template-columns: 4.5rem 1fr auto; } .trend li small { display: none; } }

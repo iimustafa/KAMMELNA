@@ -45,6 +45,32 @@
     {% endif %}
   </article>
 
+  {% if privacy_form %}
+  <article class="card" id="passport-privacy">
+    <div class="card__head">
+      <h2 class="card__title">خصوصية جواز اللاعب</h2>
+      <a class="btn btn--ghost btn--sm" href="{% url 'player:passport' %}">شوف جوازك</a>
+    </div>
+    <form method="post" class="form form--tight">
+      {% csrf_token %}
+      <fieldset>
+        <legend>{{ privacy_form.passport_visibility.label }}</legend>
+        {% for radio in privacy_form.passport_visibility %}<label class="check">{{ radio.tag }} <span>{{ radio.choice_label }}</span></label>{% endfor %}
+        {% if privacy_form.passport_visibility.help_text %}<p class="field__help">{{ privacy_form.passport_visibility.help_text }}</p>{% endif %}
+      </fieldset>
+      <fieldset>
+        <legend>وش يظهر للناس في جوازك</legend>
+        <label class="check">{{ privacy_form.show_stats }} <span>{{ privacy_form.show_stats.label }}</span></label>
+        <label class="check">{{ privacy_form.show_history }} <span>{{ privacy_form.show_history.label }}</span></label>
+        <label class="check">{{ privacy_form.show_achievements }} <span>{{ privacy_form.show_achievements.label }}</span></label>
+        <label class="check">{{ privacy_form.show_teams }} <span>{{ privacy_form.show_teams.label }}</span></label>
+      </fieldset>
+      <p class="field__help">جوالك وإيميلك وتاريخ ميلادك وحجوزاتك ما تظهر لأحد أبدًا. الكشافين لهم إعدادات خاصة في <a href="{% url 'scouts_me:inbox' %}">الكشافين وخصوصيتي</a>.</p>
+      <div class="form__actions"><button class="btn" type="submit" name="save_privacy">احفظ</button></div>
+    </form>
+  </article>
+  {% endif %}
+
   <article class="card">
     <h2 class="card__title">غيّر كلمة السر</h2>
     <form method="post" class="form" novalidate>

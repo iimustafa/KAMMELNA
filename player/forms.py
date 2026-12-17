@@ -20,3 +20,18 @@ class NotificationPrefsForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if role in self.LABELS:
             self.fields["notify_email"].label, self.fields["notify_sms"].label = self.LABELS[role]
+
+
+class PassportPrivacyForm(forms.ModelForm):
+    """Who sees the player passport, and which parts of it. Scouts have their own settings page."""
+
+    class Meta:
+        model = Profile
+        fields = ("passport_visibility", "show_stats", "show_history", "show_achievements", "show_teams")
+        widgets = {"passport_visibility": forms.RadioSelect}
+
+    def __init__(self, *args, minor=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.minor = minor
+        if minor:
+            self.fields["passport_visibility"].help_text = "عمرك أقل من ١٨، فجوازك ما يظهر إلا للمسجّلين في كملنا حتى لو اخترت «أي أحد»."

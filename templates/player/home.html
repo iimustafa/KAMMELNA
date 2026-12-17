@@ -29,8 +29,9 @@
     <small>مرات MVP</small>
   </div>
   <div>
-    <b class="num">{{ stats.teams }}</b>
-    <small>فرقك</small>
+    <b class="num">{% if record.tracked %}{{ record.goals }}{% else %}—{% endif %}</b>
+    <small>أهدافك</small>
+    <span class="delta">{% if record.tracked %}في <span class="num">{{ record.games }}</span> مباراة بطولة{% else %}تنحسب من مباريات البطولات{% endif %}</span>
   </div>
 </div>
 
@@ -75,6 +76,35 @@
       {% endfor %}
     </article>
 
+    {% if organizing %}
+    <article class="card">
+      <div class="card__head"><h2 class="card__title">مباريات تنظّمها</h2></div>
+      {% for match in organizing %}
+        <div class="mini-row">
+          <span class="num">{{ match.start|date:"j/n" }} · {{ match.start|time:"g:i A" }}</span>
+          <span><a href="{{ match.get_absolute_url }}">{{ match.display_title }}</a></span>
+          <small class="muted"><span class="num">{{ match.joined }}</span>/<span class="num">{{ match.capacity }}</span> لاعب{% if match.waiting %} · <span class="num">{{ match.waiting }}</span> بالانتظار{% endif %} · {{ match.stadium.name }}
+            · <a href="{{ match.get_absolute_url }}#players">تسجيل الحضور</a> · <a href="{% url 'matches:balance' match.pk %}">قسّم الفرق</a></small>
+        </div>
+      {% endfor %}
+    </article>
+    {% endif %}
+
+    <article class="card">
+      <div class="card__head"><h2 class="card__title">آخر نتائجك</h2><a class="link-arrow" href="{% url 'player:matches' %}?show=completed">كل مبارياتي ←</a></div>
+      {% for g in recent_games %}
+        <a class="mini-row" href="{{ g.url }}">
+          <span class="num">{{ g.when|date:"j/n" }}</span>
+          <span>{% if g.kind == "tournament" %}{{ g.my_team }} <span class="num">{{ g.score }}</span> {{ g.opponent }}{% else %}{{ g.title }}{% endif %}
+            {% if g.result %}<span class="tag tag--xs {% if g.result == 'win' %}tag--mint{% elif g.result == 'loss' %}status--cancelled{% else %}tag--dark{% endif %}">{{ g.result_label }}</span>{% endif %}
+            {% if g.mvp %}<span class="tag tag--xs status--pending">MVP</span>{% endif %}</span>
+          <small class="muted">{% if g.rating is not None %}تقييمك <span class="num">{{ g.rating }}</span>{% else %}بدون تقييم للحين{% endif %}{% if g.goals %} · <span class="num">{{ g.goals }}</span> هدف{% endif %}</small>
+        </a>
+      {% empty %}
+        <p class="muted">أول ما تلعب مباراة تطلع نتيجتها وتقييمك هنا.</p>
+      {% endfor %}
+    </article>
+
     <section class="card" aria-labelledby="sugg">
       <div class="card__head">
         <h2 class="card__title" id="sugg">مباريات مقترحة {% if user.profile.city %}قريبة منك في {{ user.profile.city }}{% else %}لك{% endif %}</h2>
@@ -112,13 +142,51 @@
       {% endfor %}
     </article>
 
+    {% for m in led_teams %}
+    <article class="card">
+      <div class="card__head"><h2 class="card__title">{{ m.team.name }}</h2><span class="tag tag--xs tag--mint">{{ m.get_role_display }}</span></div>
+      <p class="muted"><span class="num">{{ m.members }}</span> عضو{% if m.pending_invites %} · <span class="num">{{ m.pending_invites }}</span> دعوة تنتظر الرد{% endif %}</p>
+      <div class="row-actions"><a class="btn btn--sm" href="{% url 'teams:dashboard' m.team.pk %}">لوحة الفريق</a><a class="btn btn--sm btn--ghost" href="{% url 'teams:members' m.team.pk %}">الأعضاء</a></div>
+    </article>
+    {% endfor %}
+
+    <article class="card">
+      <div class="card__head"><h2 class="card__title">إنجازاتك</h2><a class="link-arrow" href="{% url 'player:passport' %}#achievements">الكل ←</a></div>
+      {% for a in new_achievements %}
+        <div class="mini-row"><span aria-hidden="true">{{ a.rule.icon }}</span><span>{{ a.rule.name }}</span><small class="muted">{{ a.earned_at|date:"j F Y" }}</small></div>
+      {% empty %}
+        <p class="muted">العب أول مباراة وافتح أول إنجاز لك ⚽</p>
+      {% endfor %}
+    </article>
+
+    {% if upcoming_bookings %}
+    <article class="card">
+      <div class="card__head"><h2 class="card__title">حجوزاتك الجاية</h2><a class="link-arrow" href="{% url 'bookings:mine' %}">حجوزاتي ←</a></div>
+      {% for b in upcoming_bookings %}
+        <a class="mini-row" href="{{ b.get_absolute_url }}"><span class="num">{{ b.start|date:"j/n" }} · {{ b.start|time:"g:i A" }}</span><span>{{ b.stadium.name }}</span><small class="muted">{{ b.get_status_display }}</small></a>
+      {% endfor %}
+    </article>
+    {% endif %}
+
+    <article class="card">
+      <div class="card__head"><h2 class="card__title">آخر الإشعارات</h2><a class="link-arrow" href="{% url 'notifications:center' %}">الكل ←</a></div>
+      {% for n in recent_notes %}
+        <a class="mini-row" href="{{ n.url|default:'#' }}"><span aria-hidden="true">{{ n.icon }}</span><span>{% if not n.is_read %}<b>{{ n.title }}</b>{% else %}{{ n.title }}{% endif %}</span><small class="muted">{{ n.created_at|timesince }}</small></a>
+      {% empty %}
+        <p class="muted">ما فيه إشعارات.</p>
+      {% endfor %}
+    </article>
+
     <article class="card p-quick">
       <h2 class="card__title">بسرعة</h2>
-      <a href="{% url 'matches:choose' %}">⚽ افتح مباراة من حجزك</a>
-      <a href="{% url 'teams:create' %}">◉ أسس فريق</a>
-      <a href="{% url 'tournaments:list' %}">♜ سجّل فريقك في بطولة</a>
+      <a href="{% url 'stadiums:list' %}">▣ لقّ ملعب</a>
+      <a href="{% url 'matches:list' %}">⚽ لقّ مباراة</a>
+      <a href="{% url 'matches:choose' %}">✚ افتح مباراة من حجزك</a>
+      <a href="{% url 'bookings:mine' %}">▦ حجوزاتي</a>
+      <a href="{% url 'player:passport' %}">▣ جواز اللاعب</a>
+      <a href="{% url 'teams:discover' %}">◉ استكشف الفرق</a>
+      <a href="{% url 'tournaments:list' %}">♜ البطولات</a>
       <a href="{% url 'assistant:chat' %}" data-ai-open>✺ اسأل المساعد الذكي</a>
-      <a href="{% url 'player:passport' %}">▣ شارك جواز اللاعب</a>
     </article>
   </aside>
 </div>

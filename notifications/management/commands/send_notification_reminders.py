@@ -15,11 +15,14 @@ class Command(BaseCommand):
         from tournaments import services as tournament_services
 
         cups = tournament_services.run_scheduled()
+        from player import achievements
+
+        unlocked = achievements.sync_recent()
         from market import services as market_services
 
         bookings = market_services.send_reminders()
         self.stdout.write(f"reminders sent: {reminders}; matches checked for results: {results}; professional job reminders: {jobs}; "
-                          f"marketplace booking reminders: {bookings}")
+                          f"marketplace booking reminders: {bookings}; achievements unlocked: {unlocked}")
         self.stdout.write(f"tournaments: registrations closed {cups['closed']}; closing tomorrow {cups['closing']}; "
                           f"game reminders {cups['reminded']}")
         problem = push.config_problem()
