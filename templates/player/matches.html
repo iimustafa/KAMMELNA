@@ -1,0 +1,61 @@
+{% extends "player/base.html" %}
+
+{% block title %}مبارياتي | كملنا{% endblock %}
+
+{% block panel %}
+<div class="o-head">
+  <div>
+    <h1 class="d o-title">مبارياتي</h1>
+    <p class="muted">المباريات المفتوحة اللي انضممت لها ومباريات فرقك في البطولات.</p>
+  </div>
+  <a class="btn" href="{% url 'matches:list' %}">ابحث عن مباراة</a>
+</div>
+
+<nav class="tabs" aria-label="نوع المباريات">
+  {% for key, label in tabs.items %}<a href="?show={{ key }}" class="{% if show == key %}is-on{% endif %}">{{ label }}</a>{% endfor %}
+</nav>
+
+{% if page.object_list %}
+  <div class="b-list">
+    {% for row in page.object_list %}
+      {% if show == "completed" %}
+        <a class="b-row" href="{{ row.url }}">
+          <span class="b-row__date"><b class="num">{{ row.when|date:"j" }}</b><small>{{ row.when|date:"M" }}</small></span>
+          <span class="b-row__main">
+            <b>{% if row.kind == "tournament" %}{{ row.my_team }} <span class="num">{{ row.score }}</span> {{ row.opponent }}{% else %}{{ row.title }}{% endif %}</b>
+            <small class="muted">{% if row.kind == "tournament" %}{{ row.title }}{% if row.penalties %} · {{ row.penalties }}{% endif %}{% else %}مباراة مفتوحة{% if row.my_team %} · {{ row.my_team }}{% endif %} · ما تُسجَّل لها نتيجة{% endif %}{% if row.place %} · {{ row.place }}{% endif %}</small>
+            <small class="muted">
+              {% if row.kind == "tournament" %}<span class="num">{{ row.goals }}</span> هدف · <span class="num">{{ row.assists }}</span> صناعة{% if row.yellow %} · 🟨 <span class="num">{{ row.yellow }}</span>{% endif %}{% if row.red %} · 🟥{% endif %} · {% endif %}
+              {% if row.rating is not None %}تقييمك <span class="num">{{ row.rating }}</span>{% else %}بدون تقييم{% endif %}
+            </small>
+          </span>
+          <span class="row-actions">
+            {% if row.result %}<span class="tag {% if row.result == 'win' %}tag--mint{% elif row.result == 'loss' %}status--cancelled{% else %}tag--dark{% endif %}">{{ row.result_label }}</span>{% endif %}
+            {% if row.mvp %}<span class="tag status--pending">MVP</span>{% endif %}
+            {% if row.absent %}<span class="tag status--no_show">غياب</span>{% endif %}
+          </span>
+        </a>
+      {% else %}
+        <a class="b-row" href="{{ row.url }}">
+          <span class="b-row__date">{% if row.when %}<b class="num">{{ row.when|date:"j" }}</b><small>{{ row.when|date:"M" }}</small>{% else %}<b>؟</b><small>يتحدد</small>{% endif %}</span>
+          <span class="b-row__main">
+            <b>{% if row.kind == "tournament" %}{{ row.my_team }} × {{ row.opponent }}{% else %}{{ row.title }}{% endif %}</b>
+            <small class="muted">{% if row.kind == "tournament" %}{{ row.title }}{% else %}مباراة مفتوحة{% endif %}{% if row.when %} · {{ row.when|date:"l" }} <span class="num">{{ row.when|time:"g:i A" }}</span>{% endif %}{% if row.place %} · {{ row.place }}{% endif %}</small>
+            {% if row.reason %}<small class="muted">السبب: {{ row.reason }}</small>{% endif %}
+          </span>
+          <span class="tag {% if show == 'cancelled' %}status--cancelled{% elif 'الانتظار' in row.status_label %}tag--dark{% else %}status--upcoming{% endif %}">{{ row.status_label }}</span>
+        </a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="empty-box">
+    <h2>{% if show == "upcoming" %}ما عندك مباريات جاية{% elif show == "completed" %}ما لعبت مباريات للحين{% else %}ما عندك مباريات ملغية{% endif %}</h2>
+    {% if show != "cancelled" %}
+      <p class="muted">انضم لمباراة مفتوحة قريبة منك، أو سجّل فريقك في بطولة.</p>
+      <div class="row-actions"><a class="btn" href="{% url 'matches:list' %}">المباريات</a><a class="btn btn--ghost" href="{% url 'tournaments:list' %}">البطولات</a></div>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

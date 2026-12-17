@@ -3,7 +3,8 @@
 {% block title %}جواز اللاعب: {{ person.get_full_name|default:person.username }} | كملنا{% endblock %}
 {% block head %}
 <meta property="og:title" content="جواز اللاعب: {{ person.get_full_name|default:person.username }} | كملنا">
-<meta property="og:description" content="{{ stats.played }} مباراة · {{ stats.mvp }} MVP{% if stats.rating is not None %} · تقييم {{ stats.rating }}{% endif %}">
+{% if access.stats %}<meta property="og:description" content="{{ stats.played }} مباراة · {{ stats.mvp }} MVP{% if stats.rating is not None %} · تقييم {{ stats.rating }}{% endif %}">{% endif %}
+{% if not access.is_me %}<meta name="robots" content="noindex">{% endif %}
 {% endblock %}
 
 {% block panel %}
@@ -11,77 +12,162 @@
 <article class="passport-card" aria-label="جواز اللاعب">
   <header class="passport-card__head">
     <span class="passport-card__brand">KAMMELNA <small>PLAYER PASSPORT</small></span>
-    <span class="tag tag--mint">جواز اللاعب</span>
+    <span class="tag tag--mint">{% if membership %}<span class="num" dir="ltr">{{ membership.serial }}</span>{% else %}جواز اللاعب{% endif %}</span>
   </header>
   <div class="passport-card__id">
     {% if p.avatar %}<img class="avatar avatar--xl" src="{{ p.avatar.url }}" alt="صورة {{ person }}">{% else %}<span class="avatar avatar--xl">{{ person.initials }}</span>{% endif %}
     <div>
       <h1 class="d">{{ person.get_full_name|default:person.username }}</h1>
-      <p class="muted"><span dir="ltr">@{{ person.username }}</span>{% if p.city %} · {{ p.city }}{% endif %}</p>
+      <p class="muted"><span dir="ltr">@{{ person.username }}</span>{% if p.city %} · {{ p.city }}{% endif %} · كرة القدم</p>
       <ul class="chips">
         {% if p.position %}<li>{{ p.get_position_display }}</li>{% endif %}
         {% if p.preferred_foot %}<li>القدم: {{ p.get_preferred_foot_display }}</li>{% endif %}
         <li>المستوى <span class="num">{{ p.skill_level }}/5</span></li>
+        {% if access.teams and current_teams %}<li>{{ current_teams.0.team.name }}</li>{% endif %}
       </ul>
     </div>
   </div>
+  {% if access.stats %}
   <dl class="passport-card__stats">
     <div><dt>المباريات</dt><dd class="num">{{ stats.played }}</dd></div>
     <div><dt>مرات MVP</dt><dd class="num">{{ stats.mvp }}</dd></div>
     <div><dt>متوسط التقييم</dt><dd class="num">{% if stats.rating is not None %}{{ stats.rating }}{% else %}—{% endif %}</dd><small class="muted">{% if stats.ratings_count %}{{ stats.ratings_count }} تقييم{% else %}لا تقييمات{% endif %}</small></div>
     <div><dt>معدل الحضور</dt><dd class="num">{% if stats.attendance is not None %}{{ stats.attendance }}%{% else %}—{% endif %}</dd></div>
   </dl>
+  {% endif %}
   <footer class="passport-card__foot">
     <span class="muted">عضو من {{ person.date_joined|date:"F Y" }}</span>
     <div class="row-actions">
       <button type="button" class="btn btn--sm" data-share="{{ share_url }}" data-share-title="جواز اللاعب: {{ person.get_full_name|default:person.username }}">شارك الجواز</button>
-      {% if is_me %}<a class="btn btn--ghost btn--sm" href="{% url 'accounts:profile_edit' %}">عدّل بياناتك</a>{% endif %}
+      {% if is_me %}
+        <a class="btn btn--ghost btn--sm" href="{% url 'accounts:profile_edit' %}">عدّل بياناتك</a>
+        <a class="btn btn--ghost btn--sm" href="{% url 'player:settings' %}#passport-privacy">خصوصية الجواز</a>
+      {% endif %}
     </div>
     <small class="share-note" data-share-note role="status" hidden>انسخ الرابط: <span dir="ltr">{{ share_url }}</span></small>
   </footer>
 </article>
 
+{% if is_me %}<p class="field__help">الجواز يظهر {% if p.passport_visibility == "private" %}لك بس{% elif p.passport_visibility == "members" %}للمسجّلين في كملنا بس{% else %}لأي أحد معه الرابط{% endif %}. تقدر تغيّر هذا وتخفي أجزاء منه من «خصوصية الجواز».</p>{% endif %}
+
 {% if wallet %}{% include "wallet/_section.html" %}{% endif %}
 
-<div class="o-grid">
-  <section class="card">
-    <h2 class="card__title">الإنجازات والشارات</h2>
-    <ul class="badges">
-      {% for b in badges %}
-        <li class="badge{% if b.earned %} is-earned{% endif %}" title="{{ b.how }}">
-          <span class="badge__icon" aria-hidden="true">{{ b.icon }}</span>
-          <b>{{ b.name }}</b>
-          <small class="muted">{% if b.earned %}محققة{% else %}{{ b.how }}{% endif %}</small>
-        </li>
+{% if p.bio %}
+<section class="card">
+  <h2 class="card__title">نبذة</h2>
+  <p>{{ p.bio|linebreaksbr }}</p>
+</section>
+{% endif %}
+
+{% if access.stats %}
+<section class="card" aria-labelledby="perf">
+  <div class="card__head"><h2 class="card__title" id="perf">الأداء{% if p.position %} كـ{{ p.get_position_display }}{% endif %}</h2></div>
+  <dl class="pstats pstats--4">
+    {% for card in focus %}
+      <div><dt>{{ card.label }}</dt><dd class="num">{% if card.value is not None %}{{ card.value }}{% else %}—{% endif %}</dd>{% if card.note %}<small class="muted">{{ card.note }}</small>{% endif %}</div>
+    {% endfor %}
+  </dl>
+  {% if record.tracked %}
+    <h3 class="sub">مباريات البطولات</h3>
+    <dl class="pstats pstats--4">
+      <div><dt>لعب</dt><dd class="num">{{ record.games }}</dd></div>
+      <div><dt>فاز · تعادل · خسر</dt><dd class="num">{{ record.won }} · {{ record.drawn }} · {{ record.lost }}</dd></div>
+      <div><dt>أهداف · صناعة</dt><dd class="num">{{ record.goals }} · {{ record.assists }}</dd></div>
+      <div><dt>بطولات</dt><dd class="num">{{ record.tournaments }}</dd>{% if stats.titles %}<small class="muted">بطل <span class="num">{{ stats.titles }}</span> مرة</small>{% endif %}</div>
+    </dl>
+    {% if record.form %}
+      <p class="form-line">آخر النتائج:
+        {% for r in record.form %}<span class="tag tag--xs {% if r == 'win' %}tag--mint{% elif r == 'loss' %}status--cancelled{% else %}tag--dark{% endif %}">{% if r == 'win' %}ف{% elif r == 'loss' %}خ{% else %}ت{% endif %}</span>{% endfor %}
+      </p>
+    {% endif %}
+  {% else %}
+    <p class="field__help">الأهداف والصناعة والفوز والخسارة تنحسب من مباريات البطولات اللي يعتمد المنظم نتيجتها. المباريات المفتوحة ما تسجّل نتيجة، فما نعرض لها أرقام.</p>
+  {% endif %}
+
+  {% if rating_trend|length >= 2 %}
+    <h3 class="sub">التقييم شهر بشهر</h3>
+    <ul class="trend" aria-label="متوسط التقييم لكل شهر">
+      {% for m in rating_trend %}
+        <li><span>{{ m.month|date:"M Y" }}</span><span class="trend__bar" style="--w: {{ m.pct }}%"></span><b class="num">{{ m.avg }}</b><small class="muted"><span class="num">{{ m.count }}</span> تقييم</small></li>
       {% endfor %}
     </ul>
-  </section>
+  {% endif %}
 
+  {% if by_tournament %}
+    <h3 class="sub">حسب البطولة</h3>
+    {% for row in by_tournament %}
+      <a class="mini-row" href="{{ row.tournament.get_absolute_url }}">
+        <span>{% if row.finish == "champion" %}🏆{% elif row.finish == "runner_up" %}🥈{% else %}♜{% endif %}</span>
+        <span>{{ row.tournament }}</span>
+        <small class="muted"><span class="num">{{ row.games }}</span> مباراة · <span class="num">{{ row.goals }}</span> هدف · <span class="num">{{ row.assists }}</span> صناعة{% if row.finish == "champion" %} · البطل{% elif row.finish == "runner_up" %} · الوصيف{% endif %}</small>
+      </a>
+    {% endfor %}
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="o-grid">
+  {% if access.achievements %}
+  <section class="card" id="achievements">
+    <div class="card__head"><h2 class="card__title">الإنجازات</h2><span class="muted"><span class="num">{{ earned_count }}</span> من <span class="num">{{ achievements|length }}</span></span></div>
+    <ul class="badges">
+      {% for a in achievements %}
+        {% if a.earned or is_me %}
+        <li class="badge{% if a.earned %} is-earned{% endif %}" title="{{ a.rule.how }}">
+          <span class="badge__icon" aria-hidden="true">{{ a.rule.icon }}</span>
+          <b>{{ a.rule.name }}</b>
+          <small class="muted">{% if a.earned %}{{ a.at|date:"j F Y" }}{% else %}{{ a.rule.how }}{% endif %}</small>
+        </li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+    {% if not earned_count and not is_me %}<p class="muted">ما فتح إنجازات للحين.</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if access.history %}
   <section class="card">
-    <h2 class="card__title">سجل المشاركات</h2>
-    {% for row in history %}
-      <a class="mini-row" href="{{ row.url }}">
-        <span class="num">{{ row.start|date:"j/n/Y" }}</span>
-        <span>{{ row.title }}{% if row.absent %} <span class="tag tag--xs status--no_show">غياب</span>{% endif %}</span>
-        <small class="muted">{{ row.kind }} · {{ row.place.name }}</small>
+    <div class="card__head"><h2 class="card__title">آخر المباريات</h2>{% if is_me %}<a class="link-arrow" href="{% url 'player:matches' %}?show=completed">كل مبارياتي ←</a>{% endif %}</div>
+    {% for g in history %}
+      <a class="mini-row" href="{{ g.url }}">
+        <span class="num">{{ g.when|date:"j/n/Y" }}</span>
+        <span>{% if g.kind == "tournament" %}{{ g.my_team }} <span class="num">{{ g.score }}</span> {{ g.opponent }}{% else %}{{ g.title }}{% endif %}
+          {% if g.result %}<span class="tag tag--xs {% if g.result == 'win' %}tag--mint{% elif g.result == 'loss' %}status--cancelled{% else %}tag--dark{% endif %}">{{ g.result_label }}</span>{% endif %}
+          {% if g.mvp %}<span class="tag tag--xs status--pending">MVP</span>{% endif %}
+          {% if g.absent %}<span class="tag tag--xs status--no_show">غياب</span>{% endif %}</span>
+        <small class="muted">{% if g.kind == "tournament" %}{{ g.title }}{% if g.goals %} · <span class="num">{{ g.goals }}</span> هدف{% endif %}{% if g.assists %} · <span class="num">{{ g.assists }}</span> صناعة{% endif %}{% else %}مباراة مفتوحة{% if g.place %} · {{ g.place }}{% endif %}{% endif %}{% if g.rating is not None %} · تقييم <span class="num">{{ g.rating }}</span>{% endif %}</small>
       </a>
     {% empty %}
-      <p class="muted">ما فيه مشاركات للحين.</p>
+      <p class="muted">ما فيه مباريات منتهية للحين.</p>
     {% endfor %}
-    {% if mvp_matches %}
-      <h3 class="sub">جوائز أفضل لاعب</h3>
-      {% for match in mvp_matches %}
-        <a class="mini-row" href="{{ match.get_absolute_url }}"><span>♛</span><span>{{ match.display_title }}</span><small class="muted">{{ match.start|date:"j F Y" }}</small></a>
-      {% endfor %}
-    {% endif %}
   </section>
+  {% endif %}
 </div>
 
+{% if access.history and timeline %}
+<section class="card">
+  <h2 class="card__title">المسيرة</h2>
+  <ol class="journey">
+    {% for item in timeline %}
+      <li><span class="journey__icon" aria-hidden="true">{{ item.icon }}</span>
+        <span>{% if item.url %}<a href="{{ item.url }}">{{ item.text }}</a>{% else %}{{ item.text }}{% endif %}</span>
+        <small class="muted num">{{ item.when|date:"j/n/Y" }}</small></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{% if access.teams %}
 <section class="card">
   <h2 class="card__title">الفرق</h2>
   <div class="chips chips--lg">
-    {% for m in teams %}<a class="chip-link" href="{{ m.team.get_absolute_url }}">{{ m.team.name }}{% if m.team.captain_id == person.pk %} · القائد{% endif %}</a>{% empty %}<span class="muted">مو في أي فريق للحين.</span>{% endfor %}
+    {% for m in current_teams %}<a class="chip-link" href="{{ m.team.get_absolute_url }}">{{ m.team.name }}{% if m.role == "captain" %} · القائد{% elif m.role == "vice" %} · نائب القائد{% endif %}</a>{% empty %}<span class="muted">مو في أي فريق للحين.</span>{% endfor %}
   </div>
+  {% if past_teams %}
+    <h3 class="sub">فرق لعب لها قبل</h3>
+    <div class="chips">{% for team in past_teams %}<a class="chip-link" href="{{ team.get_absolute_url }}">{{ team.name }}</a>{% endfor %}</div>
+  {% endif %}
 </section>
+{% endif %}
 {% endwith %}
 {% endblock %}

@@ -345,7 +345,8 @@ Players sign in with their phone number (the field starts with 🇸🇦 +966) or
 | Teams: create, invite, join, captain, history, AI team balancer | `/teams/` |
 | Tournaments: register a team, rules, schedule, results, knockout bracket | `/tournaments/` |
 | Sports marketplace: photographers, referees, commentators, kit designers | `/market/` |
-| Player passport (public, shareable) | `/p/<username>/` |
+| Player passport (privacy settings in `/me/settings/`) | `/p/<username>/` |
+| My matches: upcoming, completed, cancelled | `/me/matches/` |
 | AI assistant | `/assistant/` |
 | Notifications and settings | `/me/notifications/`, `/me/settings/` |
 
@@ -988,6 +989,148 @@ They cover:
 
 ---
 
+## 👤 Player Experience & Dashboard (Phase 7)
+
+Phase 7 extends what was already there. The passport (`/p/<username>/`), the wallet card, the notification centre
+and the per-role dashboards for organizers, providers, stadium owners and scouts existed before and are reused.
+Nothing is duplicated.
+
+| Page | URL |
+|---|---|
+| Player passport: identity, performance, achievements, latest games, journey, teams | `/p/<username>/` |
+| My matches: upcoming, completed, cancelled (open matches and tournament games) | `/me/matches/` |
+| Passport privacy | `/me/settings/#passport-privacy` |
+| Activity centre (read/unread, categories, pagination) | `/notifications/` |
+
+### Player Passport
+
+- **Identity:** photo, name, the random membership number from the wallet (`KM-XXXXXXXX`, never the database
+  id), city, sport, position, foot, level, current team, member since and bio. The player edits all of these from
+  «عدّل بياناتك».
+- **Not shown:** verification status and height. KAMMELNA has no player verification and doesn't record height.
+- **QR identity:** the existing wallet card is reused. Its QR opens the passport, and the player can retire the
+  old card link. The QR opens only the public passport, so it never carries private data.
+- **Code:** `player/views.py` (`passport`), `player/journey.py` (data), `player/privacy.py` (access),
+  `templates/player/passport.html`.
+
+### Privacy (`player/privacy.py`)
+
+`accounts.Profile` stores the player's settings: `passport_visibility` (public, members or private) plus
+`show_stats`, `show_history`, `show_achievements` and `show_teams`. The rules:
+
+- The player and staff see everything. Everyone else sees what those settings allow.
+- A minor's passport is never public: at most members see it, whatever is chosen.
+- Scouts also need the player's scouting consent (`scouting.policy`). Without it they get nothing, and stats
+  follow the scout setting too.
+- Phone, email, date of birth, bookings and upcoming match places never appear.
+- `/accounts/u/<username>/` for a player now redirects to the passport, so the settings can't be bypassed.
+
+### Statistics (`player/journey.py`)
+
+All numbers come from real records:
+
+- **Open matches:** KAMMELNA records who joined and attended, ratings and MVP votes, but **no score**. Open
+  matches never get wins, goals or assists, not even as zero.
+- **Tournament games** (organizer-confirmed): wins, draws and losses are decided by the score. A level score
+  decided on penalties counts as a draw, and the shoot-out is shown next to it.
+- **Tournament events:** goals (own goals don't count), assists, cards, clean sheets and fixture MVPs.
+- **Linked games:** a tournament game linked to an open match is counted **once**, with the match's ratings and
+  MVP attached.
+- **Played:** attended open matches, played stadium bookings (as before), and tournament games not already
+  counted.
+- **MVP:** open-match MVP results after voting closes, plus tournament fixture MVPs, never the same game twice.
+- **Untracked numbers:** a number with no data shows «—» with a note («تنحسب من مباريات البطولات بس»), never 0.
+- **Position focus:** each position highlights different numbers. Forwards: goals, assists, MVP, played.
+  Midfielders: assists, goals, played, rating. Defenders: played, win rate, clean sheets, rating. Goalkeepers:
+  played, clean sheets, win rate, rating.
+- **Also on the passport:** the rating per month (shown only with two or more months of data), per-tournament
+  numbers and how far the team went, and the last five results.
+- **Wallet card:** shows the same numbers as the passport.
+- **Cost:** figures are computed per request with aggregate queries. Tournament games load in a fixed number of
+  queries however many there are (there's a test for this).
+
+### Achievements (`player/achievements.py`, model `player.Achievement`)
+
+Each rule has a key, an icon, a name, how to earn it, and a function that returns **when** it was earned from
+recorded facts. To add an achievement, add one `Rule`.
+
+| Achievement | Earned when |
+|---|---|
+| First match | Played 1 game |
+| ٥ / ١٠ / ٢٠ / ٥٠ مباراة | Played 5, 10, 20 or 50 games |
+| First win | Won a tournament game |
+| First goal | Scored in a tournament game |
+| Hat-trick | Scored 3 goals in one tournament game |
+| أفضل لاعب | Won an MVP award |
+| نجم الملاعب | Won 5 MVP awards |
+| مستوى عالي | Average rating of 4.5 or more, from at least 5 ratings |
+| ملتزم | 100% attendance over at least 5 games |
+| Tournament champion | The player's team won a tournament |
+| Tournament runner-up | The player's team lost a final |
+| Top scorer | Most goals in a finished tournament (ties share it) |
+| Team player | Joined a team |
+| Captain | Became a team captain |
+| منظم | Organized 3 matches |
+
+- **Storage:** one row per player and key (unique constraint). The date is the date of the event: the match,
+  the result or the final.
+- **When awarded:** after an MVP result, after every confirmed tournament result (everyone in the tournament
+  when it finishes), on the scheduled `send_notification_reminders` run (players with recent activity), and when
+  the player opens their dashboard or passport.
+- **Notification:** «إنجاز جديد يا بطل! 🏆 / فتحت إنجاز {name}. كفو عليك!», or «إنجاز جديد في سجلّك! 🏆» for
+  top scorer.
+  - Sent after commit, once per achievement (dedup key), and only when earned within `ACHIEVEMENT_NOTIFY_DAYS`
+    (14). An old account's history is recorded quietly.
+  - Champion, runner-up and first MVP get no extra notification, because the tournament or MVP notification
+    already announces them.
+  - Uses the «أدائي» category, so the player's preferences apply. A failed notification never undoes the award.
+- Others see only earned achievements, and only if the player shows them.
+
+### Match history and journey
+
+- **`/me/matches/`** has three tabs, 12 rows a page.
+  - **Upcoming:** open matches joined or waited for, with the waiting-list position, and the player's team
+    fixtures.
+  - **Completed:** score, result, goals, assists, cards, rating, MVP, absence.
+  - **Cancelled:** with the reason.
+- Rows link to the existing match or fixture page. There is no second match system.
+- **The journey on the passport:** games, first game in each tournament, MVP awards, teams joined and
+  achievements, newest first. Only real events, and only when history is shown.
+
+### Dashboards
+
+- **Player (`/me/`):** the existing home, plus goals, latest results, achievements, upcoming bookings, the latest
+  notifications and more quick actions. It also adapts to what the player does:
+  - Matches they organize: players joined, waiting list, links to check-in and team split.
+  - Teams they captain or vice-captain: members, pending invites, team dashboard.
+- **Other roles keep their existing dashboards:** organizer, provider (incoming requests, listings, reviews),
+  stadium owner and scout (watchlists, notes, contact requests, trial invitations).
+- **Multiple roles:** KAMMELNA accounts have one main role, so «multiple roles» means a player who also captains
+  teams or organizes matches. The dashboard shows those sections from the player's real records. Notifications
+  are decided per category by `notifications.categories.relevant`, never by the page being viewed.
+- **Django Admin** is unchanged. `Achievement` is registered there (read-mostly).
+
+### Not built, and why
+
+- **Player verification and height:** not collected on KAMMELNA.
+- **Scores for open matches:** not recorded, so no win/draw/loss or goals from open matches.
+- **Personal-record notifications («مستواك في تصاعد»):** not added yet.
+- **«جهّز حذاءك» match reminders:** already existed (`routing.reminders`) and are unchanged.
+- **Apple and Google Wallet passes:** not integrated. The home-screen card works without them (see «Digital
+  Player Passport»).
+
+### Migrations, commands and tests
+
+```bash
+python manage.py migrate        # accounts.0007_passport_privacy, notifications.0006_achievement_kind, player.0001_achievements
+python manage.py send_notification_reminders   # also awards achievements for recent activity (cron, every 15 minutes)
+python manage.py test player accounts wallet
+```
+
+There are no new environment variables. `ACHIEVEMENT_NOTIFY_DAYS` is optional and defaults to 14.
+
+---
+
 ## 🤝 Contributing & Team Collaboration
 
 KAMMELNA is developed collaboratively using GitHub.
@@ -1147,11 +1290,11 @@ Our roadmap outlines the development journey of **KAMMELNA**, from building the 
 - [x] Build the interactive jersey customizer.
 
 ### 👤 Phase 7 — Player Experience & Dashboard
-- [ ] Build the digital Player Passport.
-- [ ] Display player statistics and achievements.
-- [ ] Show match history and performance.
-- [ ] Create personalized user dashboards.
-- [ ] Add activity summaries and notifications.
+- [x] Build the digital Player Passport.
+- [x] Display player statistics and achievements.
+- [x] Show match history and performance.
+- [x] Create personalized user dashboards.
+- [x] Add activity summaries and notifications.
 
 ### 🚀 Phase 8 — Testing & Final Release
 - [ ] Test authentication and permissions.

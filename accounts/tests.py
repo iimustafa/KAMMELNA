@@ -160,9 +160,9 @@ class ProfileViewTests(TestCase):
         self.assertRedirects(response, f"{reverse('accounts:login')}?next={reverse('accounts:profile')}")
 
     def test_public_profile(self):
+        # A player's public page is the passport, which applies their privacy settings.
         response = self.client.get(reverse("accounts:public_profile", args=["ali"]))
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(response.context["is_owner"])
+        self.assertRedirects(response, reverse("passport", args=["ali"]))
 
     def test_inactive_profile_hidden(self):
         self.user.is_active = False

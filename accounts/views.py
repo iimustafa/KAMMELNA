@@ -132,6 +132,14 @@ class PublicProfileView(DetailView):
             raise Http404("صفحة الكشّاف مو عامة.")  # scouts reach players through requests, not public pages
         return person
 
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        person = self.object
+        if request.user != person and not (person.is_stadium_owner or person.is_scout or person.has_own_desk):
+            # A player's public page is the passport, which applies the player's privacy settings.
+            return redirect("passport", username=person.username)
+        return self.render_to_response(self.get_context_data(object=person))
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["is_owner"] = self.request.user == self.object

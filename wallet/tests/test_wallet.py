@@ -157,3 +157,42 @@ class HomeScreenCardTests(WalletCase):
         scout = User.objects.create_user("w_scout2", "w_scout2@test.local", "pw-123456", role=User.Role.SCOUT)
         record = WalletPass.objects.create(user=scout)
         self.assertEqual(self.client.get(reverse("wallet:card", args=[record.serial, record.card_key])).status_code, 404)
+
+
+class CardQrTests(WalletCase):
+    """Scanning the code on the card opens the card itself, not the player's passport."""
+
+    def test_card_code_opens_the_same_card(self):
+        import segno
+
+        record = data.membership(self.player)
+        path = reverse("wallet:card", args=[record.serial, record.card_key])
+        response = self.client.get(path, HTTP_HOST="localhost:8000")
+        self.assertEqual(response.status_code, 200)
+        expected = segno.make(f"http://localhost:8000{path}", error="m").svg_data_uri(dark="#111018", light="#ffffff", border=2)
+        self.assertEqual(response.context["qr"], expected)
+        passport = segno.make(data.content(self.player, record).passport_url, error="m").svg_data_uri(
+            dark="#111018", light="#ffffff", border=2)
+        self.assertNotEqual(response.context["qr"], passport)
+
+    def test_preview_on_the_passport_page_uses_the_card_link(self):
+        import segno
+
+        panel = services.panel(self.player)
+        expected = segno.make(services.card_url(panel["record"]), error="m").svg_data_uri(dark="#ffffff", light=None, border=0)
+        self.assertEqual(panel["qr"], expected)
+
+    def test_retired_card_link_stops_working(self):
+        record = data.membership(self.player)
+        old = reverse("wallet:card", args=[record.serial, record.card_key])
+        services.reset_card_key(self.player)
+        self.assertEqual(self.client.get(old).status_code, 404)
+
+    def test_site_address_keeps_https_behind_a_tunnel(self):
+        from django.test import RequestFactory, override_settings
+
+        with override_settings(SITE_URL="https://localhost:8000"):
+            request = RequestFactory().get("/x/", HTTP_HOST="localhost:8000")
+            self.assertEqual(services.link_here(request, "/wallet/card/a/b/"), "https://localhost:8000/wallet/card/a/b/")
+            other = RequestFactory().get("/x/", HTTP_HOST="127.0.0.1")
+            self.assertEqual(services.link_here(other, "/c/"), "http://127.0.0.1/c/")

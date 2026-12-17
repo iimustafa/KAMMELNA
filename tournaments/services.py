@@ -524,6 +524,7 @@ def save_result(fixture, *, by, home_score, away_score, home_penalties=None, awa
             _confirm(fixture, by)
     if confirm:
         after_commit(lambda: notices.result_confirmed(fixture))
+    after_commit(lambda: _award_achievements(fixture))
     return fixture
 
 
@@ -543,6 +544,7 @@ def confirm_result(fixture, *, by):
             raise TournamentError("النتيجة تعادل: سجّل نتيجة الترجيح أول.")
         _confirm(fixture, by)
     after_commit(lambda: notices.result_confirmed(fixture))
+    after_commit(lambda: _award_achievements(fixture))
     return fixture
 
 
@@ -575,7 +577,28 @@ def award_walkover(fixture, *, by, side, note=""):
         _confirm(fixture, by, winner=fixture.home if side == "home" else fixture.away)
         log(fixture.tournament, "walkover", by, f"{fixture}: {note}", fixture=fixture.pk, side=side)
     after_commit(lambda: notices.result_confirmed(fixture))
+    after_commit(lambda: _award_achievements(fixture))
     return fixture
+
+
+def _award_achievements(fixture):
+    """After a confirmed result: the players of that game (and everyone in a tournament that just finished) get any
+    achievement it unlocked: first win, goals, hat-trick, champion, runner-up, top scorer."""
+    from accounts.models import User
+    from player.achievements import sync_safely
+
+    if fixture.tournament.status == Status.FINISHED:
+        ids = Appearance.objects.filter(fixture__tournament=fixture.tournament).values("player_id")
+        ids = set(ids.values_list("player_id", flat=True)) | set(_team_members_ids(fixture.home, fixture.away))
+    else:
+        ids = set(Appearance.objects.filter(fixture=fixture).values_list("player_id", flat=True))
+    sync_safely(User.objects.filter(pk__in=ids))
+
+
+def _team_members_ids(*entries):
+    from teams.models import Membership
+
+    return Membership.objects.filter(team_id__in=[e.team_id for e in entries if e]).values_list("player_id", flat=True)
 
 
 def _winner_of(fixture):

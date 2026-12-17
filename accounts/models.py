@@ -126,6 +126,11 @@ class Profile(models.Model):
         LEFT = "left", "اليسار"
         BOTH = "both", "الثنتين"
 
+    class Visibility(models.TextChoices):
+        PUBLIC = "public", "أي أحد معه الرابط"
+        MEMBERS = "members", "المسجّلين في كملنا بس"
+        PRIVATE = "private", "أنا بس"
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
     avatar = models.ImageField("الصورة الشخصية", upload_to="avatars/", blank=True)
     bio = models.TextField("نبذة", max_length=500, blank=True)
@@ -145,6 +150,14 @@ class Profile(models.Model):
     # Booking status and other important updates (players).
     notify_email = models.BooleanField("وصلني حالة حجوزاتي والتحديثات المهمة على الإيميل", default=True)
     notify_sms = models.BooleanField("وصلني حالة حجوزاتي برسالة نصية على جوالي", default=True)
+    # Who sees the player passport (/p/<username>/), and which parts of it. Scouts have their own settings
+    # (scouting.PlayerPrivacy); a minor's passport is never public, whatever is chosen here.
+    passport_visibility = models.CharField("مين يشوف جوازي", max_length=8, choices=Visibility.choices,
+                                           default=Visibility.PUBLIC)
+    show_stats = models.BooleanField("أظهر أرقامي وإحصائياتي", default=True)
+    show_history = models.BooleanField("أظهر سجل مبارياتي ومسيرتي", default=True)
+    show_achievements = models.BooleanField("أظهر إنجازاتي", default=True)
+    show_teams = models.BooleanField("أظهر فرقي الحالية والسابقة", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

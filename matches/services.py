@@ -383,7 +383,9 @@ def vote_mvp(match, *, voter, nominee, now=None):
 
 
 def announce_mvp(match):
+    winners = []
     for user, votes in match.mvp_winners():
+        winners.append(user)
         notify(
             user, Notification.Kind.MVP, "وحش! أنت نجم المباراة 🏆",
             f"اللاعبين اختاروك MVP في {match.display_title} بـ{votes} صوت.", match.get_absolute_url(),
@@ -391,6 +393,10 @@ def announce_mvp(match):
             email=("فزت بجائزة أفضل لاعب", [f"مبروك! اللاعبين اختاروك أفضل لاعب في {match.display_title} بـ{votes} صوت.",
                                            "الجائزة انضافت لجواز اللاعب حقك."], "شوف جوازك"),
         )
+    if winners:
+        from player.achievements import sync_safely
+
+        sync_safely(winners)
 
 
 def bookable_for_match(user, now=None):

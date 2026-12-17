@@ -4,6 +4,7 @@ home-screen card. The card is drawn from live data on every visit, so it's alway
 import hmac
 
 import segno
+from django.conf import settings
 from django.core import signing
 from django.urls import reverse
 
@@ -20,7 +21,7 @@ def panel(user):
     return {
         "card": content,
         "record": record,
-        "qr": segno.make(content.passport_url, error="m").svg_data_uri(dark="#ffffff", light=None, border=0),
+        "qr": segno.make(card_url(record), error="m").svg_data_uri(dark="#ffffff", light=None, border=0),  # opens the card
         "phone_qr": segno.make(phone_link(user), error="m").svg_data_uri(dark="#ffffff", light=None, border=0),
         "phone_minutes": PHONE_LINK_MINUTES,
         "card_url": card_url(record),
@@ -63,6 +64,17 @@ def device_kind(request):
 
 
 # ---- the home-screen card ----
+
+def link_here(request, path):
+    """The absolute link to ``path`` on the address this page was opened on. Behind a tunnel or proxy Django sees
+    plain http, so when the host is the one in SITE_URL its scheme (https) is used."""
+    from urllib.parse import urlsplit
+
+    site = urlsplit(settings.SITE_URL)
+    if site.netloc and site.netloc == request.get_host():
+        return f"{site.scheme}://{site.netloc}{path}"
+    return request.build_absolute_uri(path)
+
 
 def card_url(record):
     return data.absolute(reverse("wallet:card", args=[record.serial, record.card_key]))
