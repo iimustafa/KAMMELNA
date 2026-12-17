@@ -64,7 +64,9 @@ def card_page(request, serial, key):
     card = data.content(record.user, record)
     return _private(render(request, "wallet/card.html", {
         "card": card, "serial": serial, "key": key,
-        "qr": segno.make(card.passport_url, error="m").svg_data_uri(dark="#111018", light="#ffffff", border=2),
+        # Scanning the card opens this same card (built from the address it was opened on, so it works behind a
+        # tunnel or a custom domain), not the passport.
+        "qr": segno.make(services.link_here(request, request.path), error="m").svg_data_uri(dark="#111018", light="#ffffff", border=2),
         "device": services.device_kind(request),
     }))
 
