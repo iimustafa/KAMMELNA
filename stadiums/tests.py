@@ -100,7 +100,7 @@ class StadiumListTests(TestCase):
         owner = make_user("owner", User.Role.STADIUM_OWNER)
         self.riyadh = make_stadium(owner, name="النخبة", price_per_hour=Decimal("250"), has_parking=True)
         self.jeddah = make_stadium(owner, name="الكورنيش", city="جدة", price_per_hour=Decimal("600"))
-        self.indoor = make_stadium(owner, name="صالة حطين", size=PitchSize.SEVEN, price_per_hour=Decimal("180"), has_lighting=False)
+        self.indoor = make_stadium(owner, name="ملعب حطين", size=PitchSize.SEVEN, price_per_hour=Decimal("180"), has_lighting=False)
         make_stadium(owner, name="مخفي", status=Stadium.Status.PENDING)
         self.url = reverse("stadiums:list")
 
@@ -115,14 +115,14 @@ class StadiumListTests(TestCase):
 
     def test_filters(self):
         self.assertEqual(self.names(city="جدة"), ["الكورنيش"])
-        self.assertEqual(self.names(size="7"), ["صالة حطين"])
-        self.assertEqual(set(self.names(max_price=300)), {"النخبة", "صالة حطين"})
-        self.assertEqual(self.names(q="حطين"), ["صالة حطين"])
+        self.assertEqual(self.names(size="7"), ["ملعب حطين"])
+        self.assertEqual(set(self.names(max_price=300)), {"النخبة", "ملعب حطين"})
+        self.assertEqual(self.names(q="حطين"), ["ملعب حطين"])
         self.assertEqual(self.names(parking="on"), ["النخبة"])
-        self.assertNotIn("صالة حطين", self.names(lighting="on"))
+        self.assertNotIn("ملعب حطين", self.names(lighting="on"))
 
     def test_sorting(self):
-        self.assertEqual(self.names(sort="price"), ["صالة حطين", "النخبة", "الكورنيش"])
+        self.assertEqual(self.names(sort="price"), ["ملعب حطين", "النخبة", "الكورنيش"])
         self.assertEqual(self.names(sort="-price")[0], "الكورنيش")
 
     def test_date_filter_hides_closed_stadiums(self):

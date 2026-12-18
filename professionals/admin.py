@@ -6,6 +6,8 @@ log (LogEntry) through log_change.
 from django.contrib import admin, messages
 from django.utils import timezone
 
+from accounts.adminkit import PrivateFilesAdmin
+
 from . import badges, jobs, referee
 from .models import (
     Album, Assessment, BadgeAward, BadgeDefinition, CommentaryEvent, CommentaryTest, LawVersion, PortfolioCategory,
@@ -61,7 +63,7 @@ class ProfileAdmin(admin.ModelAdmin):
 
 
 @admin.register(Qualification)
-class QualificationAdmin(admin.ModelAdmin):
+class QualificationAdmin(PrivateFilesAdmin):
     list_display = ("title", "issuer", "profile", "status", "created_at")
     list_filter = ("status",)
     readonly_fields = ("reviewed_by", "reviewed_at")
@@ -90,11 +92,17 @@ class AlbumAdmin(admin.ModelAdmin):
 
 
 @admin.register(PortfolioItem)
-class PortfolioItemAdmin(admin.ModelAdmin):
+class PortfolioItemAdmin(PrivateFilesAdmin):
     list_display = ("__str__", "profile", "is_public", "is_hidden_by_staff", "is_archived", "created_at")
     list_filter = ("is_public", "is_hidden_by_staff", "is_archived")
     raw_id_fields = ("profile", "album", "match", "tournament")
-    readonly_fields = ("original", "preview", "thumb", "width", "height")
+    readonly_fields = ("files", "width", "height")
+    exclude = ("original", "preview", "thumb")
+
+    @admin.display(description="الملفات")
+    def files(self, obj):
+        # Private storage has no public URL; the photos open inside the platform after a permission check.
+        return " · ".join(f.name for f in (obj.original, obj.preview, obj.thumb) if f) or "—"
     actions = ["hide", "unhide"]
 
     @admin.action(description="أخفِ الصورة (إشراف أو طلب إزالة)")
@@ -118,7 +126,7 @@ class EventInline(admin.TabularInline):
 
 
 @admin.register(CommentaryTest)
-class CommentaryTestAdmin(admin.ModelAdmin):
+class CommentaryTestAdmin(PrivateFilesAdmin):
     list_display = ("title", "kind", "video_duration", "pass_score", "timeline_verified", "is_active")
     list_filter = ("kind", "is_active", "timeline_verified")
     readonly_fields = ("verified_by", "verified_at")
@@ -145,11 +153,17 @@ class CommentaryTestAdmin(admin.ModelAdmin):
 
 
 @admin.register(Recording)
-class RecordingAdmin(admin.ModelAdmin):
+class RecordingAdmin(PrivateFilesAdmin):
+    search_fields = ("title", "user__username")
     list_display = ("__str__", "user", "test", "duration", "is_published", "created_at")
     list_filter = ("is_published",)
     raw_id_fields = ("user",)
-    readonly_fields = ("audio", "mime", "size", "duration", "video_offset", "consent_at")
+    readonly_fields = ("audio_file", "mime", "size", "duration", "video_offset", "consent_at")
+    exclude = ("audio",)
+
+    @admin.display(description="ملف الصوت")
+    def audio_file(self, obj):
+        return obj.audio.name or "—"  # private: played inside the platform after a permission check
     actions = ["unpublish"]
 
     @admin.action(description="أوقف نشر التسجيل (إشراف)")
@@ -162,6 +176,7 @@ class RecordingAdmin(admin.ModelAdmin):
 
 @admin.register(Assessment)
 class AssessmentAdmin(admin.ModelAdmin):
+    search_fields = ("recording__user__username", "recording__title")
     list_display = ("recording", "test", "status", "overall", "review", "created_at")
     list_filter = ("status", "review", "test")
     readonly_fields = ("recording", "test", "stt_provider", "feedback_provider", "transcript", "words", "features", "events",
@@ -225,7 +240,7 @@ class ChoiceInline(admin.TabularInline):
 
 
 @admin.register(RefereeQuestion)
-class RefereeQuestionAdmin(admin.ModelAdmin):
+class RefereeQuestionAdmin(PrivateFilesAdmin):
     list_display = ("__str__", "topic", "kind", "difficulty", "law_version", "status", "is_ambiguous")
     list_filter = ("status", "kind", "topic", "law_version", "difficulty", "is_ambiguous")
     search_fields = ("prompt", "law_reference")
@@ -268,6 +283,7 @@ class AnswerInline(admin.TabularInline):
 
 @admin.register(RefereeAttempt)
 class RefereeAttemptAdmin(admin.ModelAdmin):
+    search_fields = ("user__username",)
     list_display = ("user", "test", "status", "score", "passed", "review", "started_at")
     list_filter = ("status", "review", "test")
     readonly_fields = ("user", "test", "law_version", "started_at", "deadline", "submitted_at", "completed_at", "score", "passed")
@@ -293,6 +309,7 @@ class BadgeDefinitionAdmin(admin.ModelAdmin):
 
 @admin.register(BadgeAward)
 class BadgeAwardAdmin(admin.ModelAdmin):
+    search_fields = ("user__username",)
     list_display = ("badge", "user", "score", "status", "law_version", "awarded_at", "expires_at")
     list_filter = ("status", "badge")
     readonly_fields = ("user", "badge", "score", "law_version", "assessment", "attempt", "awarded_at", "status")
@@ -304,7 +321,7 @@ class BadgeAwardAdmin(admin.ModelAdmin):
     @admin.action(description="اسحب الشارة")
     def revoke(self, request, queryset):
         for award in queryset:
-            badges.change_status(award, BadgeAward.Status.REVOKED, "سحبتها إدارة كملنا بعد المراجعة.")
+            badges.change_status(award, BadgeAward.Status.REVOKED, "سحبتها إدارة تقسيمة بعد المراجعة.")
             _log(self, request, award, "سحب الشارة")
 
     @admin.action(description="علّمها قديمة")
@@ -316,6 +333,7 @@ class BadgeAwardAdmin(admin.ModelAdmin):
 
 @admin.register(ProRequest)
 class ProRequestAdmin(admin.ModelAdmin):
+    search_fields = ("profile__display_name", "requester__username", "venue")
     list_display = ("__str__", "requester", "status", "starts_at", "created_at")
     list_filter = ("status", "service_type")
     raw_id_fields = ("profile", "requester", "match", "tournament", "cancelled_by")
@@ -323,6 +341,7 @@ class ProRequestAdmin(admin.ModelAdmin):
 
 @admin.register(ProReview)
 class ProReviewAdmin(admin.ModelAdmin):
+    search_fields = ("profile__display_name", "reviewer__username", "comment")
     list_display = ("profile", "reviewer", "rating", "is_hidden", "reported_at", "created_at")
     list_filter = ("is_hidden", "rating")
     readonly_fields = ("request", "profile", "reviewer", "rating", "comment", "report_reason", "reported_at")

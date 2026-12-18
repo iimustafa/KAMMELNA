@@ -17,6 +17,7 @@ from accounts.permissions import role_required
 from bookings.models import Booking
 from notifications import routing
 
+from . import home_data
 from .forms import ClosureForm, PhotoForm, PricingForm, StadiumFilterForm, StadiumForm, WorkingHoursFormSet
 from .models import Closure, PitchSize, Stadium, StadiumPhoto, create_default_hours
 
@@ -271,6 +272,14 @@ def stadium_bookings(request, pk):
     return redirect(f"{reverse('owner:bookings')}?stadium={stadium.pk}")
 
 
+# Homepage video banner: short muted clips under free licences (credits in static/video/CREDITS.md).
+HERO_CLIPS = [
+    {"video": "video/hero-training.mp4", "poster": "video/hero-training.jpg", "label": "تمرين على الملعب"},
+    {"video": "video/hero-match.mp4", "poster": "video/hero-match.jpg", "label": "مباراة على عشب صناعي"},
+    {"video": "video/hero-touch.mp4", "poster": "video/hero-touch.jpg", "label": "لمسة كورة"},
+]
+
+
 def home(request):
     if request.user.is_authenticated and request.user.has_own_desk:
         return redirect("player:home")  # the landing page sells stadium booking, which organizers and providers don't do
@@ -282,4 +291,34 @@ def home(request):
         ],
         "cities": Stadium.objects.public().order_by("city").values_list("city", flat=True).distinct(),
         "sizes": PitchSize.choices,
+        "hero_clips": HERO_CLIPS,
+        "pulse": home_data.pulse(),
+        "live": home_data.live_now(),
+        "results": home_data.latest_results(),
+        "table": home_data.standings(),
+        "board": home_data.city_board(),
+        "role_cards": role_cards(request.user),
     })
+
+
+ROLE_CARDS = [
+    ("player", "player", "اللاعب", "انضم للمباريات، احجز ملعبك، وكوّن جوازك وسجلك.", "img/home/feat-2.jpg", "var(--mint)"),
+    ("owner", "stadium_owner", "مالك الملعب", "اعرض ملعبك، وتابع حجوزاتك ودخلك.", "img/home/role-b.jpg", "var(--vio-2)"),
+    ("organizer", "organizer", "منظّم البطولات", "من التسجيل والقرعة إلى التتويج.", "img/home/feat-3.jpg", "var(--gold)"),
+    ("provider", "provider", "مقدّم الخدمة", "حكم، معلّق، مصوّر أو مصمم أطقم.", "img/home/role-a.jpg", "#FF7AA2"),
+    ("scout", "scout", "كشّاف المواهب", "اكتشف اللاعبين وتابع تطورهم.", "img/home/night.jpg", "#5AB8FF"),
+]
+
+
+def role_cards(user):
+    """The homepage role cards, each saying what a click will do for this visitor."""
+    cards = []
+    for area, role, title, text, image, color in ROLE_CARDS:
+        if not user.is_authenticated:
+            state, action = "guest", "ادخل أو سجّل ←"
+        elif user.role == role:
+            state, action = "mine", "افتح لوحتك ←"
+        else:
+            state, action = "other", "مو لحسابك"
+        cards.append({"area": area, "title": title, "text": text, "image": image, "color": color, "state": state, "action": action})
+    return cards

@@ -1,5 +1,5 @@
 {% extends "player/base.html" %}
-{% block title %}اطلب {{ pro.display_name }} | كملنا{% endblock %}
+{% block title %}اطلب {{ pro.display_name }} | تقسيمة{% endblock %}
 {% block panel %}
 <div class="o-narrow">
   <h1 class="d o-title">اطلب {{ pro.display_name }}</h1>
@@ -13,7 +13,7 @@
     <div class="form__row">{% include "partials/field.html" with field=form.match %}{% include "partials/field.html" with field=form.tournament %}</div>
     {% include "partials/field.html" with field=form.description %}
     <div class="form__row">{% include "partials/field.html" with field=form.agreed_price %}{% include "partials/field.html" with field=form.requester_contact %}</div>
-    <p class="field__help">كملنا ما تستلم الدفع هنا. تتفقون على السعر والدفع مباشرة.</p>
+    <p class="field__help">تقسيمة ما تستلم الدفع هنا. تتفقون على السعر والدفع مباشرة.</p>
     <div class="form__actions"><a class="btn btn--ghost" href="{{ pro.get_absolute_url }}">رجوع</a><button class="btn" type="submit">أرسل الطلب</button></div>
   </form>
 </div>

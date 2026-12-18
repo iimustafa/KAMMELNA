@@ -1,6 +1,6 @@
 {% extends "player/base.html" %}
 
-{% block title %}{{ person.get_full_name|default:person.username }} في السوق الرياضي | كملنا{% endblock %}
+{% block title %}{{ person.get_full_name|default:person.username }} في السوق الرياضي | تقسيمة{% endblock %}
 
 {% block panel %}
 <a class="link-arrow" href="{% url 'market:list' %}">→ السوق الرياضي</a>

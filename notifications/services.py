@@ -53,11 +53,11 @@ def send_email(user, subject, lines, url="", action="", *, always=False):
         return False
     context = {
         "name": user.first_name or user.username, "subject": subject, "lines": lines,
-        "url": absolute(url), "action": action or "افتح كملنا", "site_url": settings.SITE_URL,
+        "url": absolute(url), "action": action or "افتح تقسيمة", "site_url": settings.SITE_URL,
     }
     text = render_to_string("emails/message.txt", context)
     html = render_to_string("emails/message.html", context)
-    message = EmailMultiAlternatives(f"كملنا | {subject}", text, settings.DEFAULT_FROM_EMAIL, [user.email])
+    message = EmailMultiAlternatives(f"تقسيمة | {subject}", text, settings.DEFAULT_FROM_EMAIL, [user.email])
     message.attach_alternative(html, "text/html")
     try:
         message.send()
@@ -133,7 +133,7 @@ def notify(user, kind, title, body="", url="", *, key="", email=None, sms=None, 
             subject, lines, action = (list(email) + [""])[:3]
             send_email(user, subject, lines, url, action)
         if sms and user.phone and wants(user, "sms"):
-            send_sms(user.phone, f"كملنا: {sms}")
+            send_sms(user.phone, f"تقسيمة: {sms}")
 
     transaction.on_commit(deliver)
     return note

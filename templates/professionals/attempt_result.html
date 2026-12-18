@@ -1,5 +1,5 @@
 {% extends "player/base.html" %}
-{% block title %}نتيجة {{ attempt.test }} | كملنا{% endblock %}
+{% block title %}نتيجة {{ attempt.test }} | تقسيمة{% endblock %}
 {% block panel %}
 <div class="o-head">
   <div><h1 class="d o-title">{{ attempt.test }}</h1><span class="muted">{{ attempt.law_version }} · {{ attempt.get_status_display }}</span></div>
@@ -23,7 +23,7 @@
 </div>
 {% endif %}
 
-{% if badges %}<article class="card"><h2 class="card__title">شارات من هالمحاولة</h2>{% for b in badges %}<p>{{ b.badge.icon }} <b>{{ b.badge.name }}</b> <small class="muted">{{ b.get_status_display }}</small></p>{% endfor %}<p class="field__help">شارات تدريبية من كملنا، مو رخص تحكيم رسمية. <a href="{% url 'professionals:badges' %}">تحكّم بظهورها</a>.</p></article>{% endif %}
+{% if badges %}<article class="card"><h2 class="card__title">شارات من هالمحاولة</h2>{% for b in badges %}<p>{{ b.badge.icon }} <b>{{ b.badge.name }}</b> <small class="muted">{{ b.get_status_display }}</small></p>{% endfor %}<p class="field__help">شارات تدريبية من تقسيمة، مو رخص تحكيم رسمية. <a href="{% url 'professionals:badges' %}">تحكّم بظهورها</a>.</p></article>{% endif %}
 
 {% if attempt.status != "grading" %}
 {% for a in answers %}

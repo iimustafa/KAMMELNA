@@ -106,7 +106,7 @@ def booking_cancelled(booking):
         _player(booking, "حصل خير، حجزك انلغى", [
             f"ألغيت حجزك في {booking.stadium} يوم {_when(booking)}، وما عليك ولا هللة.",
             f"رقم الحجز: {booking.reference}",
-            "تبي وقت ثاني؟ الملاعب تنتظرك في كملنا.",
+            "تبي وقت ثاني؟ الملاعب تنتظرك في تقسيمة.",
         ], f"انلغى حجزك {booking.reference} في {booking.stadium} يوم {_when(booking)}.", "احجز وقت ثاني")
         owner, url = _owner(booking, "أحد ألغى حجزه، الموعد صار فاضي", f"{booking.player} ألغى حجز {booking.reference} في {booking.stadium} يوم {_when(booking)}.")
         if _owner_wants(booking, "notify_cancellations"):
@@ -119,7 +119,7 @@ def booking_cancelled(booking):
             f"حقك علينا، إدارة {booking.stadium} ألغت حجزك يوم {_when(booking)}.",
             reason,
             f"رقم الحجز: {booking.reference}",
-            "تقدر تحجز وقت ثاني أو ملعب ثاني من كملنا.",
+            "تقدر تحجز وقت ثاني أو ملعب ثاني من تقسيمة.",
         ], f"الملعب ألغى حجزك {booking.reference} يوم {_when(booking)}. {reason}", "شوف التفاصيل")
 
 
@@ -144,7 +144,7 @@ def attendance_recorded(booking):
         _player(booking, "يعطيك العافية يا كابتن، نورت الملعب 🙌", [
             f"سجّل {booking.stadium} حضورك ودفعك لحجز {_when(booking)}. الحجز الحين مكتمل.",
             "وش رايك بالملعب؟ قيّمه بدقيقة وساعد اللاعبين يختارون.",
-        ], f"اكتمل حجزك {booking.reference} في {booking.stadium}. شكرًا لك! قيّم الملعب من كملنا.", "قيّم الملعب")
+        ], f"اكتمل حجزك {booking.reference} في {booking.stadium}. شكرًا لك! قيّم الملعب من تقسيمة.", "قيّم الملعب")
     else:
         _player(booking, "الملعب سجّلك غايب", [
             f"سجّل {booking.stadium} إنك ما حضرت حجز {_when(booking)}.",

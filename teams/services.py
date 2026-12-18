@@ -22,8 +22,13 @@ class TeamError(Exception):
 
 
 def _check_player_account(user, message="الفرق للاعبين. سجّل بحساب لاعب."):
+    """Only player accounts found, join or get invited to teams; the other account types have their own desks."""
     if user.is_stadium_owner:
         raise TeamError(message)
+    if user.is_scout:
+        raise TeamError("حساب الكشّاف لاكتشاف المواهب، ما ينضم للفرق.")
+    if user.has_own_desk:
+        raise TeamError("الفرق للاعبين. حساب المنظم ومقدم الخدمة يديرون شغلهم من لوحتهم.")
 
 
 def _lock(team):
@@ -123,7 +128,7 @@ def invite(team, *, by, player):
         key=f"team-invite-{item.pk}", event="team.invite",
         details=[("الفريق", team), ("المدينة", team.city), ("القائد", team.captain), ("عدد الأعضاء", team.memberships.count()),
                  ("الرد", "اقبل أو ارفض من صفحة دعواتك.")],
-        email=(f"دعوة لفريق {team}", [f"{by} يدعوك تنضم لفريق {team} في {team.city}.", "تقدر تقبل أو ترفض من صفحة دعواتك في كملنا."], "شوف الدعوة"),
+        email=(f"دعوة لفريق {team}", [f"{by} يدعوك تنضم لفريق {team} في {team.city}.", "تقدر تقبل أو ترفض من صفحة دعواتك في تقسيمة."], "شوف الدعوة"),
     ))
     return item
 

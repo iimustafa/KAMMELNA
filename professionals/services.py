@@ -69,7 +69,7 @@ def add_photos(profile, files, *, album=None, category=None):
         except ValidationError as error:
             raise ProError(error.messages[0]) from error
     start = (profile.items.aggregate(top=Max("order"))["top"] or 0) + 1
-    label = f"{profile.display_name} · كملنا"
+    label = f"{profile.display_name} · تقسيمة"
     items = []
     with transaction.atomic():
         for i, upload in enumerate(files):
@@ -300,7 +300,7 @@ def _announce(user, item):
                key=f"pro-request-{item.pk}-accepted", event="pro.request_accepted",
                details=_facts(item, ("للتواصل", item.profile.contact_info), ("رده", item.professional_note)))
     elif item.status == S.DECLINED:
-        notify(requester, K, f"{item.profile.display_name} اعتذر هالمرة", f"{service} يوم {_when(item.starts_at)}. فيه غيره في طاقم المباريات بكملنا.",
+        notify(requester, K, f"{item.profile.display_name} اعتذر هالمرة", f"{service} يوم {_when(item.starts_at)}. فيه غيره في طاقم المباريات بتقسيمة.",
                url, key=f"pro-request-{item.pk}-declined", event="pro.request_declined",
                details=[("رده", item.professional_note)])
     elif item.status == S.CANCELLED:

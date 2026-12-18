@@ -5,7 +5,7 @@ import re
 from . import catalog
 
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
-MAX_TEXT = {"team_name": 30, "player_name": 14}
+MAX_TEXT = {"team_name": 30, "player_name": 14, "sponsor_text": 14}
 # Letters (Arabic or Latin), digits, spaces and a few marks. No markup, no control characters.
 SAFE_TEXT = re.compile(r"^[\w\s؀-ۿ\.\-'’]*$")
 RANGES = {"density": (2, 14), "name_size": (60, 140), "number_size": (60, 140), "number_offset": (-30, 30),
@@ -28,7 +28,10 @@ def clean(data):
     if not isinstance(data, dict):
         raise DesignError("بيانات التصميم مو صحيحة.")
     out = copy.deepcopy(catalog.DEFAULT_CONFIG)
-    out["sport"] = _choice(data.get("sport", out["sport"]), catalog.SPORTS, "الرياضة")
+    sport = data.get("sport", out["sport"])
+    if sport == "futsal":  # designs saved before KAMMELNA became football-pitch only
+        sport = "football"
+    out["sport"] = _choice(sport, catalog.SPORTS, "الرياضة")
     out["kit_type"] = _choice(data.get("kit_type", out["kit_type"]), catalog.KIT_TYPES, "نوع الطقم")
     out["template"] = _choice(data.get("template", out["template"]), catalog.TEMPLATES, "التصميم")
     out["collar"] = _choice(data.get("collar", out["collar"]), catalog.COLLARS, "الياقة")
@@ -37,6 +40,7 @@ def clean(data):
     out["number_font"] = _choice(data.get("number_font", out["number_font"]), catalog.FONTS, "خط الرقم")
     out["number_style"] = _choice(data.get("number_style", out["number_style"]), catalog.NUMBER_STYLES, "شكل الرقم")
     out["logo_spot"] = _choice(data.get("logo_spot", out["logo_spot"]), catalog.LOGO_SPOTS, "مكان الشعار")
+    out["crest"] = _choice(data.get("crest", out["crest"]), catalog.CRESTS, "الشعار الجاهز")
 
     colors = data.get("colors", {})
     if not isinstance(colors, dict):
@@ -86,9 +90,10 @@ def summary(config):
                     "collar": "لون الياقة", "pattern": "لون النقشة", "name": "لون الاسم", "number": "لون الرقم",
                     "shorts": "لون الشورت", "socks": "لون الجوارب"}
     rows = [
-        ("الرياضة", names(catalog.SPORTS)[c["sport"]]), ("نوع الطقم", names(catalog.KIT_TYPES)[c["kit_type"]]),
+        ("الرياضة", names(catalog.SPORTS).get(c["sport"], "كرة قدم")), ("نوع الطقم", names(catalog.KIT_TYPES)[c["kit_type"]]),
         ("التصميم", names(catalog.TEMPLATES)[c["template"]]), ("الياقة", names(catalog.COLLARS)[c["collar"]]),
         ("الأكمام", names(catalog.SLEEVES)[c["sleeve"]]), ("اسم الفريق", c["team_name"] or "—"),
+        ("الشعار الجاهز", names(catalog.CRESTS).get(c.get("crest", "none"), "بدون")), ("نص الراعي", c.get("sponsor_text") or "—"),
         ("اسم اللاعب", c["player_name"] or "—"), ("الرقم", c["number"] or "—"), ("شارة القائد", "نعم" if c["captain"] else "لا"),
         ("خط الاسم", names(catalog.FONTS)[c["name_font"]]), ("خط الرقم", names(catalog.FONTS)[c["number_font"]]),
         ("شكل الرقم", names(catalog.NUMBER_STYLES)[c["number_style"]]), ("مكان الشعار", names(catalog.LOGO_SPOTS)[c["logo_spot"]]),

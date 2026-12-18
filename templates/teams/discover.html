@@ -1,6 +1,6 @@
 {% extends "player/base.html" %}
 
-{% block title %}استكشف الفرق | كملنا{% endblock %}
+{% block title %}استكشف الفرق | تقسيمة{% endblock %}
 
 {% block panel %}
 <div class="o-head">
@@ -13,7 +13,6 @@
 
 <form method="get" class="o-filters">
   <label class="o-filters__f">المدينة <select name="city"><option value="">كل المدن</option>{% for c in cities %}<option value="{{ c }}"{% if c == filters.city %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
-  <label class="o-filters__f">الرياضة <select name="sport"><option value="">الكل</option>{% for v, l in sports %}<option value="{{ v }}"{% if v == filters.sport %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
   <label class="o-filters__f">يحتاجون مركز <select name="position"><option value="">أي مركز</option>{% for v, l in positions %}<option value="{{ v }}"{% if v == filters.position %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
   <label class="check"><input type="checkbox" name="open" value="1"{% if filters.open == "1" %} checked{% endif %}> <span>انضمام مفتوح</span></label>
   <label class="o-filters__f">بحث <input type="search" name="q" value="{{ filters.q }}" placeholder="اسم الفريق"></label>

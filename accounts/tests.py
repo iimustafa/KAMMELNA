@@ -277,7 +277,7 @@ class PermissionTests(TestCase):
 class PagesTests(TestCase):
     def test_home(self):
         response = self.client.get(reverse("home"))
-        self.assertContains(response, "كملنا")
+        self.assertContains(response, "تقسيمة")
 
     def test_auth_pages_render(self):
         for name in ("accounts:login", "accounts:signup"):

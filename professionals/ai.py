@@ -70,7 +70,7 @@ def _http(url, body, content_type, key):
     """POST and decode JSON. Tests replace this."""
     request = urllib.request.Request(url, data=body, method="POST",
                                      headers={"Content-Type": content_type, "Authorization": f"Bearer {key}",
-                                              "User-Agent": "KAMMELNA/1.0", "Accept": "application/json"})
+                                              "User-Agent": "Taqseema/1.0", "Accept": "application/json"})
     with urllib.request.urlopen(request, timeout=settings.PRO_AI_TIMEOUT) as response:  # noqa: S310 — configured URL
         return json.loads(response.read())
 
@@ -95,7 +95,7 @@ def _http_errors(error):
 def transcribe(path, mime="audio/webm", language="ar"):
     name = stt_name()
     if name == "none":
-        raise ProviderUnavailable("خدمة تحويل الصوت لنص مو مفعّلة في كملنا للحين، فالتقييم ينتظر تفعيلها.")
+        raise ProviderUnavailable("خدمة تحويل الصوت لنص مو مفعّلة في تقسيمة للحين، فالتقييم ينتظر تفعيلها.")
     if "." in name:  # a dotted path to a provider class: used by tests and for custom integrations
         return import_string(name)().transcribe(path, mime=mime, language=language)
     base, model = STT_PRESETS.get(name, STT_PRESETS["custom"])

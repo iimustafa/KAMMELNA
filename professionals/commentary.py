@@ -334,7 +334,7 @@ def plain_feedback(scores, events_result, fabricated):
     return strengths, improvements
 
 
-FEEDBACK_SYSTEM = """You write short coaching feedback in Saudi Arabic for a football commentator on KAMMELNA.
+FEEDBACK_SYSTEM = """You write short coaching feedback in Saudi Arabic for a football commentator on TAQSEEMA.
 You receive measured results only. Rules: never change or invent numbers, events, or criteria; never mention events \
 that are not in the list; do not claim this is an official broadcasting certification. Reply as JSON: \
 {"explanation": "<3-5 sentences in Saudi Arabic>"}"""

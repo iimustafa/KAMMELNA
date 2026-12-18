@@ -129,7 +129,7 @@ def assess(pk):
 
     if assessment.status == Assessment.Status.COMPLETED:
         notify(recording.user, Notification.Kind.PRO, "نتيجة تعليقك جاهزة 🎙",
-               f"{test}: {total:g} من ١٠٠ — تقييم آلي من كملنا.", url, key=f"assessment-{pk}-done",
+               f"{test}: {total:g} من ١٠٠ — تقييم آلي من تقسيمة.", url, key=f"assessment-{pk}-done",
                event="pro.assessment_completed",
                details=[("الاختبار", test.title), ("الدرجة", f"{total:g}"), ("النتيجة", "ناجح" if assessment.passed else "ما وصل للنجاح")])
         badges.for_commentary(assessment)

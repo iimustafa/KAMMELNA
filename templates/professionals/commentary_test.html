@@ -1,6 +1,6 @@
 {% extends "player/base.html" %}
 {% load static %}
-{% block title %}{{ test.title }} | أكاديمية التعليق | كملنا{% endblock %}
+{% block title %}{{ test.title }} | أكاديمية التعليق | تقسيمة{% endblock %}
 {% block panel %}
 <div class="o-head">
   <div><h1 class="d o-title">{{ test.title }}</h1><span class="muted">{{ test.get_kind_display }} · <span class="num">{{ test.video_duration|floatformat:0 }}</span> ثانية · درجة النجاح <span class="num">{{ test.pass_score }}</span></span></div>

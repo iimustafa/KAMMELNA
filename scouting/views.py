@@ -81,8 +81,11 @@ def dashboard(request):
     entries = WatchEntry.objects.filter(watchlist__scout=user)
     watched = User.objects.filter(pk__in=entries.values("player_id")).select_related("profile")
     upcoming = []
-    for player in watched[:30]:
-        if policy.can_view(user, player):
+    watched = list(watched[:30])
+    # One query for who this scout may still see, instead of a profile and a visibility query per player.
+    visible = set(policy.visible_players(user).filter(pk__in=[p.pk for p in watched]).values_list("pk", flat=True))
+    for player in watched:
+        if player.pk in visible:
             for row in selectors.activities(player, limit=3):
                 upcoming.append({**row, "player": player})
     upcoming.sort(key=lambda r: r["start"])
@@ -394,7 +397,7 @@ def answer(request, pk):
             messages.success(request, "حظرنا الكشّاف. ما يقدر يشوفك ولا يتواصل معك.")
         elif action == "report":
             services.report(request.user, item, request.POST.get("reason", ""))
-            messages.success(request, "وصل بلاغك لإدارة كملنا، وحظرنا الكشّاف.")
+            messages.success(request, "وصل بلاغك لإدارة تقسيمة، وحظرنا الكشّاف.")
     except ScoutError as error:
         messages.error(request, str(error))
     return redirect("scouts_me:inbox")

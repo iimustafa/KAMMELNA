@@ -212,6 +212,30 @@
     el("image", { href: href, x: cx - size / 2, y: cy - size / 2, width: size, height: size, preserveAspectRatio: "xMidYMid meet" }, svg);
   }
 
+  // Built-in crests (original shapes, no real club badge), drawn in the kit's own colours on a -1..1 grid.
+  function crest(svg, kind, cx, cy, size, colors) {
+    var g = el("g", { transform: "translate(" + cx + " " + cy + ") scale(" + (size / 2) + ")" }, svg);
+    var edge = { stroke: colors.accent, "stroke-width": 0.12, "stroke-linejoin": "round" };
+    var star = "M0 -0.42 L0.12 -0.13 L0.42 -0.13 L0.18 0.06 L0.27 0.36 L0 0.18 L-0.27 0.36 L-0.18 0.06 L-0.42 -0.13 L-0.12 -0.13 Z";
+    if (kind === "shield") {
+      el("path", merge({ d: "M-0.85 -0.9 L0.85 -0.9 L0.85 0.1 Q0.85 0.7 0 1 Q-0.85 0.7 -0.85 0.1 Z", fill: colors.main }, edge), g);
+      el("path", { d: star, fill: colors.accent }, g);
+    } else if (kind === "round") {
+      el("circle", merge({ cx: 0, cy: 0, r: 0.92, fill: colors.main }, edge), g);
+      el("circle", { cx: 0, cy: 0, r: 0.62, fill: "none", stroke: colors.accent, "stroke-width": 0.08 }, g);
+      el("circle", { cx: 0, cy: 0, r: 0.28, fill: colors.accent }, g);
+    } else if (kind === "hex") {
+      el("path", merge({ d: "M0 -0.95 L0.82 -0.48 L0.82 0.48 L0 0.95 L-0.82 0.48 L-0.82 -0.48 Z", fill: colors.main }, edge), g);
+      el("path", { d: "M-0.45 -0.15 L0 0.25 L0.45 -0.15 L0.45 0.12 L0 0.5 L-0.45 0.12 Z", fill: colors.accent }, g);
+    } else if (kind === "falcon") {
+      el("path", merge({ d: "M-0.85 -0.9 L0.85 -0.9 L0.85 0.1 Q0.85 0.7 0 1 Q-0.85 0.7 -0.85 0.1 Z", fill: colors.main }, edge), g);
+      el("path", { d: "M-0.6 -0.35 Q-0.2 -0.2 0 0.15 Q0.2 -0.2 0.6 -0.35 Q0.35 0.1 0 0.55 Q-0.35 0.1 -0.6 -0.35 Z", fill: colors.accent }, g);
+    } else if (kind === "crown") {
+      el("circle", merge({ cx: 0, cy: 0, r: 0.92, fill: colors.main }, edge), g);
+      el("path", { d: "M-0.5 0.3 L-0.55 -0.3 L-0.25 -0.05 L0 -0.42 L0.25 -0.05 L0.55 -0.3 L0.5 0.3 Z", fill: colors.accent }, g);
+    }
+  }
+
   function draw(side) {
     var c = state, back = side === "back";
     var svg = el("svg", { viewBox: "0 0 400 490", xmlns: NS, role: "img", "aria-label": back ? "الطقم من ورا" : "الطقم من قدام", "class": "kit-svg" });
@@ -242,10 +266,17 @@
       var spot = { left: 150, right: 250, center: 200 }[c.logo_spot] || 150;
       var lsize = 34 * c.logo_size / 100;
       logo(svg, images.team_logo, spot, c.logo_spot === "center" ? 102 : 100, lsize);
-      if (!images.team_logo && c.team_name) {
+      if (!images.team_logo && c.crest && c.crest !== "none") {
+        crest(svg, c.crest, spot, c.logo_spot === "center" ? 102 : 100, lsize, c.colors);
+      } else if (!images.team_logo && c.team_name) {
         text(svg, c.team_name.slice(0, 3), { x: spot, y: 105, "font-size": 13, "font-family": fonts.display, "font-weight": 800, "text-anchor": "middle", fill: c.colors.accent });
       }
       logo(svg, images.sponsor_logo, 200, 182, 92 * c.sponsor_size / 100);
+      if (!images.sponsor_logo && c.sponsor_text) {
+        text(svg, c.sponsor_text, { x: 200, y: 192, "font-size": 24 * c.sponsor_size / 100, "font-family": fonts.display, "font-weight": 800,
+          "text-anchor": "middle", fill: c.colors.accent, "letter-spacing": 1,
+          stroke: c.colors.main, "stroke-width": 5, "paint-order": "stroke", "stroke-linejoin": "round" });
+      }
       if (c.number && c.logo_spot !== "center") {
         styledText(svg, c.number, c.logo_spot === "left" ? 250 : 150, 112, 26 * c.number_size / 100, numberFamily, c.colors.number, c.number_style);
       }
@@ -490,6 +521,22 @@
     writeForm();
     commit();
     render();
+  });
+  // Ready-made kits: take the preset's look, keep the team name, player name and number already typed.
+  var presets = {};
+  (catalog.presets || []).forEach(function (p) { presets[p.id] = p.config; });
+  root.querySelectorAll("[data-preset]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var look = presets[button.getAttribute("data-preset")];
+      if (!look) return;
+      var keep = { team_name: state.team_name, player_name: state.player_name, number: state.number, captain: state.captain, kit_type: state.kit_type };
+      state = merge(merge(clone(catalog.defaults), clone(look)), keep);
+      if (!meta("design_name").value) meta("design_name").value = button.getAttribute("title") || "";
+      root.querySelectorAll("[data-preset]").forEach(function (b) { b.classList.toggle("is-on", b === button); });
+      writeForm();
+      commit();
+      render();
+    });
   });
   root.querySelector("[data-swap]").addEventListener("click", function () {
     var a = state.colors.main;

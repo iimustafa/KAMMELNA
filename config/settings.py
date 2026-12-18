@@ -79,6 +79,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "notifications.context_processors.unread",
                 "market.context_processors.provider",
+                "accounts.context_processors.appearance",
             ],
         },
     },
@@ -160,7 +161,7 @@ BOOKING_MAX_SLOTS = env_int("BOOKING_MAX_SLOTS", 4)  # most consecutive slots in
 
 # Email: printed to the console unless a real backend is configured.
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
-DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "KAMMELNA <no-reply@kammelna.local>")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Taqseema <no-reply@taqseema.local>")
 EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
 EMAIL_PORT = env_int("EMAIL_PORT", 587)
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
@@ -193,7 +194,7 @@ PWA_VERSION = "2"  # bump to refresh what the service worker keeps for offline u
 
 # SMS for booking status: console (print only), unifonic or taqnyat. See notifications/sms.py.
 SMS_BACKEND = os.getenv("SMS_BACKEND", "console")
-SMS_SENDER = os.getenv("SMS_SENDER", "KAMMELNA")
+SMS_SENDER = os.getenv("SMS_SENDER", "TAQSEEMA")
 SMS_UNIFONIC_APP_SID = os.getenv("SMS_UNIFONIC_APP_SID", "")
 SMS_TAQNYAT_TOKEN = os.getenv("SMS_TAQNYAT_TOKEN", "")
 
@@ -257,3 +258,17 @@ PRO_CANCEL_HOURS = env_int("PRO_CANCEL_HOURS", 12)  # a requester can cancel an 
 PRO_REQUESTS_PER_DAY = env_int("PRO_REQUESTS_PER_DAY", 15)  # hiring requests a user can send per day
 MARKET_REQUESTS_PER_DAY = env_int("MARKET_REQUESTS_PER_DAY", 20)  # marketplace booking requests a user can send per day
 MARKET_CANCEL_HOURS = env_int("MARKET_CANCEL_HOURS", 24)  # a customer can cancel a confirmed booking until this many hours before
+
+# HTTPS hardening for production (DEBUG off). Behind a proxy that terminates TLS (nginx, a PaaS, a tunnel),
+# set SECURE_PROXY_SSL_HEADER=1 so Django trusts its X-Forwarded-Proto header.
+if not DEBUG:
+    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+    SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", True)
+    CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", True)
+    SECURE_HSTS_SECONDS = env_int("SECURE_HSTS_SECONDS", 3600)  # raise to 31536000 once HTTPS is confirmed
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", False)
+    SECURE_HSTS_PRELOAD = env_bool("SECURE_HSTS_PRELOAD", False)
+    if env_bool("SECURE_PROXY_SSL_HEADER", False):
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"

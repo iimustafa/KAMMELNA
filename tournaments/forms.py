@@ -11,7 +11,7 @@ from .rules import DEFAULT_RULES
 class TournamentForm(forms.ModelForm):
     class Meta:
         model = Tournament
-        fields = ("name", "sport", "city", "stadium", "size", "logo", "registration_opens", "registration_closes", "starts_on", "ends_on",
+        fields = ("name", "city", "stadium", "size", "logo", "registration_opens", "registration_closes", "starts_on", "ends_on",
                   "min_teams", "max_teams", "min_players", "max_players", "requires_approval", "seeding", "entry_fee", "prize",
                   "description", "requirements", "rules")
         widgets = {
@@ -38,7 +38,7 @@ class TournamentForm(forms.ModelForm):
         self.fields["city"].choices = [("", "اختر المدينة")] + [c for c in self.fields["city"].choices if c[0]]
         if self.instance.pk and self.instance.status != Tournament.Status.DRAFT:
             # Once teams can register, the conditions they registered under don't change.
-            for name in ("sport", "min_players", "max_players", "requires_approval"):
+            for name in ("min_players", "max_players", "requires_approval"):
                 self.fields[name].disabled = True
                 self.fields[name].help_text = "ما يتغير بعد فتح التسجيل."
 

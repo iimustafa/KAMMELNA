@@ -88,7 +88,7 @@ def submit(attempt, answers):
     return attempt
 
 
-GRADER = """You grade a football referee's written explanation for KAMMELNA's internal skill academy.
+GRADER = """You grade a football referee's written explanation for TAQSEEMA's internal skill academy.
 The correct decision and the reference explanation were written and reviewed by a refereeing expert under the stated \
 Laws of the Game edition. They are the only authority: do not use your own memory of the Laws, do not add rules, and \
 do not change the correct decision.

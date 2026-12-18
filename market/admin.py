@@ -37,6 +37,7 @@ class EventInline(admin.TabularInline):
 
 @admin.register(ServiceRequest)
 class ServiceRequestAdmin(admin.ModelAdmin):
+    search_fields = ("service__title", "requester__username", "details")
     list_display = ("service", "requester", "needed_on", "status", "agreed_price")
     list_filter = ("status",)
     raw_id_fields = ("service", "requester", "match", "tournament", "design", "cancelled_by")
@@ -46,6 +47,7 @@ class ServiceRequestAdmin(admin.ModelAdmin):
 
 @admin.register(ServiceReview)
 class ServiceReviewAdmin(admin.ModelAdmin):
+    search_fields = ("service__title", "reviewer__username", "comment")
     list_display = ("service", "reviewer", "rating", "is_hidden", "reported_at")
     list_filter = ("is_hidden", "rating")
     raw_id_fields = ("request", "service", "provider", "reviewer")

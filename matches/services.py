@@ -107,7 +107,7 @@ def cancel_match(match, *, reason="", cause="لأن حجز الملعب انلغ
             f"{match.display_title} يوم {when(match)} انلغت {cause}.", match.get_absolute_url(),
             email=("للأسف المباراة انلغت", [f"نعتذر، {match.display_title} في {match.stadium} يوم {when(match)} انلغت {cause}.",
                                       *([f"السبب: {reason}"] if reason else []),
-                                      "دوّر مباراة ثانية من كملنا."], "دوّر مباراة"),
+                                      "دوّر مباراة ثانية من تقسيمة."], "دوّر مباراة"),
         )
 
 

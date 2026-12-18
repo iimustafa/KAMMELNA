@@ -2,7 +2,7 @@
   <div class="container footer__inner">
     <div class="footer__brand">
       {% include "partials/logo.html" %}
-      <p>ناقصكم لاعب؟ كملنا.<br>منصة تجمعك بلعبتك وناسك.</p>
+      <p>جمّع الربع، وابدأ التقسيمة.<br>منصة تجمعك بلعبتك وناسك.</p>
     </div>
     <div class="footer__col">
       <h4>المنصة</h4>
@@ -37,7 +37,8 @@
     </div>
   </div>
   <div class="container footer__bottom">
-    <span>© {% now "Y" %} كملنا</span>
-    <span>بث مباشر من ملاعب الحي</span>
+    <span>© {% now "Y" %} تقسيمة</span>
+    {% if user.is_authenticated %}<a href="{% url 'accounts:appearance' %}">ثيمات أكثر للموقع</a>{% endif %}
+    <a href="{% url 'credits' %}">حقوق الصور والفيديو</a>
   </div>
 </footer>

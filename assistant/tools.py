@@ -1,4 +1,4 @@
-"""Read-only tools the assistant uses to answer from KAMMELNA's own data. Each returns JSON-ready dicts.
+"""Read-only tools the assistant uses to answer from TAQSEEMA's own data. Each returns JSON-ready dicts.
 
 The assistant never invents matches, prices or times: everything it says about them comes from here.
 """
@@ -49,7 +49,7 @@ def _city(value):
         return value
     match = next((c for c in SAUDI_CITIES if value in c or c in value), None)
     if match is None:
-        raise ToolInputError(f"المدينة '{value}' مو من مدن كملنا. المدن: {'، '.join(SAUDI_CITIES)}")
+        raise ToolInputError(f"المدينة '{value}' مو من مدن تقسيمة. المدن: {'، '.join(SAUDI_CITIES)}")
     return match
 
 
@@ -122,7 +122,7 @@ def search_stadiums(user, city=None, district=None, pitch_size=None, max_price_p
             free = [s for s in stadium.slots_for(day) if s["available"]]
             row["free_slots_on_date"] = [timezone.localtime(s["start"]).strftime("%H:%M") for s in free][:12]
         rows.append(row)
-    return {"count": len(rows), "stadiums": rows, "note": "كملنا فيها ملاعب كرة قدم بس."}
+    return {"count": len(rows), "stadiums": rows, "note": "تقسيمة فيها ملاعب كرة قدم بس."}
 
 
 def stadium_free_slots(user, stadium_id, date):
@@ -339,7 +339,7 @@ def search_crew(user, kind, city=None):
 
 
 def platform_help(user, topic):
-    """Fixed facts about how KAMMELNA works. Written from the real rules in the code, not generated."""
+    """Fixed facts about how TAQSEEMA works. Written from the real rules in the code, not generated."""
     cancel = settings.BOOKING_CANCEL_HOURS
     topics = {
         "booking": [
@@ -394,10 +394,10 @@ def platform_help(user, topic):
         "requests": [
             "لما يوصلك طلب: تقبله بالسعر المعروض، أو ترسل عرض سعر (وتقدر تقترح يوم ثاني)، أو تعتذر.",
             "قبولك ما يثبت الحجز: الحجز يتأكد بعد ما يأكده العميل أو يقبل عرضك.",
-            "ما يوصلك طلبين بنفس الوقت للحكام والمعلقين والمصورين: كملنا يمنع التعارض مع حجوزاتك المؤكدة.",
+            "ما يوصلك طلبين بنفس الوقت للحكام والمعلقين والمصورين: تقسيمة يمنع التعارض مع حجوزاتك المؤكدة.",
             "يوم الشغل تضغط «بدأت الشغل»، وبعد الموعد «خلص الشغل»، وبعدها يقدر العميل يقيّمك.",
             f"العميل يقدر يلغي الحجز المؤكد قبل الموعد بـ{settings.MARKET_CANCEL_HOURS} ساعة، وأنت تقدر تلغي مع ذكر السبب.",
-            "كملنا ما يستلم مدفوعات: الدفع تتفقون عليه بينكم بعد تأكيد الحجز، ووسائل التواصل تنفتح بعد التأكيد.",
+            "تقسيمة ما يستلم مدفوعات: الدفع تتفقون عليه بينكم بعد تأكيد الحجز، ووسائل التواصل تنفتح بعد التأكيد.",
             "طلبات تصميم الأطقم يجي معها تصميم العميل؛ تقدر تطلب تعديل عليه قبل ما ترسل عرضك.",
         ],
         "reviews": [
@@ -527,7 +527,7 @@ _size = {"type": "string", "enum": [v for v, _ in PitchSize.choices], "descripti
 TOOLS = [
     {
         "name": "search_matches",
-        "description": "Search open football matches players can join on KAMMELNA (upcoming only). Returns time, place, "
+        "description": "Search open football matches players can join on TAQSEEMA (upcoming only). Returns time, place, "
                        "level, spots left, fee and the match page URL. Use for any question about matches to play.",
         "input_schema": {"type": "object", "additionalProperties": False, "properties": {
             "city": _city_prop, "district": {"type": "string"}, "date_from": _date,
@@ -540,7 +540,7 @@ TOOLS = [
     {
         "name": "search_stadiums",
         "description": "Search football stadiums to book. Give a date to also get that day's free start times. "
-                       "KAMMELNA has football pitches only (no padel, basketball, etc.).",
+                       "TAQSEEMA has football pitches only (no padel, basketball, etc.).",
         "input_schema": {"type": "object", "additionalProperties": False, "properties": {
             "city": _city_prop, "district": {"type": "string"}, "pitch_size": _size,
             "max_price_per_hour": {"type": "number"}, "date": _date,
@@ -554,7 +554,7 @@ TOOLS = [
     },
     {
         "name": "list_tournaments",
-        "description": "Tournaments on KAMMELNA. By default only those open for registration.",
+        "description": "Tournaments on TAQSEEMA. By default only those open for registration.",
         "input_schema": {"type": "object", "additionalProperties": False, "properties": {
             "city": _city_prop, "open_only": {"type": "boolean"}, "pitch_size": _size,
         }},
@@ -598,7 +598,7 @@ TOOLS = [
     },
     {
         "name": "platform_help",
-        "description": "Official rules of KAMMELNA for a topic. Use for any 'how do I / can I / what is the rule' question "
+        "description": "Official rules of TAQSEEMA for a topic. Use for any 'how do I / can I / what is the rule' question "
                        "about booking, cancellation, joining matches, ratings, tournaments or teams.",
         "input_schema": {"type": "object", "additionalProperties": False, "required": ["topic"], "properties": {
             "topic": {"type": "string", "enum": ["booking", "cancellation", "joining", "ratings", "tournaments", "teams"]},
@@ -623,7 +623,7 @@ ORGANIZER_TOOL_DEFS = [
     },
     {
         "name": "search_crew",
-        "description": "Find referees, commentators or photographers on KAMMELNA for a tournament: crew profiles "
+        "description": "Find referees, commentators or photographers on TAQSEEMA for a tournament: crew profiles "
                        "(rating, experience, availability, starting price) and services offered in the sports market "
                        "(price and unit). Each row's 'source' says which.",
         "input_schema": {"type": "object", "additionalProperties": False, "required": ["kind"], "properties": {
@@ -632,7 +632,7 @@ ORGANIZER_TOOL_DEFS = [
     },
     {
         "name": "platform_help",
-        "description": "Official rules of KAMMELNA for an organizer. Use for any 'how do I / can I' question about running "
+        "description": "Official rules of TAQSEEMA for an organizer. Use for any 'how do I / can I' question about running "
                        "a tournament, the tournament crew or teams.",
         "input_schema": {"type": "object", "additionalProperties": False, "required": ["topic"], "properties": {
             "topic": {"type": "string", "enum": ["organizing", "crew", "tournaments", "teams"]},
@@ -663,7 +663,7 @@ PROVIDER_TOOLS = [
     },
     {
         "name": "market_prices",
-        "description": "What other providers ask for the same kind of service on KAMMELNA (published listings only): lowest, "
+        "description": "What other providers ask for the same kind of service on TAQSEEMA (published listings only): lowest, "
                        "median and highest price and examples. Use when the provider asks how to price a service.",
         "input_schema": {"type": "object", "additionalProperties": False, "required": ["category"], "properties": {
             "category": {"type": "string", "enum": [v for v, _ in Category.choices],
@@ -673,7 +673,7 @@ PROVIDER_TOOLS = [
     },
     {
         "name": "platform_help",
-        "description": "Official rules of KAMMELNA for a service provider. Use for any 'how do I / can I' question about "
+        "description": "Official rules of TAQSEEMA for a service provider. Use for any 'how do I / can I' question about "
                        "listing a service, handling requests, quotes, cancellation, payment or reviews.",
         "input_schema": {"type": "object", "additionalProperties": False, "required": ["topic"], "properties": {
             "topic": {"type": "string", "enum": ["listings", "requests", "reviews"]},

@@ -1,6 +1,6 @@
 {% extends "player/base.html" %}
 
-{% block title %}{{ person.get_full_name|default:person.username }} | كملنا{% endblock %}
+{% block title %}{{ person.get_full_name|default:person.username }} | تقسيمة{% endblock %}
 
 {% block panel %}
 {% with p=person.profile %}
@@ -19,7 +19,7 @@
 
 <div class="strip strip--sm kpis p-kpis">
   <div><b class="num">{{ provider_stats.listings }}</b><small>خدمة معروضة</small></div>
-  <div><b class="num">{{ provider_stats.done }}</b><small>خدمة مكتملة في كملنا</small></div>
+  <div><b class="num">{{ provider_stats.done }}</b><small>خدمة مكتملة في تقسيمة</small></div>
   <div>{% if provider_stats.rating %}<b class="num">{{ provider_stats.rating }}</b><small>التقييم من <span class="num">{{ provider_stats.reviews }}</span> عميل</small>{% else %}<b>—</b><small>ما فيه تقييمات للحين</small>{% endif %}</div>
   <div><b>{{ person.date_joined|date:"F Y" }}</b><small>معنا من</small></div>
 </div>

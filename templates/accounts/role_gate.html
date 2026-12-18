@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}{{ area.title }} | تقسيمة{% endblock %}
+
+{% block content %}
+<section class="container gate" aria-labelledby="gate-title">
+  <div class="gate__card" data-r>
+    <span class="gate__icon" aria-hidden="true">
+      <svg viewBox="0 0 48 48"><path d="M24 4 6 11v12c0 11 7.6 19.6 18 21 10.4-1.4 18-10 18-21V11z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 17v10M24 32v.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>
+    </span>
+    <span class="tag tag--mint">{{ area.title }}</span>
+    <h1 class="gate__title" id="gate-title">هذي الصفحة مو لحسابك</h1>
+    <p class="gate__lead">
+      أنت داخل بحساب <b>{{ mine }}</b>، و{{ area.title }} لحسابات <b>{{ area.who }}</b>: {{ area.what }}
+      عشان تدخلها، سجّل دخولك بحساب {{ area.who }}.
+    </p>
+    <div class="gate__btns">
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ login_again }}">
+        <button type="submit" class="btn">اطلع وادخل بحساب {{ area.who }}</button>
+      </form>
+      <a class="btn btn--ghost" href="{{ user.home_url }}">ارجع للوحتي</a>
+    </div>
+    <form class="gate__note muted" method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ signup_url }}">
+      ما عندك حساب {{ area.who }}؟ <button type="submit" class="linkish">سجّل حساب جديد</button> بإيميل ثاني.
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -4,7 +4,7 @@
    - Push: shows KAMMELNA notifications and opens the right page when one is tapped. */
 const CACHE = "kammelna-app-{{ version }}";
 const OFFLINE = "{% url 'offline' %}";
-const KEEP = [OFFLINE, "{% static 'css/site.css' %}?v=22", "{% static 'img/logo-mark.svg' %}", "{% url 'wallet:icon' 192 %}"];
+const KEEP = [OFFLINE, "{% static 'css/site.css' %}?v=22", "{% static 'img/logo-mark.svg' %}?v=2", "{% url 'wallet:icon' 192 %}"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(KEEP)).then(() => self.skipWaiting()));
@@ -32,8 +32,8 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("push", (event) => {
   let data = {};
-  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: "كملنا", body: event.data ? event.data.text() : "" }; }
-  const title = data.title || "كملنا";
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: "تقسيمة", body: event.data ? event.data.text() : "" }; }
+  const title = data.title || "تقسيمة";
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || "",
     tag: data.tag || undefined,

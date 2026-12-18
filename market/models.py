@@ -59,7 +59,7 @@ UNITS_BY_CATEGORY = {
 WEEKDAYS = [(0, "الاثنين"), (1, "الثلاثاء"), (2, "الأربعاء"), (3, "الخميس"), (4, "الجمعة"), (5, "السبت"), (6, "الأحد")]
 
 KIT_TYPES = [("home", "طقم أساسي"), ("away", "طقم احتياطي"), ("third", "طقم ثالث"), ("training", "طقم تمارين"), ("goalkeeper", "طقم حارس")]
-SPORTS = [("football", "كرة قدم"), ("futsal", "صالات")]
+SPORTS = [("football", "كرة قدم")]  # football pitches only
 PITCH_SIZES = [("5", "خماسي"), ("6", "سداسي"), ("7", "سباعي"), ("8", "ثماني"), ("11", "ملعب كامل")]
 
 # What each kind of service can offer. Keys are stored in Service.features; the listing form shows only the

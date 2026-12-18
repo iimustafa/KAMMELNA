@@ -1,5 +1,5 @@
 {% extends "player/base.html" %}
-{% block title %}{{ album.title }} | {{ pro.display_name }} | كملنا{% endblock %}
+{% block title %}{{ album.title }} | {{ pro.display_name }} | تقسيمة{% endblock %}
 {% block panel %}
 <div class="o-head">
   <div>
@@ -14,7 +14,7 @@
   {% for it in photos %}
     <figure>
       <a href="{% url 'professionals:photo' it.pk 'preview' %}" target="_blank" rel="noopener"><img src="{% url 'professionals:photo' it.pk 'thumb' %}" alt="{{ it.title }}" loading="lazy"></a>
-      <figcaption><span>{{ it.title|default:"" }}</span>{% if it.verified %}<span class="chip-sm chip-sm--on">✔ عمل موثّق في كملنا</span>{% endif %}</figcaption>
+      <figcaption><span>{{ it.title|default:"" }}</span>{% if it.verified %}<span class="chip-sm chip-sm--on">✔ عمل موثّق في تقسيمة</span>{% endif %}</figcaption>
     </figure>
   {% endfor %}
 </div>

@@ -1,18 +1,18 @@
 {% extends "player/base.html" %}
 
-{% block title %}{{ service.title }} | كملنا{% endblock %}
+{% block title %}{{ service.title }} | تقسيمة{% endblock %}
 
 {% block panel %}
 <a class="link-arrow" href="{% url 'market:list' %}?category={{ service.category }}">→ السوق الرياضي</a>
 <div class="o-grid o-grid--side">
   <div class="dash-main">
     <article class="card">
-      <div class="m-hero__tags"><span class="tag tag--dark">{{ service.get_category_display }}</span>{% if not service.is_active %}<span class="tag status--cancelled">{{ service.get_status_display }}</span>{% endif %}{% if pro and pro.verification == "verified" %}<span class="chip-sm chip-sm--on">✔ موثّق من كملنا</span>{% endif %}</div>
+      <div class="m-hero__tags"><span class="tag tag--dark">{{ service.get_category_display }}</span>{% if not service.is_active %}<span class="tag status--cancelled">{{ service.get_status_display }}</span>{% endif %}{% if pro and pro.verification == "verified" %}<span class="chip-sm chip-sm--on">✔ موثّق من تقسيمة</span>{% endif %}</div>
       <h1 class="d o-title">{{ service.title }}</h1>
       <p class="muted">
         <a href="{% url 'market:provider' service.provider.username %}">{{ pro.display_name|default:service.provider.get_full_name|default:service.provider }}</a>
         · {% if rating %}<b class="num">{{ rating }}</b>★ من <span class="num">{{ reviews_count }}</span> تقييم{% else %}ما فيه تقييمات للحين{% endif %}
-        · <span class="num">{{ done }}</span> خدمة مكتملة في كملنا
+        · <span class="num">{{ done }}</span> خدمة مكتملة في تقسيمة
       </p>
       {% if service.image %}<img class="sv-image" src="{{ service.image.url }}" alt="">{% endif %}
       <p>{{ service.description|linebreaksbr }}</p>
@@ -56,14 +56,14 @@
           <div class="mk-voice">
             <b>{{ r }}</b>
             <audio controls preload="none" src="{% url 'professionals:audio' r.pk %}"></audio>
-            <small class="muted">{% if r.is_assessed %}{% if show_results and r.assessment.overall is not None %}تقييم آلي من أكاديمية كملنا: <span class="num">{{ r.assessment.overall|floatformat:0 }}</span>/100 (تقييم آلي، مو رأي عملاء){% else %}مقيّم آليًا في أكاديمية كملنا{% endif %}{% else %}تسجيل بدون تقييم{% endif %}</small>
+            <small class="muted">{% if r.is_assessed %}{% if show_results and r.assessment.overall is not None %}تقييم آلي من أكاديمية تقسيمة: <span class="num">{{ r.assessment.overall|floatformat:0 }}</span>/100 (تقييم آلي، مو رأي عملاء){% else %}مقيّم آليًا في أكاديمية تقسيمة{% endif %}{% else %}تسجيل بدون تقييم{% endif %}</small>
           </div>
         {% endfor %}
       {% endif %}
       {% if badges %}
-        <h3 class="sub">شارات كملنا</h3>
+        <h3 class="sub">شارات تقسيمة</h3>
         <div class="chips">{% for b in badges %}<span class="chip-sm">{{ b.badge.icon }} {{ b.badge.name }}</span>{% endfor %}</div>
-        <p class="field__help">شارات مهارة داخلية من أكاديمية كملنا، مو رخصة رسمية.</p>
+        <p class="field__help">شارات مهارة داخلية من أكاديمية تقسيمة، مو رخصة رسمية.</p>
       {% endif %}
       {% if qualifications %}
         <h3 class="sub">مؤهلات رسمية موثّقة</h3>
@@ -95,7 +95,7 @@
         {% if form.design %}{% include "partials/field.html" with field=form.design %}<p class="field__help"><a href="{% url 'kits:create' %}">صمّم طقمك</a> وأرفقه مع الطلب.</p>{% endif %}
         {% if form.options %}<fieldset class="field"><legend>{{ form.options.label }}</legend>{% for box in form.options %}<label class="check">{{ box.tag }} <span>{{ box.choice_label }}</span></label>{% endfor %}</fieldset>{% endif %}
         {% include "partials/field.html" with field=form.details %}
-        <p class="field__help">{% if service.needs_quote %}مقدم الخدمة يرسل لك عرض سعر، وما يثبت الحجز إلا بعد ما تقبله.{% else %}بعد ما يقبل مقدم الخدمة تأكد الحجز أنت.{% endif %} الدفع ما يتم في كملنا، تتفقون عليه بينكم.</p>
+        <p class="field__help">{% if service.needs_quote %}مقدم الخدمة يرسل لك عرض سعر، وما يثبت الحجز إلا بعد ما تقبله.{% else %}بعد ما يقبل مقدم الخدمة تأكد الحجز أنت.{% endif %} الدفع ما يتم في تقسيمة، تتفقون عليه بينكم.</p>
         <button class="btn btn--block" type="submit">أرسل الطلب</button>
       </form>
     {% elif is_owner %}

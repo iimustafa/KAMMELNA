@@ -1,5 +1,5 @@
 {% extends "player/base.html" %}
-{% block title %}{{ player.get_full_name|default:player.username }} | الكشّاف | كملنا{% endblock %}
+{% block title %}{{ player.get_full_name|default:player.username }} | الكشّاف | تقسيمة{% endblock %}
 {% block panel %}
 <div class="o-head">
   <div class="person__id">
@@ -32,7 +32,7 @@
           <div><dt>الأهداف</dt><dd>غير متوفر</dd></div>
           <div><dt>صناعة الأهداف</dt><dd>غير متوفر</dd></div>
         </dl>
-        <p class="field__help">كملنا ما تسجل الأهداف وصناعة الأهداف للحين، فما نعرضها كأصفار.</p>
+        <p class="field__help">تقسيمة ما تسجل الأهداف وصناعة الأهداف للحين، فما نعرضها كأصفار.</p>
         {% if rating_trend %}
           <h3 class="card__title">التقييم شهر بشهر</h3>
           <ul class="people">{% for r in rating_trend %}<li class="person"><span class="num">{{ r.month }}</span><span><b class="num">{{ r.average }}</b> <small class="muted">من <span class="num">{{ r.count }}</span> تقييم</small></span></li>{% endfor %}</ul>

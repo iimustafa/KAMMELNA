@@ -210,7 +210,7 @@ def seed_player_area(player, organizer, owner, stdout=None):
     # Marketplace
     provider, created = User.objects.get_or_create(
         username="demo_provider",
-        defaults={"first_name": "ريم", "last_name": "الزهراني", "email": "demo_provider@kammelna.test", "phone": "+966500000004", "role": User.Role.PROVIDER},
+        defaults={"first_name": "ريان", "last_name": "الزهراني", "email": "demo_provider@kammelna.test", "phone": "+966500000004", "role": User.Role.PROVIDER},
     )
     if created:
         from accounts.management.commands.seed_demo import DEMO_PASSWORD

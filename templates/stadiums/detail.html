@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% load money owner_tags %}
 
-{% block title %}{{ stadium.name }} | كملنا{% endblock %}
+{% block title %}{{ stadium.name }} | تقسيمة{% endblock %}
 
 {% block content %}
 <section class="s-hero cover">
-  {% include "stadiums/_cover.html" %}
+  {% include "stadiums/_cover.html" with eager=True %}
   <div class="container s-hero__in">
     <a class="link-back" href="{% url 'stadiums:list' %}">→ كل الملاعب</a>
     <div class="s-hero__tags">

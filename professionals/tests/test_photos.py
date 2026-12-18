@@ -138,4 +138,4 @@ class PhotoVisibilityTests(ProCase):
         self.assertFalse(services.verified_event(self.item))
         ProRequest.objects.filter(pk=job.pk).update(status="completed")
         self.assertTrue(services.verified_event(self.item))
-        self.assertContains(self.client.get(self.profile.get_absolute_url()), "عمل موثّق في كملنا")
+        self.assertContains(self.client.get(self.profile.get_absolute_url()), "عمل موثّق في تقسيمة")

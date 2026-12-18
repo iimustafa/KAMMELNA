@@ -1,6 +1,6 @@
 {% extends "player/base.html" %}
 
-{% block title %}الإعدادات | كملنا{% endblock %}
+{% block title %}الإعدادات | تقسيمة{% endblock %}
 
 {% block panel %}
 <div class="o-head">
@@ -33,7 +33,7 @@
     <p class="muted">إشعارات التطبيق توصلك دائمًا 🔔</p>
     <p class="field__help">التنبيهات بالإيميل والرسائل النصية بتتفعّل قريبًا.</p>
     {% else %}
-    <p class="muted">إشعارات التطبيق توصلك دائمًا. اختر وش يوصلك برّا كملنا:</p>
+    <p class="muted">إشعارات التطبيق توصلك دائمًا. اختر وش يوصلك برّا تقسيمة:</p>
     <form method="post" class="form form--tight">
       {% csrf_token %}
       {% for field in prefs %}

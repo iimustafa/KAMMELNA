@@ -11,8 +11,11 @@ A tournament game linked to an open match is counted once, as the tournament gam
 match's ratings and MVP votes are attached to it.
 """
 from collections import Counter, OrderedDict, defaultdict
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, time
+from functools import wraps
 
 from django.db.models import Avg, Count, Q
 from django.urls import reverse
@@ -68,8 +71,47 @@ def _fixture_when(fixture):
     return fixture.scheduled_at or fixture.confirmed_at or _aware(fixture.tournament.starts_on)
 
 
+_MEMO = ContextVar("kammelna_player_memo", default=None)
+
+
+def memo_for(user):
+    """The per-page store for this player, or None outside ``cached()``."""
+    pages = _MEMO.get()
+    return None if pages is None else pages.setdefault(user.pk, {})
+
+
+@contextmanager
+def cached():
+    """While a page is drawn, each player's games and MVP awards are worked out once and shared by its sections.
+    Only inside this block: anything that changes data and reads it back stays fresh."""
+    token = _MEMO.set({}) if _MEMO.get() is None else None
+    try:
+        yield
+    finally:
+        if token is not None:
+            _MEMO.reset(token)
+
+
+def cached_page(view):
+    """Draw a view inside ``cached()``."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        with cached():
+            return view(*args, **kwargs)
+    return wrapper
+
+
 def tournament_games(user):
     """Confirmed tournament games the player was in the line-up for, newest first."""
+    memo = memo_for(user)
+    if memo is None:
+        return _tournament_games(user)
+    if "cup" not in memo:
+        memo["cup"] = _tournament_games(user)
+    return list(memo["cup"])
+
+
+def _tournament_games(user):
     appearances = list(
         Appearance.objects.filter(player=user, fixture__status=DONE, fixture__is_bye=False, fixture__walkover=False)
         .select_related("fixture__tournament", "fixture__home__team", "fixture__away__team", "fixture__stadium")

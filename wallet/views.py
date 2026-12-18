@@ -78,7 +78,7 @@ def card_manifest(request, serial, key):
         raise Http404
     start = reverse("wallet:card", args=[serial, key])
     return _private(JsonResponse({
-        "name": "جوازي · كملنا", "short_name": "جوازي", "lang": "ar", "dir": "rtl",
+        "name": "جوازي · تقسيمة", "short_name": "جوازي", "lang": "ar", "dir": "rtl",
         "start_url": start, "scope": start, "display": "standalone",
         "background_color": "#07060B", "theme_color": "#07060B",
         "icons": [{"src": reverse("wallet:icon", args=[size]), "sizes": f"{size}x{size}", "type": "image/png"} for size in (192, 512)],

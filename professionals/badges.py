@@ -13,7 +13,7 @@ from notifications.services import notify
 
 from .models import Assessment, BadgeAward, BadgeDefinition, RefereeAnswer, RefereeAttempt
 
-DISCLAIMER = "شارة مهارة داخلية من كملنا، مو رخصة أو اعتماد رسمي من الاتحاد أو IFAB."
+DISCLAIMER = "شارة مهارة داخلية من تقسيمة، مو رخصة أو اعتماد رسمي من الاتحاد أو IFAB."
 
 
 def _award(user, badge, score, *, law_version=None, assessment=None, attempt=None):

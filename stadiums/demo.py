@@ -14,8 +14,8 @@ DEMO_STADIUMS = [
     {"name": "ملاعب الصقور", "size": PitchSize.SEVEN, "surface": Surface.ARTIFICIAL, "city": "الرياض", "district": "حي الملقا",
      "price_per_hour": Decimal("320"), "slot_minutes": 90, "description": "سباعي مغطى بشبك، مع مدرجات صغيرة وكافيه.",
      "has_parking": True, "has_cafe": True, "has_showers": True, "has_changing_rooms": True, "hours": (time(17), time(1))},
-    {"name": "صالة حطين المغطاة", "size": PitchSize.FIVE, "surface": Surface.INDOOR, "city": "الرياض", "district": "حي حطين",
-     "price_per_hour": Decimal("280"), "description": "خماسي داخل صالة مكيّفة، مناسب للصيف.",
+    {"name": "ملعب حطين", "size": PitchSize.FIVE, "surface": Surface.ARTIFICIAL, "city": "الرياض", "district": "حي حطين",
+     "price_per_hour": Decimal("280"), "description": "خماسي مفتوح بعشب صناعي ومظلات جانبية وإضاءة قوية.",
      "has_parking": True, "has_water": True, "hours": (time(8), time(23))},
     {"name": "ملعب الكورنيش", "size": PitchSize.ELEVEN, "surface": Surface.NATURAL, "city": "جدة", "district": "حي الشاطئ",
      "price_per_hour": Decimal("600"), "slot_minutes": 120, "description": "ملعب عشب طبيعي مقاس كامل، مناسب للبطولات.",
@@ -27,6 +27,10 @@ DEMO_STADIUMS = [
 
 
 def seed_stadiums(owner, player, stdout=None):
+    # KAMMELNA lists football pitches only: the demo's old indoor hall becomes an open pitch.
+    Stadium.objects.filter(owner=owner, owner__email__endswith="@kammelna.test", name="صالة حطين المغطاة").update(
+        name="ملعب حطين", surface=Surface.ARTIFICIAL, description="خماسي مفتوح بعشب صناعي ومظلات جانبية وإضاءة قوية.",
+    )
     for data in DEMO_STADIUMS:
         data = dict(data)
         opens, closes = data.pop("hours")
@@ -44,8 +48,52 @@ def seed_stadiums(owner, player, stdout=None):
         peak_price_per_hour=Decimal("300"), peak_starts_at=time(21), weekend_price_per_hour=Decimal("280"),
     )
     Stadium.objects.filter(owner=owner, name="ملاعب الصقور").update(requires_approval=True)
+    attach_demo_covers(owner, stdout)
 
     seed_history(owner, player, stdout)
+
+
+# Free-licensed photos of football pitches in Saudi Arabia (credits in stadiums/demo_media/CREDITS.md).
+SAUDI_PHOTOS = [
+    "sa-taif-turf.jpg", "sa-rass.jpg", "sa-ahsa.jpg", "sa-dammam-night.jpg", "sa-unaizah.jpg",
+    "sa-kharj.jpg", "sa-hail.jpg", "sa-fateh.jpg", "sa-sportcity.jpg",
+]
+DEMO_COVERS = {
+    "ملعب النخبة الخماسي": "sa-taif-turf.jpg",
+    "ملاعب الصقور": "sa-rass.jpg",
+    "ملعب حطين": "sa-kharj.jpg",
+    "ملعب الكورنيش": "sa-dammam-night.jpg",
+    "ملاعب الفيصلية السداسية": "sa-ahsa.jpg",
+}
+DEMO_COVER_PREFIX = "stadiums/covers/demo-"
+
+
+def set_demo_cover(stadium, photo, stdout=None):
+    """Give a demo stadium a photo. Only an empty cover, or one this seed put there before, is replaced: a photo
+    an owner uploaded is never touched, and only demo accounts' stadiums are changed."""
+    from pathlib import Path
+
+    from django.core.files import File
+
+    if not stadium.owner.email.endswith("@kammelna.test"):
+        return
+    if stadium.cover and not stadium.cover.name.startswith(DEMO_COVER_PREFIX):
+        return
+    if stadium.cover and stadium.cover.name.startswith(f"{DEMO_COVER_PREFIX}{Path(photo).stem}"):
+        return  # already this photo
+    source = Path(__file__).resolve().parent / "demo_media" / photo
+    if not source.exists():
+        return
+    with source.open("rb") as handle:
+        stadium.cover.save(f"demo-{source.name}", File(handle), save=False)
+    Stadium.objects.filter(pk=stadium.pk).update(cover=stadium.cover.name)
+    if stdout:
+        stdout.write(f"photo    stadium  {stadium.name}")
+
+
+def attach_demo_covers(owner, stdout=None):
+    for stadium in Stadium.objects.filter(owner=owner, name__in=DEMO_COVERS).select_related("owner"):
+        set_demo_cover(stadium, DEMO_COVERS[stadium.name], stdout)
 
 
 DEMO_CUSTOMERS = [

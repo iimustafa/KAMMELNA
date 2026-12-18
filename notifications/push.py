@@ -213,7 +213,7 @@ def payload_for(note, preview=True):
     if preview:
         title, body = _short(note.title, TITLE_MAX), push_body(note)
     else:
-        title, body = f"كملنا · {category.label}", "جاك إشعار جديد، افتح كملنا وشوفه."
+        title, body = f"تقسيمة · {category.label}", "جاك إشعار جديد، افتح تقسيمة وشوفه."
     message = {
         "title": title, "body": body,
         "url": note.url or "/notifications/",

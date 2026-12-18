@@ -1,8 +1,8 @@
-<div class="lead">
+{% load passport %}<div class="lead">
   <h3 class="lead__title"><span aria-hidden="true">{{ icon }}</span> {{ title }}</h3>
   {% with top=rows.0 %}
   {% if top %}
-    <a class="lead__top" href="{% url 'passport' top.player.username %}">
+    <a class="lead__top" {% passport_href top.player %}>
       {% if top.player.profile.avatar %}<img class="avatar avatar--lg" src="{{ top.player.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--lg">{{ top.player.initials }}</span>{% endif %}
       <span class="lead__who">
         <small class="lead__crown">المتصدر</small>
@@ -16,7 +16,7 @@
         <li>
           <span class="num lead__rank">{{ forloop.counter|add:1 }}</span>
           {% if r.player.profile.avatar %}<img class="avatar avatar--sm" src="{{ r.player.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--sm">{{ r.player.initials }}</span>{% endif %}
-          <span class="lead__name"><a href="{% url 'passport' r.player.username %}">{{ r.player.get_full_name|default:r.player }}</a><small class="muted">{{ r.line.team }}</small>
+          <span class="lead__name"><a {% passport_href r.player %}>{{ r.player.get_full_name|default:r.player }}</a><small class="muted">{{ r.line.team }}</small>
             <i class="lead__bar" style="--w: {{ r.bar }}%"></i></span>
           <b class="num">{{ r.value }}</b>
         </li>

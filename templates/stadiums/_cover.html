@@ -1,5 +1,5 @@
-{% if stadium.cover %}
-  <img class="cover__img" src="{{ stadium.cover.url }}" alt="{{ stadium.name }}" loading="lazy">
+{% load static %}{% if stadium.cover %}
+  <img class="cover__img" src="{{ stadium.cover.url }}" alt="{{ stadium.name }}" decoding="async" {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
 {% else %}
-  <span class="pitch" aria-hidden="true"><i></i></span>
+  <img class="cover__img" src="{% static 'img/stadium-fallback.jpg' %}" alt="" decoding="async" {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
 {% endif %}

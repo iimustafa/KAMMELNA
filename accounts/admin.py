@@ -16,8 +16,8 @@ class KammelnaUserAdmin(UserAdmin):
     list_display = ("phone", "email", "first_name", "last_name", "role", "is_active", "date_joined")
     list_filter = ("role", "is_active", "is_staff")
     search_fields = ("username", "email", "first_name", "last_name", "phone")
-    fieldsets = UserAdmin.fieldsets + (("بيانات كملنا", {"fields": ("role", "phone")}),)
-    add_fieldsets = UserAdmin.add_fieldsets + (("بيانات كملنا", {"fields": ("phone", "email", "role")}),)
+    fieldsets = UserAdmin.fieldsets + (("بيانات تقسيمة", {"fields": ("role", "phone")}),)
+    add_fieldsets = UserAdmin.add_fieldsets + (("بيانات تقسيمة", {"fields": ("phone", "email", "role")}),)
 
 
 @admin.register(Profile)

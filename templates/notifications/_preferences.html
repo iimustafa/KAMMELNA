@@ -15,31 +15,31 @@
     {% csrf_token %}
     <h2 class="card__title">التنبيهات على جوالك وساعتك</h2>
     {% if not push_on %}
-      <p class="muted">التنبيهات خارج الموقع مو مفعّلة في كملنا للحين. إشعاراتك توصلك هنا في الموقع.</p>
+      <p class="muted">التنبيهات خارج الموقع مو مفعّلة في تقسيمة للحين. إشعاراتك توصلك هنا في الموقع.</p>
     {% else %}
       <div class="push-state" data-push-state="checking"><p class="muted">نتأكد من جهازك…</p></div>
 
       <div class="push-state" data-push-state="install" hidden>
-        <p><b>أضف كملنا لشاشتك الرئيسية أول</b></p>
-        <p class="muted">في الآيفون، التنبيهات تشتغل لكملنا بعد ما تضيفه للشاشة الرئيسية (iOS 16.4 أو أحدث):</p>
+        <p><b>أضف تقسيمة لشاشتك الرئيسية أول</b></p>
+        <p class="muted">في الآيفون، التنبيهات تشتغل لتقسيمة بعد ما تضيفه للشاشة الرئيسية (iOS 16.4 أو أحدث):</p>
         <ol class="push-steps">
-          <li>افتح كملنا من <b>Safari</b>.</li>
+          <li>افتح تقسيمة من <b>Safari</b>.</li>
           <li>اضغط زر <b>المشاركة</b> <span aria-hidden="true">⎋</span> تحت.</li>
           <li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</li>
-          <li>افتح كملنا من أيقونته، وارجع لهالصفحة وفعّل التنبيهات.</li>
+          <li>افتح تقسيمة من أيقونته، وارجع لهالصفحة وفعّل التنبيهات.</li>
         </ol>
       </div>
 
       <div class="push-state" data-push-state="unsupported" hidden>
-        <p class="muted">هالمتصفح ما يدعم التنبيهات. جرّب Safari على الآيفون (بعد إضافة كملنا للشاشة الرئيسية)، أو Chrome أو Firefox أو Edge.</p>
+        <p class="muted">هالمتصفح ما يدعم التنبيهات. جرّب Safari على الآيفون (بعد إضافة تقسيمة للشاشة الرئيسية)، أو Chrome أو Firefox أو Edge.</p>
       </div>
 
       <div class="push-state" data-push-state="denied" hidden>
-        <p class="muted">رفضت التنبيهات لكملنا على هالجهاز. عشان تفعّلها: في الآيفون من <b>الإعدادات ← الإشعارات ← كملنا</b>، وفي المتصفح من إعدادات الموقع. بعدها ارجع هنا.</p>
+        <p class="muted">رفضت التنبيهات لتقسيمة على هالجهاز. عشان تفعّلها: في الآيفون من <b>الإعدادات ← الإشعارات ← تقسيمة</b>، وفي المتصفح من إعدادات الموقع. بعدها ارجع هنا.</p>
       </div>
 
       <div class="push-state" data-push-state="ready" hidden>
-        <p class="muted">بيوصلك تنبيه لما يصير شي يخصك، حتى لو كملنا مقفل.</p>
+        <p class="muted">بيوصلك تنبيه لما يصير شي يخصك، حتى لو تقسيمة مقفل.</p>
         <button class="btn" type="button" data-push-enable>فعّل التنبيهات على هالجهاز</button>
       </div>
 
@@ -52,7 +52,7 @@
       </div>
       <p class="muted small" data-push-status role="status" aria-live="polite"></p>
 
-      <p class="field__help">⌚ إذا عندك Apple Watch مربوطة بالآيفون، تنبيهات كملنا توصلها حسب إعدادات الإشعارات في الآيفون والساعة. الآيفون هو اللي يقرر: إذا كنت تستخدمه وقتها يطلع التنبيه عليه بس، وإذا كان مقفل وأنت لابس الساعة يطلع على الساعة.</p>
+      <p class="field__help">⌚ إذا عندك Apple Watch مربوطة بالآيفون، تنبيهات تقسيمة توصلها حسب إعدادات الإشعارات في الآيفون والساعة. الآيفون هو اللي يقرر: إذا كنت تستخدمه وقتها يطلع التنبيه عليه بس، وإذا كان مقفل وأنت لابس الساعة يطلع على الساعة.</p>
     {% endif %}
 
     {% if devices %}
@@ -114,7 +114,7 @@
 
     <h3 class="card__sub">الخصوصية على الشاشة</h3>
     <label class="check"><input type="checkbox" name="push_preview" {% if prefs.push_preview %}checked{% endif %}> <span>اعرض تفاصيل التنبيه على شاشة القفل والساعة</span></label>
-    <p class="field__help">إذا قفلتها، يطلع «عندك إشعار جديد» بس، والتفاصيل تشوفها لما تفتح كملنا.</p>
+    <p class="field__help">إذا قفلتها، يطلع «عندك إشعار جديد» بس، والتفاصيل تشوفها لما تفتح تقسيمة.</p>
 
     <div class="form__actions"><button class="btn" type="submit">احفظ</button></div>
   </form>

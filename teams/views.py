@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.models import SAUDI_CITIES, Profile, User
-from accounts.permissions import not_for_organizers
+from accounts.permissions import not_for_organizers, not_for_owners_or_scouts
 from tournaments.models import Entry
 from tournaments.services import team_history, upcoming_for_team
 from tournaments.stats import team_record
@@ -75,6 +75,7 @@ def discover(request):
     })
 
 
+@not_for_owners_or_scouts
 @not_for_organizers
 @login_required
 def invitations(request):
@@ -85,6 +86,7 @@ def invitations(request):
     return render(request, "teams/invites.html", {"section": "teams", "pending": pending, "history": history})
 
 
+@not_for_owners_or_scouts
 @not_for_organizers
 @login_required
 def create(request):
@@ -220,6 +222,7 @@ def cancel_invite(request, invite_pk):
     return _do(request, item.team, lambda: services.cancel_invite(item, by=request.user), "انلغت الدعوة.")
 
 
+@not_for_owners_or_scouts
 @login_required
 @require_POST
 def answer(request, invite_pk):
@@ -236,6 +239,7 @@ def answer(request, invite_pk):
     return redirect("teams:invites" if request.POST.get("next") == "invites" else "teams:mine")
 
 
+@not_for_owners_or_scouts
 @login_required
 @require_POST
 def join(request, pk):

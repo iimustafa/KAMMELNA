@@ -36,7 +36,7 @@ class NotifyTests(TestCase):
         html = mail.outbox[-1].alternatives[0][0]
         self.assertIn('dir="rtl"', html)
         self.assertIn("/me/", html)
-        self.assertEqual(sms.outbox, [{"to": self.user.phone, "body": "كملنا: رسالة"}])
+        self.assertEqual(sms.outbox, [{"to": self.user.phone, "body": "تقسيمة: رسالة"}])
 
     def test_preferences_respected(self):
         self.user.profile.notify_email = False

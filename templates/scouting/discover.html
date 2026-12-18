@@ -1,7 +1,7 @@
 {% extends "player/base.html" %}
-{% block title %}اكتشف اللاعبين | كملنا{% endblock %}
+{% block title %}اكتشف اللاعبين | تقسيمة{% endblock %}
 {% block panel %}
-<div class="o-head"><div><h1 class="d o-title">اكتشف اللاعبين</h1><p class="muted">لاعبين سمحوا للكشافين يلقونهم. الأرقام من مبارياتهم وتقييمات اللاعبين الحقيقية في كملنا.</p></div></div>
+<div class="o-head"><div><h1 class="d o-title">اكتشف اللاعبين</h1><p class="muted">لاعبين سمحوا للكشافين يلقونهم. الأرقام من مبارياتهم وتقييمات اللاعبين الحقيقية في تقسيمة.</p></div></div>
 <form method="get" class="o-filters m-filters">
   {% for field in form %}
     {% if field.field.widget.input_type == "checkbox" %}<label class="check">{{ field }} <span>{{ field.label }}</span></label>
@@ -10,7 +10,7 @@
   <button class="btn btn--sm" type="submit">ابحث</button>
   {% if filtered %}<a class="btn btn--sm btn--ghost" href="{% url 'scouting:discover' %}">امسح الفلاتر</a>{% endif %}
 </form>
-<p class="muted small-note">الأهداف وصناعة الأهداف ما تنسجل في كملنا للحين، فما تطلع في البحث.</p>
+<p class="muted small-note">الأهداف وصناعة الأهداف ما تنسجل في تقسيمة للحين، فما تطلع في البحث.</p>
 {% if page.object_list %}
   <ul class="people card">{% for p in page.object_list %}{% include "scouting/_player_row.html" %}{% endfor %}</ul>
   {% include "partials/pagination.html" %}

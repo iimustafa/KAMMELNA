@@ -1,0 +1,25 @@
+<div class="o-narrow">
+  <h1 class="d o-title">المظهر</h1>
+  <p class="muted">اختر شكل تقسيمة اللي يريح عينك. التغيير يبان فوراً، ولما تحفظه يطلع لك كذا على كل أجهزتك.</p>
+
+  <form method="post" action="{% url 'accounts:appearance' %}" class="form" data-theme-form>
+    {% csrf_token %}
+    <fieldset class="card form-section">
+      <legend>اختر المظهر</legend>
+      <div class="theme-grid" role="radiogroup" aria-label="مظهر الموقع">
+        {% for value, label in theme_choices %}
+          <label class="theme-opt">
+            <input type="radio" name="theme" value="{{ value }}" {% if value == theme_pref %}checked{% endif %} data-theme-choice>
+            <span class="theme-opt__swatch theme-swatch--{{ value }}" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="theme-opt__name">{{ label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      <p class="muted">«حسب جهازي» يمشي على الوضع الليلي أو النهاري اللي مختاره في جوالك أو كمبيوترك.</p>
+    </fieldset>
+    <div class="form__actions">
+      <button type="submit" class="btn">احفظ المظهر</button>
+      <button type="submit" name="reset" value="1" class="btn btn--ghost">رجّع الافتراضي</button>
+    </div>
+  </form>
+</div>

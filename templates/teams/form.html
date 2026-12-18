@@ -1,6 +1,6 @@
 {% extends "player/base.html" %}
 
-{% block title %}{% if team %}عدّل {{ team.name }}{% else %}أسس فريق{% endif %} | كملنا{% endblock %}
+{% block title %}{% if team %}عدّل {{ team.name }}{% else %}أسس فريق{% endif %} | تقسيمة{% endblock %}
 
 {% block panel %}
 <div class="o-narrow">
@@ -13,7 +13,6 @@
       {% include "partials/field.html" with field=form.city %}
     </div>
     <div class="form__row">
-      {% include "partials/field.html" with field=form.sport %}
       {% include "partials/field.html" with field=form.max_members %}
     </div>
     {% include "partials/field.html" with field=form.description %}

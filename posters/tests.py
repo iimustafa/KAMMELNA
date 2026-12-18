@@ -45,7 +45,7 @@ class PosterSetup(TestCase):
         join_match(self.match, make_user("p1", phone="554000002"))
         today = timezone.localdate()
         self.tournament = Tournament.objects.create(
-            name="كأس كملنا", organizer=self.organizer, city="الرياض", starts_on=today + timedelta(days=10),
+            name="كأس تقسيمة", organizer=self.organizer, city="الرياض", starts_on=today + timedelta(days=10),
             registration_closes=today + timedelta(days=5), max_teams=8, min_players=5, entry_fee=Decimal("300"),
             prize="٥٠٠٠ ريال", status=Tournament.Status.OPEN,
         )
@@ -63,7 +63,7 @@ class DataTests(PosterSetup):
 
     def test_tournament_data_is_real(self):
         data = tournament_data(self.tournament)
-        self.assertEqual(data.title, "كأس كملنا")
+        self.assertEqual(data.title, "كأس تقسيمة")
         self.assertEqual(data.stat[0], "0/8")
         self.assertIn(("الجائزة", "٥٠٠٠ ريال"), data.facts)
         self.assertTrue(data.price.startswith("300 ر.س"))
@@ -100,8 +100,8 @@ class RenderTests(PosterSetup):
             render(match_data(self.match), "huge", "spotlight")
 
     def test_arabic_is_shaped_and_reordered(self):
-        shaped = ar("كملنا")
-        self.assertNotEqual(shaped, "كملنا")  # joined presentation forms, visual order
+        shaped = ar("تقسيمة")
+        self.assertNotEqual(shaped, "تقسيمة")  # joined presentation forms, visual order
         self.assertTrue(all("ﹰ" <= c <= "﻿" for c in shaped))
 
     def test_long_title_wraps_and_truncates(self):
