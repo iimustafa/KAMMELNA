@@ -756,16 +756,16 @@ Details and results are in [docs/QA_REPORT.md](docs/QA_REPORT.md).
 
 ## 🗺️ Roadmap
 
-| Phase | Scope | Developer | Status |
-|---|---|---|:---:|
-| 1 | Foundation, accounts, roles and profiles | Murad Al Shehri | ✅ |
-| 2 | Stadium marketplace and bookings | Mustafa Al Ali | ✅ |
-| 3 | Open matches, waiting list, QR check-in, ratings, MVP | Murad Al Shehri | ✅ |
-| 4 | Team balancer, AI assistant, posters | Mustafa Al Ali | ✅ |
-| 5 | Teams, tournaments, organizer area, sports professionals | Murad Al Shehri | ✅ |
-| 6 | Sports services marketplace and kit designer | Mustafa Al Ali | ✅ |
-| 7 | Player Passport, stats, achievements and dashboards | Murad Al Shehri · Mustafa Al Ali | ✅ |
-| 8 | Testing, performance, responsive polish, admin, docs and demo | Murad Al Shehri · Mustafa Al Ali | ✅ |
+| Phase | Scope | Developer | Day | Date | Status |
+|---|---|---|---|---|:---:|
+| 1 | Foundation, accounts, roles and profiles | Murad Al Shehri | Monday | 14 Dec 2026 | ✅ |
+| 2 | Stadium marketplace and bookings | Mustafa Al Ali | Tuesday | 15 Dec 2026 | ✅ |
+| 3 | Open matches, waiting list, QR check-in, ratings, MVP | Murad Al Shehri | Tuesday | 15 Dec 2026 | ✅ |
+| 4 | Team balancer, AI assistant, posters | Mustafa Al Ali | Wednesday | 16 Dec 2026 | ✅ |
+| 5 | Teams, tournaments, organizer area, sports professionals | Murad Al Shehri | Wednesday | 16 Dec 2026 | ✅ |
+| 6 | Sports services marketplace and kit designer | Mustafa Al Ali | Thursday | 17 Dec 2026 | ✅ |
+| 7 | Player Passport, stats, achievements and dashboards | Murad Al Shehri · Mustafa Al Ali | Thursday | 17 Dec 2026 | ✅ |
+| 8 | Testing, performance, responsive polish, admin, docs and demo | Murad Al Shehri · Mustafa Al Ali | Friday | 18 Dec 2026 | ✅ |
 
 **Next:** online payments · real-time chat · live match updates · native mobile apps · personalised recommendations.
 
