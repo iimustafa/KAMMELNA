@@ -87,3 +87,21 @@ def close_to_scouts(urlpatterns):
     for pattern in urlpatterns:
         pattern.callback = not_for_scouts(pattern.callback)
     return urlpatterns
+
+
+def not_for_owners_or_scouts(view_func):
+    """Playing actions (founding or joining a team): a stadium owner or a scout goes back to their own dashboard.
+    The services check the same rule, so a direct POST is refused too."""
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        user = request.user
+        if user.is_authenticated and (user.is_stadium_owner or user.is_scout):
+            from django.contrib import messages
+            from django.shortcuts import redirect
+
+            messages.info(request, "الفرق للاعبين. حسابك له لوحته الخاصة." if user.is_stadium_owner
+                          else "حساب الكشّاف لاكتشاف المواهب، ما ينضم للفرق.")
+            return redirect(user.home_url)
+        return view_func(request, *args, **kwargs)
+
+    return wrapper

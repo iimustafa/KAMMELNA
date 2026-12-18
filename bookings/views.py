@@ -44,6 +44,9 @@ def booking_new(request, stadium_pk):
     if request.user.is_provider:
         messages.info(request, "حساب مقدم الخدمة لعرض خدماتك، ما يحجز ملاعب. الحجز من حساب لاعب.")
         return redirect(stadium)
+    if request.user.is_scout:
+        messages.info(request, "حساب الكشّاف لاكتشاف المواهب بس. عشان تحجز كلاعب سجّل بحساب لاعب.")
+        return redirect(stadium)
     data = request.POST if request.method == "POST" else request.GET
     back = f"{stadium.get_absolute_url()}?date={data.get('date', '')}"
     try:

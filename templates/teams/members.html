@@ -1,6 +1,7 @@
 {% extends "player/base.html" %}
+{% load passport %}
 
-{% block title %}أعضاء {{ team.name }} | كملنا{% endblock %}
+{% block title %}أعضاء {{ team.name }} | تقسيمة{% endblock %}
 
 {% block panel %}
 <div class="o-head">
@@ -15,7 +16,7 @@
   <ul class="people">
     {% for m in members %}
       <li class="person">
-        <a class="person__id" href="{% url 'passport' m.player.username %}">
+        <a class="person__id" {% passport_href m.player %}>
           {% if m.player.profile.avatar %}<img class="avatar avatar--sm" src="{{ m.player.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--sm">{{ m.player.initials }}</span>{% endif %}
           <span><b>{{ m.player.get_full_name|default:m.player }}</b><small class="muted">{{ m.player.profile.get_position_display|default:"بدون مركز" }} · {% if m.role == "player" %}لاعب{% else %}<span class="mint">{{ m.get_role_display }}</span>{% endif %} · من {{ m.joined_at|date:"j/n/Y" }}</small></span>
         </a>

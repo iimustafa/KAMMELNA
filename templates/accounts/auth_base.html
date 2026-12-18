@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block body_class %}page-auth{% endblock %}
 {% block footer %}{% endblock %}
@@ -6,10 +7,10 @@
 {% block content %}
 <section class="auth">
   <aside class="auth__side">
-    <img src="https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?auto=format&fit=crop&w=1400&q=75" alt="" fetchpriority="high">
+    <img src="{% static 'img/home/night.jpg' %}" alt="" fetchpriority="high">
     <div class="bug" aria-hidden="true"><span class="bug__time"><span class="dot"></span>LIVE</span><span>فريقك</span><span class="bug__score">0 - 0</span><span>الخصم</span></div>
     <span class="tag tag--mint" data-r>قبل صافرة البداية</span>
-    <h2 class="d" data-split>{% block brand_title %}ناقصكم لاعب؟<br><span class="mint">كملنا.</span>{% endblock %}</h2>
+    <h2 class="d" data-split>{% block brand_title %}جمّع الربع،<br><span class="mint">وابدأ التقسيمة.</span>{% endblock %}</h2>
     <ul class="auth__points" data-r style="--d:.2s">
       <li>انضم لمباريات قريبة منك</li>
       <li>احجز ملعبك بدون اتصالات</li>

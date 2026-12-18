@@ -10,4 +10,5 @@
   <a href="{% url 'notifications:center' %}" class="{% if section == 'notifications' %}is-on{% endif %}"><i aria-hidden="true">◔</i>الإشعارات{% if unread_notifications %} <span class="count" title="إشعارات جديدة"><span class="num">{{ unread_notifications }}</span></span>{% endif %}</a>
   <a href="{% url 'accounts:profile' %}" class="{% if section == 'profile' %}is-on{% endif %}"><i aria-hidden="true">☺</i>ملفي الشخصي</a>
   <a href="{% url 'player:settings' %}" class="{% if section == 'settings' %}is-on{% endif %}"><i aria-hidden="true">⚙</i>الإعدادات</a>
+  <a href="{% url 'accounts:appearance' %}" class="{% if section == 'appearance' %}is-on{% endif %}"><i aria-hidden="true">◐</i>المظهر</a>
 </nav>

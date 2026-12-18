@@ -1,0 +1,23 @@
+{# A small picture of a kit for galleries: body, sleeves, collar and a rough version of its pattern. #}
+{% with c=p.config.colors t=p.config.template %}
+<svg class="kit-mini" viewBox="0 0 100 100" aria-hidden="true">
+  <defs>
+    <clipPath id="km-{{ p.id }}"><path d="M30 14 L42 10 Q50 16 58 10 L70 14 L70 92 L30 92 Z"/></clipPath>
+    <pattern id="kp-{{ p.id }}" width="{% if t == 'pinstripes' %}5{% else %}10{% endif %}" height="10" patternUnits="userSpaceOnUse"{% if t == 'hoops' %} patternTransform="rotate(90)"{% elif t == 'sash' %} patternTransform="rotate(35)"{% endif %}>
+      <rect width="{% if t == 'pinstripes' %}1.2{% else %}5{% endif %}" height="10" fill="{{ c.pattern }}"/>
+    </pattern>
+  </defs>
+  <path d="M30 14 L14 26 L20 42 L30 36 Z M70 14 L86 26 L80 42 L70 36 Z" fill="{{ c.sleeve }}"/>
+  <path d="M30 14 L42 10 Q50 16 58 10 L70 14 L70 92 L30 92 Z" fill="{{ c.main }}"/>
+  <g clip-path="url(#km-{{ p.id }})">
+    {% if t == "vstripes" or t == "pinstripes" or t == "hoops" %}<rect x="0" y="0" width="100" height="100" fill="url(#kp-{{ p.id }})"/>
+    {% elif t == "sash" %}<path d="M24 20 L36 12 L80 80 L68 90 Z" fill="{{ c.pattern }}"/>
+    {% elif t == "chevron" %}<path d="M26 34 L50 52 L74 34 L74 44 L50 62 L26 44 Z" fill="{{ c.pattern }}"/>
+    {% elif t == "panels" %}<rect x="26" y="0" width="8" height="100" fill="{{ c.secondary }}"/><rect x="66" y="0" width="8" height="100" fill="{{ c.secondary }}"/>
+    {% elif t == "gradient" %}<rect x="0" y="55" width="100" height="45" fill="{{ c.pattern }}" opacity=".7"/>
+    {% elif t == "split" %}<rect x="50" y="0" width="50" height="100" fill="{{ c.pattern }}"/>{% endif %}
+  </g>
+  <path d="M42 10 Q50 16 58 10 Q50 22 42 10 Z" fill="{{ c.collar }}"/>
+  <rect x="44" y="40" width="12" height="3" rx="1.5" fill="{{ c.accent }}" opacity=".85"/>
+</svg>
+{% endwith %}

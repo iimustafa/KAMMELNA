@@ -1,12 +1,24 @@
 {% extends "player/base.html" %}
 
-{% block title %}مصمم الأطقم | كملنا{% endblock %}
+{% block title %}مصمم الأطقم | تقسيمة{% endblock %}
 
 {% block panel %}
 <div class="o-head">
   <div><h1 class="d o-title">مصمم الأطقم</h1><p class="muted">صمّم طقم فريقك، شوفه من قدام ومن ورا، ونزّله صورة أو أرسله لمصمم في السوق.</p></div>
   <div class="head-row__actions"><a class="btn btn--ghost" href="{% url 'market:list' %}?category=kit_designer">مصممين الأطقم</a><a class="btn" href="{% url 'kits:create' %}">صمّم طقم جديد</a></div>
 </div>
+<section class="kit-gallery" aria-labelledby="ready-kits">
+  <h2 class="sub" id="ready-kits">أطقم جاهزة</h2>
+  <p class="muted">اختر طقم وعدّل عليه بألوانك واسم فريقك. مستوحاة من أطقم معروفة، بشعارات ورعاة من تصميم تقسيمة.</p>
+  {% for g in preset_groups %}
+  <h3 class="kit-gallery__group">{{ g.label }}</h3>
+  <div class="kit-presets kit-presets--wide">
+    {% for p in g.presets %}<a class="kit-preset" href="{% url 'kits:create' %}?preset={{ p.id }}">{% include "kits/_mini.html" %}<span>{{ p.label }}</span></a>{% endfor %}
+  </div>
+  {% endfor %}
+</section>
+
+<h2 class="sub">تصاميمي</h2>
 {% if designs %}
   <div class="m-grid">
     {% for d in designs %}

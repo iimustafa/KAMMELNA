@@ -23,7 +23,7 @@ class Notification(models.Model):
         SCOUT = "scout", "الكشافين"
         PRO = "pro", "طاقم المباريات"
         STADIUM = "stadium", "ملاعبي"
-        PLATFORM = "platform", "إعلانات كملنا"
+        PLATFORM = "platform", "إعلانات تقسيمة"
         ADMIN = "admin", "الإدارة"
         SECURITY = "security", "أمان الحساب"
 

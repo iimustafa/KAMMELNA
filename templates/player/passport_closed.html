@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}جواز اللاعب | كملنا{% endblock %}
+{% block title %}جواز اللاعب | تقسيمة{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
@@ -8,7 +8,7 @@
   <div class="empty-box">
     <h1 class="d">جواز {{ person.first_name|default:person.username }}</h1>
     {% if reason == "login" %}
-      <p class="muted">صاحب الجواز خلّاه يظهر للمسجّلين في كملنا بس.</p>
+      <p class="muted">صاحب الجواز خلّاه يظهر للمسجّلين في تقسيمة بس.</p>
       <a class="btn" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">سجّل دخولك</a>
     {% else %}
       <p class="muted">هالجواز خاص، صاحبه ما خلّاه يظهر لك.</p>

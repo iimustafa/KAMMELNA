@@ -31,7 +31,7 @@ class TeamForm(forms.ModelForm):
 
     class Meta:
         model = Team
-        fields = ("name", "sport", "city", "description", "logo", "cover", "formation", "play_style", "wanted_positions",
+        fields = ("name", "city", "description", "logo", "cover", "formation", "play_style", "wanted_positions",
                   "max_members", "is_open", "is_public")
         widgets = {
             "name": NameInput(attrs={"placeholder": "مثلاً: اتحاد الحي"}),
@@ -74,5 +74,5 @@ class InviteForm(forms.Form):
             match |= Q(phone=phone)
         user = User.objects.filter(match, is_active=True).first()
         if user is None:
-            raise forms.ValidationError("ما لقينا لاعب بهالرقم أو الاسم. تأكد إنه مسجّل في كملنا.")
+            raise forms.ValidationError("ما لقينا لاعب بهالرقم أو الاسم. تأكد إنه مسجّل في تقسيمة.")
         return user

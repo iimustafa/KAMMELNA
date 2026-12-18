@@ -4,6 +4,15 @@
     <span class="nav__progress" aria-hidden="true"></span>
     {% include "partials/logo.html" %}
 
+    <button class="mode" type="button" data-theme-toggle{% if user.is_authenticated %} data-save-url="{% url 'accounts:appearance' %}"{% endif %}
+      aria-label="بدّل بين الوضع الليلي والنهاري" title="الوضع الليلي / النهاري">
+      <span class="mode__track" aria-hidden="true">
+        <svg class="mode__sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        <svg class="mode__moon" viewBox="0 0 24 24"><path d="M20 14.6A8.5 8.5 0 0 1 9.4 4a8.5 8.5 0 1 0 10.6 10.6z"/></svg>
+        <span class="mode__knob"></span>
+      </span>
+    </button>
+
     <button class="nav__toggle" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="nav-menu" data-nav-toggle>
       <span></span><span></span><span></span>
     </button>
@@ -28,7 +37,7 @@
           {% endif %}
         {% else %}
           <a href="{% url 'home' %}#features" data-spy="features">المميزات</a>
-          <a href="{% url 'home' %}#roles" data-spy="roles">لمن كملنا؟</a>
+          <a href="{% url 'home' %}#roles" data-spy="roles">لمن تقسيمة؟</a>
         {% endif %}
       </nav>
 

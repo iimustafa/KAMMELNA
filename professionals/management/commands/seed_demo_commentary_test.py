@@ -62,7 +62,7 @@ def _frames():
     base = _pitch()
     big = ImageFont.truetype(FONT, 46)
     small = ImageFont.truetype(FONT, 20)
-    tag = _shape("فيديو تجريبي من كملنا · للتطوير فقط")
+    tag = _shape("فيديو تجريبي من تقسيمة · للتطوير فقط")
     for n in range(int(LENGTH * FPS)):
         t = n / FPS
         frame = base.copy()
@@ -115,10 +115,10 @@ class Command(BaseCommand):
                 elif test.video:
                     test.video.delete(save=False)
                 test.kind = CommentaryTest.TestKind.EVENTS
-                test.description = ("مقطع تجريبي رسمته كملنا: ملعب وكرة، والبطاقة اللي تطلع فوق تقول وش صار. "
+                test.description = ("مقطع تجريبي رسمته تقسيمة: ملعب وكرة، والبطاقة اللي تطلع فوق تقول وش صار. "
                                     "علّق على كل حدث لحظة ما يصير، وخلك متواصل بين الأحداث. للتطوير والتجربة بس.")
                 test.video_duration = LENGTH
-                test.license_note = "فيديو تجريبي مولّد آليًا من كملنا للتطوير، بدون لقطات أو حقوق لطرف ثالث."
+                test.license_note = "فيديو تجريبي مولّد آليًا من تقسيمة للتطوير، بدون لقطات أو حقوق لطرف ثالث."
                 test.pass_score = 60
                 test.timeline_verified = True  # the cards in the clip are generated from this exact timeline
                 test.verified_at = timezone.now()

@@ -169,9 +169,9 @@ class Poster:
 
         def draw(y):
             right = self.W - self.m
-            self.text(right, y, "كملنا", brand, WHITE)
-            bw = width("كملنا", brand)
-            self.d.text((right - bw - 14 * s, y + brand.size * .42), "KAMMELNA", font=latin, fill=self.accent, anchor="ra")
+            self.text(right, y, "تقسيمة", brand, WHITE)
+            bw = width("تقسيمة", brand)
+            self.d.text((right - bw - 14 * s, y + brand.size * .42), "TAQSEEMA", font=latin, fill=self.accent, anchor="ra")
             fill = RED if self.data.cancelled else self.accent
             ink = WHITE if self.data.cancelled else MINT_INK
             text = self.data.badge

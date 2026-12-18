@@ -11,8 +11,8 @@ SQUAD_LIMIT = 30
 
 
 class Sport(models.TextChoices):
+    # KAMMELNA is for football pitches only (no indoor futsal halls).
     FOOTBALL = "football", "كرة قدم"
-    FUTSAL = "futsal", "كرة قدم صالات"
 
 
 class Formation(models.TextChoices):

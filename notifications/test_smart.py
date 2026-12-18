@@ -234,7 +234,7 @@ class PreferenceTests(Setup):
         with self.captureOnCommitCallbacks(execute=True):
             notify(self.player, K.MATCH, "مباراة", email=("مباراة", ["x"], ""))
             notify(self.player, K.TEAM, "فريق", email=("فريق", ["x"], ""))
-        self.assertEqual([m.subject for m in mail.outbox], ["كملنا | فريق"])
+        self.assertEqual([m.subject for m in mail.outbox], ["تقسيمة | فريق"])
 
     @override_settings(WEBPUSH_VAPID_PRIVATE_KEY="")
     def test_preferences_page_shows_only_relevant_categories(self):
@@ -246,7 +246,7 @@ class PreferenceTests(Setup):
         page = self.client.get(reverse("notifications:preferences"))
         self.assertContains(page, 'name="matches-on"')
         self.assertNotContains(page, 'name="stadium-on"')
-        self.assertContains(page, "مو مفعّلة في كملنا للحين")  # push not configured: said plainly
+        self.assertContains(page, "مو مفعّلة في تقسيمة للحين")  # push not configured: said plainly
 
     def test_preferences_page_saves(self):
         self.client.force_login(self.player)
@@ -542,7 +542,7 @@ class TestCommandTests(Setup):
         out = StringIO()
         call_command("send_test_notifications", "owner", "scout", "admin", stdout=out)
         self.assertEqual(set(Notification.objects.filter(user=self.scout).values_list("title", flat=True)),
-                         {"تجربة: الكشافين", "تجربة: إعلانات كملنا", "تجربة: أمان الحساب"})
+                         {"تجربة: الكشافين", "تجربة: إعلانات تقسيمة", "تجربة: أمان الحساب"})
         self.assertTrue(Notification.objects.filter(user=self.owner, title="تجربة: ملاعبي").exists())
         self.assertFalse(Notification.objects.filter(user=self.owner, title="تجربة: المباريات").exists())
         self.assertTrue(Notification.objects.filter(user=self.admin, title="تجربة: الإدارة").exists())

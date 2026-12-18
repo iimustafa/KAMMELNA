@@ -3,14 +3,14 @@
 <section class="card wallet" id="wallet" aria-labelledby="wallet-title">
   <div class="wallet__intro">
     <h2 class="card__title" id="wallet-title">جوازي الرقمي</h2>
-    <p class="muted">بطاقة عضويتك في كملنا على جوالك: اسمك ومركزك وأرقامك ورمز يفتح جوازك. تتحدث لحالها لما تتغير بياناتك.</p>
+    <p class="muted">بطاقة عضويتك في تقسيمة على جوالك: اسمك ومركزك وأرقامك ورمز يفتح جوازك. تتحدث لحالها لما تتغير بياناتك.</p>
   </div>
 
   <div class="wallet__body">
     <div class="wallet-pass" aria-label="معاينة البطاقة">
       <div class="wallet-pass__top">
-        <img src="{% static 'img/logo-mark.svg' %}" alt="" width="30" height="30">
-        <b class="wallet-pass__brand">KAMMELNA</b>
+        <img src="{% static 'img/logo-mark.svg' %}?v=2" alt="" width="30" height="30">
+        <b class="wallet-pass__brand">TAQSEEMA</b>
         <span class="wallet-pass__sport"><small>الرياضة</small>{{ card.sport }}</span>
       </div>
       <div class="wallet-pass__who">
@@ -45,7 +45,7 @@
         <img src="{{ wallet.phone_qr }}" alt="رمز إضافة بطاقتك لجوالك" width="112" height="112">
         <div>
           <b>فاتح من الكمبيوتر؟ صوّر الرمز بجوالك</b>
-          <p class="muted small">تفتح بطاقتك في الجوال، وتضيفها للشاشة الرئيسية من زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، فتصير أيقونة كملنا عندك.</p>
+          <p class="muted small">تفتح بطاقتك في الجوال، وتضيفها للشاشة الرئيسية من زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، فتصير أيقونة تقسيمة عندك.</p>
           <p class="field__help">الرمز لجوازك أنت بس، ويشتغل <span class="num">{{ wallet.phone_minutes }}</span> دقيقة. لا تعطيه أحد.</p>
         </div>
       </div>
@@ -55,7 +55,7 @@
         <span class="field__help">إذا أحد شاف رابط بطاقتك أو ضاع جوالك.</span>
       </form>
       {% if card.missing %}<p class="muted small">تكمّل بطاقتك لو أضفت: {{ card.missing|join:"، " }}. <a class="link" href="{% url 'accounts:profile_edit' %}">عدّل بياناتك</a></p>{% endif %}
-      <p class="field__help">البطاقة فيها اللي يظهر في جوازك العام بس، بدون جوالك أو إيميلك. الأهداف والصناعة ما تنسجل في كملنا فما تطلع فيها.</p>
+      <p class="field__help">البطاقة فيها اللي يظهر في جوازك العام بس، بدون جوالك أو إيميلك. الأهداف والصناعة ما تنسجل في تقسيمة فما تطلع فيها.</p>
     </div>
   </div>
 </section>

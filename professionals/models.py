@@ -109,7 +109,7 @@ class ProfessionalProfile(models.Model):
 
     class Verification(models.TextChoices):
         SELF = "self", "خبرة يذكرها بنفسه"
-        VERIFIED = "verified", "موثّق من كملنا"
+        VERIFIED = "verified", "موثّق من تقسيمة"
 
     LANGUAGES = ["العربية", "الإنجليزية", "الفرنسية", "الأوردو", "الإسبانية"]
 
@@ -235,9 +235,9 @@ class Album(models.Model):
     title = models.CharField("اسم الألبوم", max_length=90)
     description = models.CharField("وصف", max_length=400, blank=True)
     category = models.ForeignKey(PortfolioCategory, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="التصنيف")
-    match = models.ForeignKey("matches.Match", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="مباراة في كملنا")
+    match = models.ForeignKey("matches.Match", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="مباراة في تقسيمة")
     tournament = models.ForeignKey("tournaments.Tournament", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
-                                   verbose_name="بطولة في كملنا")
+                                   verbose_name="بطولة في تقسيمة")
     event_name = models.CharField("اسم الحدث", max_length=120, blank=True)
     event_date = models.DateField("تاريخ الحدث", null=True, blank=True)
     is_public = models.BooleanField("الألبوم ظاهر في ملفي", default=True)
@@ -266,9 +266,9 @@ class PortfolioItem(models.Model):
     title = models.CharField("العنوان", max_length=90, blank=True)
     description = models.CharField("الوصف", max_length=400, blank=True)
     category = models.ForeignKey(PortfolioCategory, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="التصنيف")
-    match = models.ForeignKey("matches.Match", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="مباراة في كملنا")
+    match = models.ForeignKey("matches.Match", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="مباراة في تقسيمة")
     tournament = models.ForeignKey("tournaments.Tournament", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
-                                   verbose_name="بطولة في كملنا")
+                                   verbose_name="بطولة في تقسيمة")
     event_name = models.CharField("الحدث", max_length=120, blank=True)
     is_public = models.BooleanField("ظاهرة في ملفي", default=True)
     is_featured = models.BooleanField("صورة مميزة", default=False)

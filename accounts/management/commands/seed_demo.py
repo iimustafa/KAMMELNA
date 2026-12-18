@@ -21,7 +21,7 @@ DEMO_USERS = [
         },
     },
     {"username": "demo_owner", "phone": "+966500000002", "first_name": "خالد", "last_name": "الحربي", "role": User.Role.STADIUM_OWNER, "profile": {"city": "جدة"}},
-    {"username": "demo_organizer", "phone": "+966500000003", "first_name": "سارة", "last_name": "القحطاني", "role": User.Role.ORGANIZER, "profile": {"city": "الدمام"}},
+    {"username": "demo_organizer", "phone": "+966500000003", "first_name": "محمد", "last_name": "القحطاني", "role": User.Role.ORGANIZER, "profile": {"city": "الدمام"}},
     {"username": "demo_scout", "phone": "+966500000090", "first_name": "ماجد", "last_name": "الشهري", "role": User.Role.SCOUT, "profile": {"city": "الرياض"}},
 ]
 
@@ -58,4 +58,8 @@ class Command(BaseCommand):
         from scouting.demo import seed_scout
 
         seed_scout(User.objects.get(username="demo_scout"), stdout=self.stdout)
+
+        from player.league_demo import seed_league
+
+        seed_league(stdout=self.stdout)
         self.stdout.write(self.style.SUCCESS(f"Demo password: {DEMO_PASSWORD}"))

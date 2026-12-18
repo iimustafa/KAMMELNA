@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}{{ person }} | كملنا{% endblock %}
+{% block title %}{{ person }} | تقسيمة{% endblock %}
 
 {% block content %}
 {% with p=person.profile %}
 <section class="p-hero">
-  <img class="p-hero__bg" src="https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=2000&q=75" alt="" fetchpriority="high">
+  <img class="p-hero__bg" src="{% static 'img/home/pitch-wide.jpg' %}" alt="" fetchpriority="high">
   <div class="container p-hero__inner">
     {% if p.avatar %}
       <img class="avatar avatar--xl" src="{{ p.avatar.url }}" alt="صورة {{ person }}">
@@ -45,7 +46,7 @@
     <article class="card" data-r>
       <header class="passport__head">
         <h2>جواز اللاعب</h2>
-        <span class="tag tag--dark">KAMMELNA ID</span>
+        <span class="tag tag--dark">TAQSEEMA ID</span>
       </header>
       <dl class="pstats">
         <div><dt>المركز</dt><dd>{{ p.get_position_display|default:"—" }}</dd></div>

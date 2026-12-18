@@ -1,4 +1,4 @@
-{% if team.cover %}<div class="t-cover" style="background-image: url('{{ team.cover.url }}')" role="img" aria-label="غلاف {{ team.name }}"></div>{% endif %}
+{% load passport %}{% if team.cover %}<div class="t-cover" style="background-image: url('{{ team.cover.url }}')" role="img" aria-label="غلاف {{ team.name }}"></div>{% endif %}
 <header class="card t-hero">
   {% if team.logo %}<img class="avatar avatar--xl" src="{{ team.logo.url }}" alt="شعار {{ team.name }}">{% else %}<span class="avatar avatar--xl">{{ team.initials }}</span>{% endif %}
   <div class="t-hero__id">
@@ -9,7 +9,7 @@
       {% if membership %}<span class="chip-sm chip-sm--on">{% if membership.role == "player" %}عضو{% else %}{{ membership.get_role_display }}{% endif %}</span>{% endif %}
     </div>
     <h1 class="d o-title">{{ team.name }}</h1>
-    <p class="muted">{{ team.city }} · القائد <a href="{% url 'passport' team.captain.username %}">{{ team.captain.get_full_name|default:team.captain }}</a></p>
+    <p class="muted">{{ team.city }} · القائد <a {% passport_href team.captain %}>{{ team.captain.get_full_name|default:team.captain }}</a></p>
     {% if team.description %}<p>{{ team.description|linebreaksbr }}</p>{% endif %}
   </div>
   <div class="row-actions">

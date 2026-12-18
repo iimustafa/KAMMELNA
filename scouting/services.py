@@ -60,7 +60,7 @@ def decide_verification(profile, *, by, approve, note=""):
     """Staff only: restore (approve) or withdraw (reject) a scout's verification. A scout whose verification is
     withdrawn can no longer find or contact players."""
     if not by.is_staff:
-        raise ScoutError("التوثيق من إدارة كملنا بس.")
+        raise ScoutError("التوثيق من إدارة تقسيمة بس.")
     profile.verification = ScoutProfile.Verification.VERIFIED if approve else ScoutProfile.Verification.REJECTED
     profile.verification_note = note[:250]
     profile.verified_at = timezone.now() if approve else None
@@ -69,7 +69,7 @@ def decide_verification(profile, *, by, approve, note=""):
     audit(by, ScoutAuditLog.Action.VERIFIED if approve else ScoutAuditLog.Action.REJECTED, profile.user, note)
     notify(profile.user, Notification.Kind.SCOUT,
            "أبشر! حسابك صار موثّق ✅" if approve else "انوقف توثيق حسابك ككشّاف",
-           note or ("تقدر تكتشف اللاعبين وتتواصل معهم من جديد." if approve else "تواصل مع إدارة كملنا لو عندك استفسار."),
+           note or ("تقدر تكتشف اللاعبين وتتواصل معهم من جديد." if approve else "تواصل مع إدارة تقسيمة لو عندك استفسار."),
            "/scouting/profile/")
 
 

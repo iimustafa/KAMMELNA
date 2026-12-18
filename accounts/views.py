@@ -22,6 +22,13 @@ class SignUpView(CreateView):
             return redirect(request.user.home_url)
         return super().dispatch(request, *args, **kwargs)
 
+    def get_initial(self):
+        # The homepage role cards link here with ?role=… so the right account type is already picked.
+        initial = super().get_initial()
+        if self.request.GET.get("role") in User.Role.values:
+            initial["role"] = self.request.GET["role"]
+        return initial
+
     def get_success_url(self):
         if self.object.is_scout:
             return reverse("scouting:profile")
@@ -167,3 +174,71 @@ def profile_edit(request):
         user_form = UserUpdateForm(instance=request.user)
         profile_form = ProfileUpdateForm(instance=profile, player=player, role=request.user.role)
     return render(request, "accounts/profile_edit.html", {"user_form": user_form, "profile_form": profile_form, "player": player, "section": "profile"})
+
+
+@login_required
+def appearance(request):
+    """Pick the site theme. The choice is saved on the profile so it follows the account to every device."""
+    from django.http import JsonResponse
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    from .models import Profile
+
+    profile = request.user.profile
+    if request.method == "POST":
+        theme = Profile.Theme.DARK if "reset" in request.POST else request.POST.get("theme", "")
+        wants_json = request.headers.get("X-Requested-With") == "fetch"
+        if theme not in Profile.Theme.values:
+            if wants_json:
+                return JsonResponse({"ok": False}, status=400)
+            messages.error(request, "اختر مظهر من القائمة.")
+            return redirect("accounts:appearance")
+        if profile.theme != theme:
+            profile.theme = theme
+            profile.save(update_fields=["theme", "updated_at"])
+        if wants_json:
+            return JsonResponse({"ok": True, "theme": theme})
+        messages.success(request, "تم حفظ المظهر. بيطلع لك كذا على كل أجهزتك.")
+        target = request.POST.get("next", "")
+        if not url_has_allowed_host_and_scheme(target, {request.get_host()}, require_https=request.is_secure()):
+            target = reverse("accounts:appearance")
+        return redirect(target)
+    template = "accounts/appearance_owner.html" if request.user.is_stadium_owner else "accounts/appearance.html"
+    return render(request, template, {"section": "appearance"})
+
+
+# ---------------------------------------------------------------- role cards on the homepage
+
+# Each homepage role card opens its area. The area decides who may enter; this only routes and explains.
+ROLE_AREAS = {
+    "player": {"role": User.Role.PLAYER, "url": "player:home", "title": "منطقة اللاعب", "who": "لاعب",
+               "what": "مبارياتك وحجوزاتك وجوازك وفريقك."},
+    "owner": {"role": User.Role.STADIUM_OWNER, "url": "owner:overview", "title": "لوحة مالك الملعب", "who": "مالك ملعب",
+              "what": "ملاعبك وأوقاتها وحجوزاتها ودخلها."},
+    "organizer": {"role": User.Role.ORGANIZER, "url": "player:home", "title": "مكتب منظّم البطولات", "who": "منظّم بطولات",
+                  "what": "بطولاتك وقرعتها ونتائجها."},
+    "provider": {"role": User.Role.PROVIDER, "url": "player:home", "title": "مكتب مقدّم الخدمة", "who": "مقدّم خدمة",
+                 "what": "خدماتك وطلبات العملاء وتقييماتهم."},
+    "scout": {"role": User.Role.SCOUT, "url": "scouting:dashboard", "title": "لوحة الكشّاف", "who": "كشّاف مواهب",
+              "what": "اكتشاف اللاعبين وقوائم المتابعة وطلبات التواصل."},
+}
+
+
+def role_entry(request, area):
+    """Where a homepage role card leads: the area itself for the right account, the login page for visitors, and
+    a clear explanation for someone signed in with another kind of account. The area's own views still check
+    permissions; this page never grants access."""
+    info = ROLE_AREAS.get(area)
+    if info is None:
+        raise Http404("ما فيه منطقة بهالاسم.")
+    target = reverse(info["url"])
+    if not request.user.is_authenticated:
+        messages.info(request, f"سجّل دخولك بحساب {info['who']} عشان تدخل {info['title']}.")
+        return redirect(f"{reverse('accounts:login')}?next={target}")
+    if request.user.role == info["role"]:
+        return redirect(target)
+    login_again = f"{reverse('accounts:login')}?next={target}"
+    return render(request, "accounts/role_gate.html", {
+        "area": info, "area_key": area, "login_again": login_again, "signup_url": f"{reverse('accounts:signup')}?role={info['role']}",
+        "mine": request.user.get_role_display(),
+    }, status=403)

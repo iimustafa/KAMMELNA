@@ -126,9 +126,16 @@ class Profile(models.Model):
         LEFT = "left", "اليسار"
         BOTH = "both", "الثنتين"
 
+    class Theme(models.TextChoices):
+        DARK = "dark", "ليلي (الافتراضي)"
+        LIGHT = "light", "نهاري"
+        PITCH = "pitch", "أخضر الملعب"
+        SAND = "sand", "رملي"
+        SYSTEM = "system", "حسب جهازي"
+
     class Visibility(models.TextChoices):
         PUBLIC = "public", "أي أحد معه الرابط"
-        MEMBERS = "members", "المسجّلين في كملنا بس"
+        MEMBERS = "members", "المسجّلين في تقسيمة بس"
         PRIVATE = "private", "أنا بس"
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
@@ -158,6 +165,7 @@ class Profile(models.Model):
     show_history = models.BooleanField("أظهر سجل مبارياتي ومسيرتي", default=True)
     show_achievements = models.BooleanField("أظهر إنجازاتي", default=True)
     show_teams = models.BooleanField("أظهر فرقي الحالية والسابقة", default=True)
+    theme = models.CharField("مظهر الموقع", max_length=8, choices=Theme.choices, default=Theme.DARK)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -1,13 +1,13 @@
 {% extends "player/base.html" %}
 
-{% block title %}بوستر {{ subject }} | كملنا{% endblock %}
+{% block title %}بوستر {{ subject }} | تقسيمة{% endblock %}
 
 {% block panel %}
 <div class="o-head">
   <div>
     <a class="link-arrow" href="{{ subject.get_absolute_url }}">→ {% if kind == "match" %}{{ subject.display_title }}{% else %}{{ subject.name }}{% endif %}</a>
     <h1 class="d o-title">صمّم بوستر {% if kind == "match" %}المباراة{% else %}البطولة{% endif %}</h1>
-    <p class="muted">البوستر يطلع من بيانات {% if kind == "match" %}المباراة{% else %}البطولة{% endif %} الحقيقية بألوان كملنا، وفيه كود QR يودّي لصفحتها. اختر الشكل والمقاس وجرّب ألوان ثانية لين يعجبك.</p>
+    <p class="muted">البوستر يطلع من بيانات {% if kind == "match" %}المباراة{% else %}البطولة{% endif %} الحقيقية بألوان تقسيمة، وفيه كود QR يودّي لصفحتها. اختر الشكل والمقاس وجرّب ألوان ثانية لين يعجبك.</p>
   </div>
 </div>
 
@@ -40,7 +40,7 @@
         {% endif %}
         <button class="btn btn--ghost btn--block" type="submit">احفظه في بوستراتي</button>
       </form>
-      <p class="field__help">التصميم قالب من كملنا، والكلام والأرقام كلها من بيانات {% if kind == "match" %}المباراة{% else %}البطولة{% endif %}.{% if not ai_ready %} الخلفيات بالذكاء الاصطناعي مو مفعّلة.{% endif %}</p>
+      <p class="field__help">التصميم قالب من تقسيمة، والكلام والأرقام كلها من بيانات {% if kind == "match" %}المباراة{% else %}البطولة{% endif %}.{% if not ai_ready %} الخلفيات بالذكاء الاصطناعي مو مفعّلة.{% endif %}</p>
     </div>
 
     <section id="saved" class="card">

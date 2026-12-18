@@ -294,7 +294,7 @@ class ResetRequestForm(PasswordResetForm):
         user = context["user"]
         link = reverse("accounts:password_reset_confirm", kwargs={"uidb64": context["uid"], "token": context["token"]})
         send_email(user, "رابط تغيير كلمة السر", [
-            "وصلنا طلب لتغيير كلمة السر حقت حسابك في كملنا.",
+            "وصلنا طلب لتغيير كلمة السر حقت حسابك في تقسيمة.",
             "اضغط الزر تحت واختر كلمة سر جديدة.",
             f"الرابط يشتغل مرة وحدة بس، وينتهي بعد {_reset_minutes()} دقيقة.",
             "ما طلبت هالشي؟ تجاهل الإيميل، وكلمة السر حقتك ما بتتغير.",
@@ -319,7 +319,7 @@ class NewPasswordForm(SetPasswordForm):
         if commit:
             # Tell the owner, in case it wasn't them.
             send_email(user, "تغيّرت كلمة السر", [
-                "تم تغيير كلمة السر حقت حسابك في كملنا.",
+                "تم تغيير كلمة السر حقت حسابك في تقسيمة.",
                 "لو أنت اللي غيّرتها فما عليك شي.",
                 "ما غيّرتها أنت؟ غيّرها الحين من «نسيت كلمة السر» وتواصل معنا.",
             ], reverse("accounts:login"), "سجّل دخول", always=True)

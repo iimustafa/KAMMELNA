@@ -34,4 +34,4 @@ class PassportPrivacyForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.minor = minor
         if minor:
-            self.fields["passport_visibility"].help_text = "عمرك أقل من ١٨، فجوازك ما يظهر إلا للمسجّلين في كملنا حتى لو اخترت «أي أحد»."
+            self.fields["passport_visibility"].help_text = "عمرك أقل من ١٨، فجوازك ما يظهر إلا للمسجّلين في تقسيمة حتى لو اخترت «أي أحد»."

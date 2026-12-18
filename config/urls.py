@@ -2,17 +2,19 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import TemplateView
 
 from notifications import views as notification_views
 from player.views import passport
 from stadiums.views import home
 
-admin.site.site_header = "إدارة كملنا"
-admin.site.site_title = "كملنا"
+admin.site.site_header = "إدارة تقسيمة"
+admin.site.site_title = "تقسيمة"
 admin.site.index_title = "لوحة التحكم"
 
 urlpatterns = [
     path("", home, name="home"),
+    path("credits/", TemplateView.as_view(template_name="credits.html"), name="credits"),
     path("stadiums/", include("stadiums.urls")),
     path("bookings/", include("bookings.urls")),
     path("accounts/", include("accounts.urls")),

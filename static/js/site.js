@@ -344,3 +344,229 @@
     });
   }
 })();
+
+/* Appearance: live preview, saved in the browser for visitors and on the account for signed-in users. */
+(function () {
+  var root = document.documentElement;
+  var sys = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+  var colours = { dark: "#07060B", light: "#F4F3F8", pitch: "#050C09", sand: "#F6F0E6" };
+
+  function apply(pref) {
+    var theme = pref === "system" ? (sys && sys.matches ? "light" : "dark") : pref;
+    if (!colours[theme]) { theme = "dark"; pref = "dark"; }
+    root.setAttribute("data-theme", theme);
+    root.setAttribute("data-theme-pref", pref);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", colours[theme]);
+    try { localStorage.setItem("km-theme", pref); } catch (e) {}
+    document.querySelectorAll("[data-theme-pick]").forEach(function (s) { s.value = pref; });
+    document.querySelectorAll("[data-theme-choice]").forEach(function (r) { r.checked = r.value === pref; });
+  }
+
+  function token() {
+    var field = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    if (field) return field.value;
+    var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  apply(root.getAttribute("data-theme-pref") || "dark");
+  if (sys && sys.addEventListener) sys.addEventListener("change", function () {
+    if (root.getAttribute("data-theme-pref") === "system") apply("system");
+  });
+
+  function save(url, pref) {
+    if (!url) return;
+    var body = new FormData();
+    body.append("theme", pref);
+    fetch(url, { method: "POST", body: body, credentials: "same-origin", headers: { "X-CSRFToken": token(), "X-Requested-With": "fetch" } })
+      .catch(function () {});
+  }
+
+  document.querySelectorAll("[data-theme-pick]").forEach(function (select) {
+    select.addEventListener("change", function () {
+      apply(select.value);
+      save(select.getAttribute("data-save-url"), select.value);
+    });
+  });
+
+  // The navbar switch: light <-> dark. Light-looking themes (light, sand) switch to dark; the rest to light.
+  function syncToggle() {
+    var light = /^(light|sand)$/.test(root.getAttribute("data-theme"));
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (b) {
+      b.setAttribute("aria-pressed", light ? "true" : "false");
+      b.title = light ? "الوضع النهاري: اضغط لليلي" : "الوضع الليلي: اضغط للنهاري";
+    });
+  }
+  document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
+    button.addEventListener("click", function (event) {
+      var next = /^(light|sand)$/.test(root.getAttribute("data-theme")) ? "dark" : "light";
+      var swap = function () { apply(next); syncToggle(); };
+      var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (document.startViewTransition && !calm) {
+        // The new theme spreads out from the switch as a circle.
+        var r = button.getBoundingClientRect();
+        root.style.setProperty("--vt-x", (r.left + r.width / 2) + "px");
+        root.style.setProperty("--vt-y", (r.top + r.height / 2) + "px");
+        document.startViewTransition(swap);
+      } else {
+        swap();
+      }
+      save(button.getAttribute("data-save-url"), next);
+    });
+  });
+  syncToggle();
+  if (sys && sys.addEventListener) sys.addEventListener("change", syncToggle);
+  document.querySelectorAll("[data-theme-choice]").forEach(function (radio) {
+    radio.addEventListener("change", function () { if (radio.checked) apply(radio.value); });
+  });
+})();
+
+/* Homepage video reel: muted clips that follow each other, with pause and scene buttons.
+   Nothing loads under reduced motion or data saver; the posters stay as the banner. */
+(function () {
+  var reel = document.querySelector("[data-reel]");
+  if (!reel) return;
+  var vids = Array.prototype.slice.call(reel.querySelectorAll("video"));
+  var ctl = document.querySelector("[data-reel-ctl]");
+  var toggle = ctl && ctl.querySelector("[data-reel-toggle]");
+  var label = ctl && ctl.querySelector("[data-reel-label]");
+  var dots = ctl ? Array.prototype.slice.call(ctl.querySelectorAll("[data-reel-go]")) : [];
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var saver = navigator.connection && navigator.connection.saveData;
+  var index = 0, paused = !!(reduce || saver), visible = true;
+
+  function load(v) { if (!v.getAttribute("src")) { v.src = v.getAttribute("data-reel-src"); } }
+  function sync() {
+    if (toggle) {
+      toggle.setAttribute("aria-pressed", paused ? "true" : "false");
+      toggle.classList.toggle("is-paused", paused);
+      if (label) label.textContent = paused ? "شغّل الفيديو" : "أوقف الفيديو";
+    }
+    dots.forEach(function (d, k) { if (k === index) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+  }
+  function play() {
+    var v = vids[index];
+    if (paused || !visible) { v.pause(); return; }
+    load(v);
+    var p = v.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+  function show(n) {
+    index = (n + vids.length) % vids.length;
+    vids.forEach(function (v, k) { v.classList.toggle("is-on", k === index); if (k !== index) v.pause(); });
+    try { vids[index].currentTime = 0; } catch (e) {}
+    sync(); play();
+  }
+  vids.forEach(function (v) {
+    v.addEventListener("ended", function () { show(index + 1); });
+    v.addEventListener("playing", function () { load(vids[(index + 1) % vids.length]); }, { once: true });
+    v.addEventListener("error", function () { if (vids.length > 1 && !paused) show(index + 1); });
+  });
+  if (vids.length === 1) vids[0].loop = true;
+  if (ctl) {
+    ctl.hidden = false;
+    if (toggle) toggle.addEventListener("click", function () { paused = !paused; sync(); play(); });
+    dots.forEach(function (d) { d.addEventListener("click", function () { show(parseInt(d.getAttribute("data-reel-go"), 10)); }); });
+  }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; play(); }).observe(reel);
+  }
+  sync(); play();
+})();
+
+/* Homepage: city tabs for upcoming matches, and role cards that lean toward the pointer. */
+(function () {
+  var board = document.querySelector("[data-cityb]");
+  if (board) {
+    var tabs = Array.prototype.slice.call(board.querySelectorAll('[role="tab"]'));
+    var select = function (tab) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+      });
+    };
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener("click", function () { select(tab); });
+      tab.addEventListener("keydown", function (e) {
+        // RTL: the left arrow moves to the next tab.
+        var step = { ArrowLeft: 1, ArrowRight: -1, Home: -i, End: tabs.length - 1 - i }[e.key];
+        if (step === undefined) return;
+        e.preventDefault();
+        var next = tabs[(i + step + tabs.length) % tabs.length];
+        select(next);
+        next.focus();
+      });
+    });
+  }
+
+  if (window.matchMedia && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.matchMedia("(hover: hover)").matches)) return;
+  document.querySelectorAll("[data-tilt]").forEach(function (card) {
+    card.addEventListener("pointermove", function (e) {
+      var r = card.getBoundingClientRect();
+      var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      card.style.setProperty("--ry", ((x - 0.5) * 10).toFixed(2) + "deg");
+      card.style.setProperty("--rx", ((0.5 - y) * 10).toFixed(2) + "deg");
+      card.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+      card.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+    });
+    card.addEventListener("pointerleave", function () {
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
+    });
+  });
+})();
+
+/* Page-change screen: shown when a link or form inside the site opens another page, and kept up on the new page
+   until it's ready. Fast pages never see it (it waits a moment before showing). */
+(function () {
+  var root = document.documentElement;
+  if (!document.querySelector("[data-loader]")) return;
+  var timer = null, safety = null;
+
+  function show() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      root.classList.add("km-loading");
+      try { sessionStorage.setItem("km-nav", "1"); } catch (e) {}
+    }, 140);
+    clearTimeout(safety);
+    safety = setTimeout(hide, 7000);  // a download or a cancelled navigation never leaves it up
+  }
+  function hide() {
+    clearTimeout(timer);
+    clearTimeout(safety);
+    root.classList.remove("km-loading");
+    try { sessionStorage.removeItem("km-nav"); } catch (e) {}
+  }
+
+  // The new page: hold the screen briefly so the logo finishes a beat, then fade it out.
+  if (root.classList.contains("km-arriving")) {
+    var ready = function () { setTimeout(function () { root.classList.remove("km-arriving"); }, 260); };
+    if (document.readyState === "complete") ready(); else window.addEventListener("load", ready);
+    setTimeout(function () { root.classList.remove("km-arriving"); }, 2500);
+  }
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { hide(); root.classList.remove("km-arriving"); } });
+
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.hasAttribute("download") || a.hasAttribute("data-no-loader")) return;
+    if (a.target && a.target !== "_self") return;
+    var url;
+    try { url = new URL(a.href, location.href); } catch (err) { return; }
+    if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return;
+    if (url.pathname === location.pathname && url.search === location.search && url.hash) return;  // same page, another section
+    if (/\.(png|jpe?g|pdf|csv|zip|mp4|svg)$/i.test(url.pathname) || /\/(file|download|export|spec)\b/.test(url.pathname)) return;
+    // Let other handlers decide first: if one cancels the click, nothing happens.
+    setTimeout(function () { if (!e.defaultPrevented) show(); }, 0);
+  });
+
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (form.hasAttribute("data-no-loader") || (form.target && form.target !== "_self")) return;
+    setTimeout(function () { if (!e.defaultPrevented) show(); }, 0);
+  });
+})();

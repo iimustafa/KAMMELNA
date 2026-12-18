@@ -1,19 +1,29 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block body_class %}page-home{% endblock %}
 
 {% block content %}
 <section class="hero">
-  <video class="hero__video" muted loop playsinline autoplay preload="none" aria-hidden="true"
-    data-src="https://videos.pexels.com/video-files/3192198/3192198-hd_1920_1080_25fps.mp4"
-    data-src-sm="https://videos.pexels.com/video-files/3192198/3192198-sd_960_540_25fps.mp4"></video>
+  <div class="hero__reel" data-reel aria-hidden="true">
+    {% for clip in hero_clips %}
+    <video class="hero__video{% if forloop.first %} is-on{% endif %}" muted playsinline preload="none"
+      poster="{% static clip.poster %}" data-reel-src="{% static clip.video %}"></video>
+    {% endfor %}
+  </div>
   <span class="slash" aria-hidden="true"></span><span class="slash slash--2" aria-hidden="true"></span>
-  <div class="bug" aria-hidden="true"><span class="bug__time"><span class="dot"></span>LIVE 67'</span><span>النخبة</span><span class="bug__score">2 - 1</span><span>الصقور</span></div>
+  {% if live %}<a class="bug" href="{% url 'matches:detail' live.pk %}" aria-label="مباراة تنلعب الحين في {{ live.stadium.name }}"><span class="bug__time"><span class="dot"></span>LIVE <span class="num">{{ live.minute }}'</span></span><span>{{ live.stadium.name }}</span><span class="bug__score num">{{ live.joined_total }}/{{ live.capacity }}</span><span>{{ live.stadium.city }}</span></a>{% endif %}
 
   <div class="container hero__in">
     <span class="tag" data-r><span class="dot"></span>مباشر من ملاعب حيّك</span>
-    <h1 class="d" data-split>ناقصكم لاعب؟<br><span class="mint">كملنا.</span></h1>
+    <h1 class="d" data-split>جمّع الربع،<br><span class="mint">وابدأ التقسيمة.</span></h1>
     <p class="hero__lead" data-r style="--d:.3s">منصة وحدة تجمع اللاعبين والملاعب والبطولات والخدمات الرياضية. دوّر مباراتك، احجز ملعبك، وتابع نتايجك وترتيب فريقك مثل نجوم الدوري.</p>
+
+    <div class="hero__btns hero__ctas" data-r style="--d:.35s">
+      <a class="btn" href="{% url 'matches:list' %}">دوّر مباراتك الجاية</a>
+      <a class="btn btn--vio" href="{% url 'stadiums:list' %}">استكشف الملاعب</a>
+      <a class="btn btn--ghost" href="{% if user.is_authenticated %}{% url 'teams:discover' %}{% else %}{% url 'accounts:signup' %}{% endif %}">انضم للمجتمع</a>
+    </div>
 
     <form class="finder" data-r style="--d:.4s" action="{% url 'stadiums:list' %}" method="get" role="search" aria-label="ابحث عن ملعب">
       <label><span>نوع الملعب</span>
@@ -29,31 +39,66 @@
     </form>
   </div>
 
-  <div class="ticker" aria-hidden="true"><span class="ticker__label">النتائج</span>
+  <div class="hero__reel-ctl" data-reel-ctl hidden>
+    <button type="button" class="hero__reel-btn" data-reel-toggle aria-pressed="false">
+      <span class="hero__reel-pause" aria-hidden="true">❚❚</span><span class="hero__reel-play" aria-hidden="true">▶</span>
+      <span class="sr-only" data-reel-label>أوقف الفيديو</span>
+    </button>
+    {% for clip in hero_clips %}<button type="button" class="hero__reel-dot" data-reel-go="{{ forloop.counter0 }}" aria-label="المشهد {{ forloop.counter }}: {{ clip.label }}"{% if forloop.first %} aria-current="true"{% endif %}></button>{% endfor %}
+  </div>
+
+  {% if results %}
+  <div class="ticker" aria-hidden="true"><span class="ticker__label">آخر النتائج</span>
     <div class="ticker__track">
-      <span>النخبة <b>2-1</b> الصقور</span><span>الأهلي الحي <b>4-2</b> النجم</span><span>الريان <b>0-0</b> الوادي</span><span>الشباب الحي <b>3-1</b> الفيصلي</span><span>القمة <b>1-2</b> الاتحاد الحي</span>
-      <span>النخبة <b>2-1</b> الصقور</span><span>الأهلي الحي <b>4-2</b> النجم</span><span>الريان <b>0-0</b> الوادي</span><span>الشباب الحي <b>3-1</b> الفيصلي</span><span>القمة <b>1-2</b> الاتحاد الحي</span>
+      {% for loop_ in "ab" %}{% for f in results %}<span>{{ f.home.team.name }} <b class="num">{{ f.home_score }}-{{ f.away_score }}</b> {{ f.away.team.name }}</span>{% endfor %}{% endfor %}
     </div>
   </div>
+  {% endif %}
 </section>
 
 <section class="container sec--tight">
   <div class="strip" data-r>
-    <div><b class="num" data-count="5">5</b><small>مقاسات ملاعب</small></div>
-    <div><b class="num" data-count="4">4</b><small>أنواع حسابات</small></div>
-    <div><b class="num">24/7</b><small>حجز الملاعب</small></div>
-    <div><b class="num">AI</b><small>موازنة الفرق</small></div>
+    <div><b class="num" data-count="{{ pulse.stadiums }}">{{ pulse.stadiums }}</b><small>ملعب كرة قدم معتمد</small></div>
+    <div><b class="num" data-count="{{ pulse.players }}">{{ pulse.players }}</b><small>لاعب مسجّل</small></div>
+    <div><b class="num" data-count="{{ pulse.played }}">{{ pulse.played }}</b><small>مباراة انلعبت</small></div>
+    <div><b class="num" data-count="{{ pulse.cities }}">{{ pulse.cities }}</b><small>مدينة</small></div>
   </div>
 </section>
+
+{% if board %}
+<section class="container sec" id="nearby" style="padding-top:3rem">
+  <div class="sec__head">
+    <div><span class="tag tag--mint" data-r><span class="dot"></span>هالأسبوع</span><h2 class="d h-sec" data-split>مباريات <span class="mint">مدينتك.</span></h2></div>
+    <p data-r>اختر مدينتك وشوف المباريات المفتوحة اللي ناقصها لاعبين. <a class="link-arrow" href="{% url 'matches:list' %}">كل المباريات ←</a></p>
+  </div>
+  <div class="cityb" data-cityb>
+    <div class="cityb__tabs" role="tablist" aria-label="المدن">
+      {% for c in board %}<button type="button" role="tab" class="cityb__tab" id="cityt-{{ forloop.counter }}" aria-controls="cityp-{{ forloop.counter }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"{% if not forloop.first %} tabindex="-1"{% endif %}>{{ c.city }} <span class="num">{{ c.count }}</span></button>{% endfor %}
+    </div>
+    {% for c in board %}
+    <div class="cityb__panel" role="tabpanel" id="cityp-{{ forloop.counter }}" aria-labelledby="cityt-{{ forloop.counter }}"{% if not forloop.first %} hidden{% endif %}>
+      {% for m in c.matches %}
+      <a class="mcard" href="{% url 'matches:detail' m.pk %}" style="--fill:{{ m.fill_percent }}">
+        <span class="mcard__when"><b class="num">{{ m.start|date:"H:i" }}</b><small>{{ m.start|date:"l j/n" }}</small></span>
+        <span class="mcard__what"><b>{{ m.display_title }}</b><small>{{ m.stadium.name }} · {{ m.stadium.get_size_display }}</small></span>
+        <span class="mcard__spots">{% if m.is_full %}<em class="mcard__full">مكتملة · انتظار</em>{% else %}<b class="num">{{ m.spots_left }}</b><small>باقي</small>{% endif %}</span>
+        <span class="mcard__bar" aria-hidden="true"><i></i></span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
 <section class="container sec" id="features">
   <div class="sec__head">
     <div><span class="tag tag--mint" data-r>المميزات</span><h2 class="d h-sec" data-split>كل شي للمباراة.<br><span class="mint">بمكان واحد.</span></h2></div>
-    <p data-r>من الحجز إلى صافرة النهاية، كملنا ترتب لك التفاصيل وتخليك تركّز على اللعب.</p>
+    <p data-r>من الحجز إلى صافرة النهاية، تقسيمة ترتب لك التفاصيل وتخليك تركّز على اللعب.</p>
   </div>
   <div class="feats">
     <article class="feat feat--wide" data-r>
-      <img src="https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=1200&q=70" alt="" loading="lazy">
+      <img src="{% static 'img/home/pitch-wide.jpg' %}" alt="" loading="lazy">
       <span class="tag">الحجز</span>
       <h3>احجز ملعبك في ثوانٍ</h3>
       <p>أوقات الملاعب أمامك، والتأكيد فوري بدون اتصالات.</p>
@@ -75,13 +120,13 @@
       <p>انضم لمباراة قريبة منك بضغطة.</p>
     </article>
     <article class="feat" data-r style="--d:.08s">
-      <img src="https://images.unsplash.com/photo-1511886929837-354d827aae26?auto=format&fit=crop&w=800&q=70" alt="" loading="lazy">
+      <img src="{% static 'img/home/feat-2.jpg' %}" alt="" loading="lazy">
       <span class="tag tag--dark">قائمة الانتظار</span>
       <h3>ما عاد فيه "ناقصنا واحد"</h3>
       <p>إذا اعتذر لاعب، أول واحد بالقائمة ياخذ مكانه تلقائيًا.</p>
     </article>
     <article class="feat" data-r style="--d:.16s">
-      <img src="https://images.unsplash.com/photo-1637203727700-9d86c74904d6?auto=format&fit=crop&w=800&q=70" alt="" loading="lazy">
+      <img src="{% static 'img/home/feat-3.jpg' %}" alt="" loading="lazy">
       <span class="tag">البطولات</span>
       <h3>من القرعة إلى التتويج</h3>
       <p>جدول ونتائج وترتيب مباشر لبطولتك.</p>
@@ -114,20 +159,21 @@
   </div>
 </section>
 
+{% if table %}
 <section class="container sec" style="padding-top:2rem">
   <div class="sec__head">
-    <div><span class="tag tag--mint" data-r>الجولة ١٢</span><h2 class="d h-sec" data-split>ترتيب دوري الحي</h2></div>
-    <p data-r>كل مباراة تُسجَّل، وكل نقطة تُحسب. فريقك يقدر يكون هنا من الأسبوع الجاي.</p>
+    <div><span class="tag tag--mint" data-r>ترتيب مباشر</span><h2 class="d h-sec" data-split>ترتيب فرق تقسيمة</h2></div>
+    <p data-r>من نتائج بطولات تقسيمة: كل فوز بثلاث نقاط وكل تعادل بنقطة. <a class="link-arrow" href="{% url 'tournaments:list' %}">البطولات ←</a></p>
   </div>
   <div class="table" data-r>
     <div class="row row--h"><span>#</span><span>الفريق</span><span>لعب</span><span>فاز</span><span>تعادل</span><span>خسر</span><span>نقاط</span><span>آخر ٥</span></div>
-    <div class="row row--top" style="--i:0"><span class="num pos">1</span><span class="team"><i class="crest" style="background:linear-gradient(#1B4FD8,#0A2A7A)"></i>النخبة</span><span class="num">12</span><span class="num">9</span><span class="num">1</span><span class="num">2</span><span class="num pts">28</span><span class="form-guide"><i class="W">ف</i><i class="W">ف</i><i class="D">ت</i><i class="W">ف</i><i class="W">ف</i></span></div>
-    <div class="row" style="--i:1"><span class="num pos">2</span><span class="team"><i class="crest" style="background:linear-gradient(#E0E6F0,#8C99B5)"></i>الصقور</span><span class="num">12</span><span class="num">8</span><span class="num">1</span><span class="num">3</span><span class="num pts">25</span><span class="form-guide"><i class="L">خ</i><i class="W">ف</i><i class="W">ف</i><i class="W">ف</i><i class="D">ت</i></span></div>
-    <div class="row" style="--i:2"><span class="num pos">3</span><span class="team"><i class="crest" style="background:linear-gradient(#1FA35B,#0B5A30)"></i>الأهلي الحي</span><span class="num">12</span><span class="num">7</span><span class="num">1</span><span class="num">4</span><span class="num pts">22</span><span class="form-guide"><i class="W">ف</i><i class="W">ف</i><i class="L">خ</i><i class="W">ف</i><i class="L">خ</i></span></div>
-    <div class="row row--you" style="--i:3"><span class="num pos">4</span><span class="team"><i class="crest" style="background:linear-gradient(var(--vio-2),var(--vio))"></i>فريقك</span><span class="num">0</span><span class="num">0</span><span class="num">0</span><span class="num">0</span><span class="num pts vio">0</span><span class="form-guide"><a class="tag" href="{% url 'accounts:signup' %}">سجّل فريقك</a></span></div>
-    <div class="row" style="--i:4"><span class="num pos">5</span><span class="team"><i class="crest" style="background:linear-gradient(#F2B21B,#A06A00)"></i>الشباب الحي</span><span class="num">12</span><span class="num">5</span><span class="num">3</span><span class="num">4</span><span class="num pts">18</span><span class="form-guide"><i class="W">ف</i><i class="D">ت</i><i class="W">ف</i><i class="L">خ</i><i class="D">ت</i></span></div>
+    {% for r in table %}
+    <a class="row{% if forloop.first %} row--top{% endif %}" href="{% url 'teams:detail' r.team.pk %}" style="--i:{{ forloop.counter0 }}"><span class="num pos">{{ forloop.counter }}</span><span class="team"><i class="crest crest--{{ forloop.counter }}"></i>{{ r.team.name }}</span><span class="num">{{ r.p }}</span><span class="num">{{ r.w }}</span><span class="num">{{ r.d }}</span><span class="num">{{ r.l }}</span><span class="num pts">{{ r.pts }}</span><span class="form-guide">{% for x in r.form %}<i class="{{ x }}">{% if x == "W" %}ف{% elif x == "D" %}ت{% else %}خ{% endif %}</i>{% endfor %}</span></a>
+    {% endfor %}
+    {% if not user.is_authenticated %}<div class="row row--you"><span class="num pos">؟</span><span class="team"><i class="crest" style="background:linear-gradient(var(--vio-2),var(--vio))"></i>فريقك</span><span class="num">0</span><span class="num">0</span><span class="num">0</span><span class="num">0</span><span class="num pts vio">0</span><span class="form-guide"><a class="tag" href="{% url 'accounts:signup' %}">سجّل فريقك</a></span></div>{% endif %}
   </div>
 </section>
+{% endif %}
 
 <section class="container sec" id="passport" style="padding-top:2rem">
   <div class="sec__head">
@@ -136,7 +182,7 @@
   </div>
   <div class="pass-wrap">
     <div class="potm" data-p data-r>
-      <img src="https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?auto=format&fit=crop&w=1000&q=75" alt="" loading="lazy">
+      <img src="{% static 'img/home/night.jpg' %}" alt="" loading="lazy">
       <span class="potm__no" aria-hidden="true">10</span>
       <span class="tag tag--mint">رجل المباراة</span>
       <h3>فيصل العتيبي</h3>
@@ -155,14 +201,18 @@
 
 <section class="container sec" id="roles" style="padding-top:2rem">
   <div class="sec__head">
-    <div><span class="tag tag--mint" data-r>لمن كملنا؟</span><h2 class="d h-sec" data-split>لكل واحد <span class="mint">مركزه.</span></h2></div>
-    <p data-r>أربعة أنواع حسابات، وكل واحد له أدواته.</p>
+    <div><span class="tag tag--mint" data-r>لمن تقسيمة؟</span><h2 class="d h-sec" data-split>لكل واحد <span class="mint">مركزه.</span></h2></div>
+    <p data-r>خمسة أنواع حسابات، وكل واحد له أدواته. اضغط على البطاقة وندخلك مكانك.</p>
   </div>
-  <div class="roles">
-    <a class="role" data-r href="{% url 'accounts:signup' %}" style="--c:var(--mint)"><img src="https://images.unsplash.com/photo-1511886929837-354d827aae26?auto=format&fit=crop&w=600&q=70" alt="" loading="lazy"><span class="role__no">01</span><h3>اللاعب</h3><p>انضم للمباريات، قيّم زملاءك، وكوّن سجلك.</p><span class="more">سجّل كلاعب ←</span></a>
-    <a class="role" data-r style="--d:.08s;--c:var(--vio-2)" href="{% url 'accounts:signup' %}"><img src="https://images.unsplash.com/photo-1592841897894-108b4aa4f076?auto=format&fit=crop&w=600&q=70" alt="" loading="lazy"><span class="role__no">02</span><h3>مالك الملعب</h3><p>اعرض ملعبك، وتابع حجوزاتك ودخلك.</p><span class="more">أضف ملعبك ←</span></a>
-    <a class="role" data-r style="--d:.16s;--c:var(--gold)" href="{% url 'accounts:signup' %}"><img src="https://images.unsplash.com/photo-1637203727700-9d86c74904d6?auto=format&fit=crop&w=600&q=70" alt="" loading="lazy"><span class="role__no">03</span><h3>منظّم البطولات</h3><p>من التسجيل والقرعة إلى التتويج.</p><span class="more">نظّم بطولتك ←</span></a>
-    <a class="role" data-r style="--d:.24s;--c:#FF7AA2" href="{% url 'accounts:signup' %}"><img src="https://images.unsplash.com/photo-1567531708788-4c44105d00ff?auto=format&fit=crop&w=600&q=70" alt="" loading="lazy"><span class="role__no">04</span><h3>مقدّم الخدمة</h3><p>مدرب، حكم، أو مصوّر مباريات.</p><span class="more">قدّم خدمتك ←</span></a>
+  <div class="roles roles--5">
+    {% for r in role_cards %}
+    <a class="role role--{{ r.state }}" data-r data-tilt style="--d:{{ forloop.counter0 }}e-1s;--c:{{ r.color }}" href="{% url 'accounts:role_entry' r.area %}">
+      <img src="{% static r.image %}" alt="" loading="lazy">
+      <span class="role__no">0{{ forloop.counter }}</span>
+      {% if r.state == "mine" %}<span class="role__badge">حسابك</span>{% elif r.state == "other" %}<span class="role__badge role__badge--lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>لحساب ثاني</span>{% endif %}
+      <h3>{{ r.title }}</h3><p>{{ r.text }}</p><span class="more">{{ r.action }}</span>
+    </a>
+    {% endfor %}
   </div>
 </section>
 
@@ -170,7 +220,7 @@
 <section class="final">
   <div class="container">
     <span class="tag tag--mint" data-r>نهاية البث</span>
-    <h2 class="d" data-split>ناقصكم لاعب؟<br>كملنا.</h2>
+    <h2 class="d" data-split>جمّع الربع،<br>وابدأ التقسيمة.</h2>
     <p data-r>سجّل مجانًا وادخل دوري حيّك الليلة.</p>
     <a class="btn btn--lg" data-r href="{% url 'accounts:signup' %}">إنشاء حساب مجاني ←</a>
   </div>

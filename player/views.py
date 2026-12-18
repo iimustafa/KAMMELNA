@@ -39,6 +39,7 @@ def _shared(view):
 
 
 @_not_owner
+@journey.cached_page
 def home(request):
     user = request.user
     if user.is_organizer:
@@ -141,6 +142,7 @@ def my_passport(request):
     return redirect("passport", username=request.user.username)
 
 
+@journey.cached_page
 def passport(request, username):
     person = get_object_or_404(User.objects.select_related("profile"), username=username, is_active=True)
     if person.is_scout:

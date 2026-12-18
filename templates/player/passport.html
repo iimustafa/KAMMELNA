@@ -1,8 +1,8 @@
 {% extends "player/base.html" %}
 
-{% block title %}جواز اللاعب: {{ person.get_full_name|default:person.username }} | كملنا{% endblock %}
+{% block title %}جواز اللاعب: {{ person.get_full_name|default:person.username }} | تقسيمة{% endblock %}
 {% block head %}
-<meta property="og:title" content="جواز اللاعب: {{ person.get_full_name|default:person.username }} | كملنا">
+<meta property="og:title" content="جواز اللاعب: {{ person.get_full_name|default:person.username }} | تقسيمة">
 {% if access.stats %}<meta property="og:description" content="{{ stats.played }} مباراة · {{ stats.mvp }} MVP{% if stats.rating is not None %} · تقييم {{ stats.rating }}{% endif %}">{% endif %}
 {% if not access.is_me %}<meta name="robots" content="noindex">{% endif %}
 {% endblock %}
@@ -11,7 +11,7 @@
 {% with p=person.profile %}
 <article class="passport-card" aria-label="جواز اللاعب">
   <header class="passport-card__head">
-    <span class="passport-card__brand">KAMMELNA <small>PLAYER PASSPORT</small></span>
+    <span class="passport-card__brand">TAQSEEMA <small>PLAYER PASSPORT</small></span>
     <span class="tag tag--mint">{% if membership %}<span class="num" dir="ltr">{{ membership.serial }}</span>{% else %}جواز اللاعب{% endif %}</span>
   </header>
   <div class="passport-card__id">
@@ -48,7 +48,7 @@
   </footer>
 </article>
 
-{% if is_me %}<p class="field__help">الجواز يظهر {% if p.passport_visibility == "private" %}لك بس{% elif p.passport_visibility == "members" %}للمسجّلين في كملنا بس{% else %}لأي أحد معه الرابط{% endif %}. تقدر تغيّر هذا وتخفي أجزاء منه من «خصوصية الجواز».</p>{% endif %}
+{% if is_me %}<p class="field__help">الجواز يظهر {% if p.passport_visibility == "private" %}لك بس{% elif p.passport_visibility == "members" %}للمسجّلين في تقسيمة بس{% else %}لأي أحد معه الرابط{% endif %}. تقدر تغيّر هذا وتخفي أجزاء منه من «خصوصية الجواز».</p>{% endif %}
 
 {% if wallet %}{% include "wallet/_section.html" %}{% endif %}
 

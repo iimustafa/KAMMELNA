@@ -1,6 +1,6 @@
 {% extends "player/base.html" %}
 
-{% block title %}طلب {{ item.service.title }} | كملنا{% endblock %}
+{% block title %}طلب {{ item.service.title }} | تقسيمة{% endblock %}
 
 {% block panel %}
 <a class="link-arrow" href="{% if who == 'provider' %}{% url 'market:mine' %}{% else %}{% url 'market:requests' %}{% endif %}">→ {% if who == 'provider' %}لوحة خدماتي{% else %}طلباتي{% endif %}</a>
@@ -24,7 +24,7 @@
       <p>{{ item.details|linebreaksbr }}</p>
       {% if item.provider_note %}<p class="muted">ملاحظة مقدم الخدمة: {{ item.provider_note }}</p>{% endif %}
       {% if item.cancel_reason %}<p class="muted">سبب الإلغاء: {{ item.cancel_reason }}</p>{% endif %}
-      <p class="field__help">كملنا ما يستلم مدفوعات. الدفع تتفقون عليه بينكم بعد تأكيد الحجز.</p>
+      <p class="field__help">تقسيمة ما يستلم مدفوعات. الدفع تتفقون عليه بينكم بعد تأكيد الحجز.</p>
     </article>
 
     {% if item.design_snapshot %}

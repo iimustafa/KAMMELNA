@@ -91,7 +91,7 @@ class _EventLinks(forms.ModelForm):
         self.fields["tournament"].queryset = Tournament.objects.filter(
             Q(organizer=user) | Q(entries__team__memberships__player=user)).distinct().order_by("-starts_on")
         self.fields["category"].queryset = PortfolioCategory.objects.filter(is_active=True)
-        self.fields["match"].help_text = "الربط يطلع «عمل موثّق في كملنا» بس لو كنت مصوّر المباراة عن طريق طلب توظيف مكتمل."
+        self.fields["match"].help_text = "الربط يطلع «عمل موثّق في تقسيمة» بس لو كنت مصوّر المباراة عن طريق طلب توظيف مكتمل."
 
 
 class AlbumForm(_EventLinks):

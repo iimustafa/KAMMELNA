@@ -108,7 +108,7 @@
           <button class="btn btn--sm" type="submit">احفظ الموعد</button>
         </form>
         <h3 class="sub">ربط بمباراة مفتوحة</h3>
-        <p class="muted">لو المباراة انفتحت من حجز في كملنا، اربطها عشان تقييمات اللاعبين تدخل إحصائيات البطولة.</p>
+        <p class="muted">لو المباراة انفتحت من حجز في تقسيمة، اربطها عشان تقييمات اللاعبين تدخل إحصائيات البطولة.</p>
         <form method="post" action="{% url 'tournaments:fixture_action' t.pk f.pk 'link' %}" class="fx__form">{% csrf_token %}
           <select name="match" aria-label="المباراة"><option value="">بدون ربط</option>{% for m in matches %}<option value="{{ m.pk }}"{% if m.pk == f.match_id %} selected{% endif %}>{{ m.display_title }} · {{ m.start|date:"j/n g:i A" }}</option>{% endfor %}</select>
           <button class="btn btn--ghost btn--sm" type="submit">احفظ الربط</button>

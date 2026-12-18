@@ -22,6 +22,7 @@ class TeamAdmin(admin.ModelAdmin):
 
 @admin.register(Invite)
 class InviteAdmin(admin.ModelAdmin):
+    search_fields = ("team__name", "invited__username", "invited_by__username")
     list_display = ("team", "invited", "invited_by", "status", "created_at")
     list_filter = ("status",)
     raw_id_fields = ("team", "invited", "invited_by")

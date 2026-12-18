@@ -39,15 +39,22 @@ def _get(request, pk, *, edit=False):
 @_designers_allowed
 def design_list(request):
     designs = services.visible_to(request.user)
-    return render(request, "kits/list.html", {"section": "kits", "designs": designs})
+    return render(request, "kits/list.html", {"section": "kits", "designs": designs, "preset_groups": _preset_groups()})
 
 
-def _editor(request, design):
+def _preset_groups():
+    return [{"label": label, "presets": [p for p in catalog.PRESETS if p["group"] == key]} for key, label in catalog.PRESET_GROUPS]
+
+
+def _editor(request, design, preset=None):
     from teams.models import Team
 
     teams = Team.objects.filter(memberships__player=request.user, is_active=True).distinct()
     team_rows = [{"id": t.pk, "name": t.name, "leader": t.is_leader(request.user),
                   "logo": t.logo.url if t.logo and t.is_leader(request.user) else ""} for t in teams]
+    preset_name = ""
+    if preset is not None:
+        preset_name = next((p["label"] for p in catalog.PRESETS if p["id"] == request.GET.get("preset")), "")
     files = {}
     if design is not None:
         for key, field in FILES.items():
@@ -56,17 +63,18 @@ def _editor(request, design):
     return render(request, "kits/editor.html", {
         "section": "kits", "design": design, "teams": teams,
         "catalog": catalog.as_json(), "catalog_raw": catalog,
-        "config": design.config if design is not None else catalog.DEFAULT_CONFIG,
+        "config": design.config if design is not None else (preset or catalog.DEFAULT_CONFIG),
         "boot": {"teams": team_rows, "files": files,
                  "save_url": reverse("kits:save", args=[design.pk]) if design else reverse("kits:create_save"),
-                 "name": design.name if design else "", "team": design.team_id if design else None,
+                 "name": design.name if design else preset_name, "team": design.team_id if design else None,
                  "visibility": design.visibility if design else "private"},
     })
 
 
 @_designers_allowed
 def create(request):
-    return _editor(request, None)
+    # ?preset=… starts from a ready-made kit (an unknown id simply starts blank).
+    return _editor(request, None, preset=catalog.preset_config(request.GET.get("preset", "")))
 
 
 @_designers_allowed
@@ -158,7 +166,7 @@ def spec(request, pk):
     config = schema.clean(design.config)
     rows, colors = schema.summary(config)
     data = {
-        "kammelna_jersey_design": 1, "note": "معاينة تصميم من كملنا، مو ملف تصنيع جاهز.",
+        "kammelna_jersey_design": 1, "note": "معاينة تصميم من تقسيمة، مو ملف تصنيع جاهز.",
         "name": design.name, "owner": design.owner.get_full_name() or design.owner.username,
         "team": design.team.name if design.team else "", "updated_at": design.updated_at.isoformat(),
         "summary": dict(rows), "colors": dict(colors), "config": config,

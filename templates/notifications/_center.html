@@ -1,7 +1,7 @@
 <div class="o-head">
   <div>
     <h1 class="d o-title">الإشعارات</h1>
-    <p class="muted">{% if unread_total %}عندك <span class="num">{{ unread_total }}</span> إشعار جديد.{% else %}كل جديد عن نشاطك في كملنا.{% endif %}</p>
+    <p class="muted">{% if unread_total %}عندك <span class="num">{{ unread_total }}</span> إشعار جديد.{% else %}كل جديد عن نشاطك في تقسيمة.{% endif %}</p>
   </div>
   <div class="n-head__actions">
     {% if unread_total %}
@@ -57,6 +57,6 @@
   <div class="empty-box">
     <span class="empty-box__icon">◔</span>
     <h2>{% if unread_only %}ما عندك إشعارات جديدة{% else %}ما عندك إشعارات{% endif %}</h2>
-    <p class="muted">لما يصير شي يخصك في كملنا، بتلقاه هنا.</p>
+    <p class="muted">لما يصير شي يخصك في تقسيمة، بتلقاه هنا.</p>
   </div>
 {% endif %}

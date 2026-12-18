@@ -1,6 +1,7 @@
 {% extends "player/base.html" %}
+{% load passport %}
 
-{% block title %}{{ match.display_title }} | كملنا{% endblock %}
+{% block title %}{{ match.display_title }} | تقسيمة{% endblock %}
 
 {% block panel %}
 <header class="m-hero card">
@@ -27,7 +28,7 @@
   </div>
 
   <div class="m-hero__side">
-    <p class="muted">المنظم: <a href="{% url 'passport' match.organizer.username %}">{{ match.organizer.get_full_name|default:match.organizer }}</a></p>
+    <p class="muted">المنظم: <a {% passport_href match.organizer %}>{{ match.organizer.get_full_name|default:match.organizer }}</a></p>
     {% if entry.status == "removed" %}<p class="alert">المنظم شالك من هالمباراة.</p>{% endif %}
     {% if entry and entry.is_joined %}
       <p class="m-state m-state--in">✔ أنت من اللاعبين</p>
@@ -85,7 +86,7 @@
     <ul class="people">
       {% for p in joined %}
         <li class="person{% if p.no_show %} is-absent{% endif %}">
-          <a class="person__id" href="{% url 'passport' p.player.username %}">
+          <a class="person__id" {% passport_href p.player %}>
             {% if p.player.profile.avatar %}<img class="avatar avatar--sm" src="{{ p.player.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--sm">{{ p.player.initials }}</span>{% endif %}
             <span><b>{{ p.player.get_full_name|default:p.player }}</b><small class="muted">{{ p.player.profile.get_position_display|default:"بدون مركز" }}{% if p.player_id == match.organizer_id %} · المنظم{% endif %}</small></span>
           </a>
@@ -137,7 +138,7 @@
         <span class="mvp__crown" aria-hidden="true">♛</span>
         <div>
           <small class="muted">أفضل لاعب (MVP)</small>
-          {% for winner, count in mvp %}<b><a href="{% url 'passport' winner.username %}">{{ winner.get_full_name|default:winner }}</a></b>{% endfor %}
+          {% for winner, count in mvp %}<b><a {% passport_href winner %}>{{ winner.get_full_name|default:winner }}</a></b>{% endfor %}
           <small class="muted"><span class="num">{{ mvp.0.1 }}</span> صوت من أصل <span class="num">{{ votes }}</span></small>
         </div>
       </div>

@@ -28,6 +28,7 @@ class EventInline(admin.TabularInline):
 
 @admin.register(Fixture)
 class FixtureAdmin(admin.ModelAdmin):
+    search_fields = ("tournament__name", "home__team__name", "away__team__name")
     list_display = ("__str__", "tournament", "round", "slot", "status", "home_score", "away_score", "winner")
     list_filter = ("status",)
     raw_id_fields = ("tournament", "home", "away", "winner", "match", "mvp", "stadium", "confirmed_by")
@@ -36,6 +37,7 @@ class FixtureAdmin(admin.ModelAdmin):
 
 @admin.register(TournamentLog)
 class TournamentLogAdmin(admin.ModelAdmin):
+    search_fields = ("tournament__name",)
     list_display = ("tournament", "action", "by", "created_at")
     list_filter = ("action",)
     raw_id_fields = ("tournament", "by")
@@ -44,4 +46,9 @@ class TournamentLogAdmin(admin.ModelAdmin):
         return False  # history stays as recorded
 
 
-admin.site.register(Appearance)
+@admin.register(Appearance)
+class AppearanceAdmin(admin.ModelAdmin):
+    list_display = ("player", "entry", "fixture")
+    search_fields = ("player__username", "player__first_name", "entry__team__name", "fixture__tournament__name")
+    list_select_related = ("player", "entry__team", "fixture__tournament")
+    raw_id_fields = ("fixture", "entry", "player")

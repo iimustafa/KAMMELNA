@@ -11,7 +11,7 @@
         {% if user.profile.avatar %}<img class="avatar avatar--sm" src="{{ user.profile.avatar.url }}" alt="">{% else %}<span class="avatar avatar--sm">{{ user.initials }}</span>{% endif %}
         <span><b>{{ user.get_full_name|default:user.username }}</b><small class="muted" dir="ltr">@{{ user.username }}</small></span>
       </a>
-      <span class="p-slogan">{% if user.is_scout %}كشّاف مواهب{% elif user.is_organizer %}منظم بطولات{% elif user.is_provider %}مقدم خدمات رياضية{% else %}YOUR GAME. YOUR PEOPLE.{% endif %}</span>
+      <span class="p-slogan">{% if user.is_scout %}كشّاف مواهب{% elif user.is_organizer %}منظم بطولات{% elif user.is_provider %}مقدم خدمات رياضية{% else %}جمّع الربع، وابدأ التقسيمة{% endif %}</span>
     </div>
     {% if user.is_scout %}
     {% include "scouting/_side_nav.html" %}
@@ -33,6 +33,7 @@
       <a href="{% url 'notifications:center' %}" class="{% if section == 'notifications' %}is-on{% endif %}"><i aria-hidden="true">◔</i>الإشعارات{% if unread_notifications %} <span class="count" title="إشعارات جديدة"><span class="num">{{ unread_notifications }}</span></span>{% endif %}</a>
       <a href="{% url 'accounts:profile' %}" class="{% if section == 'profile' %}is-on{% endif %}"><i aria-hidden="true">☺</i>ملفي الشخصي</a>
       <a href="{% url 'player:settings' %}" class="{% if section == 'settings' %}is-on{% endif %}"><i aria-hidden="true">⚙</i>الإعدادات</a>
+        <a href="{% url 'accounts:appearance' %}" class="{% if section == 'appearance' %}is-on{% endif %}"><i aria-hidden="true">◐</i>المظهر</a>
     </nav>
     {% endif %}
     <form method="post" action="{% url 'accounts:logout' %}" class="o-side__out">

@@ -1,9 +1,9 @@
 {% extends "player/base.html" %}
-{% block title %}{% if kind == "trial" %}دعوة تجربة أداء{% else %}طلب تواصل{% endif %} | كملنا{% endblock %}
+{% block title %}{% if kind == "trial" %}دعوة تجربة أداء{% else %}طلب تواصل{% endif %} | تقسيمة{% endblock %}
 {% block panel %}
 <div class="o-head"><div><a class="link-arrow" href="{% url 'scouting:player' player.username %}">→ {{ player.get_full_name|default:player.username }}</a>
   <h1 class="d o-title">{% if kind == "trial" %}ادعه لتجربة أداء{% else %}اطلب تواصل{% endif %}</h1>
-  <p class="muted">ما نعطيك رقم اللاعب ولا إيميله. يوصله طلبك داخل كملنا، ولو قبل يتواصل معك هو على الطريقة اللي تكتبها.</p></div></div>
+  <p class="muted">ما نعطيك رقم اللاعب ولا إيميله. يوصله طلبك داخل تقسيمة، ولو قبل يتواصل معك هو على الطريقة اللي تكتبها.</p></div></div>
 <div class="o-narrow">
   <form method="post" class="card form" novalidate>{% csrf_token %}
     <input type="hidden" name="kind" value="{{ kind }}">

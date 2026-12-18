@@ -70,7 +70,7 @@ def _user(username):
 def seed_scout(scout, stdout=None):
     say = stdout.write if stdout else (lambda *_: None)
     profile = services.activate(scout)
-    profile.organization = profile.organization or "أكاديمية كملنا للمواهب"
+    profile.organization = profile.organization or "أكاديمية تقسيمة للمواهب"
     profile.academy = "أكاديمية الشباب"
     profile.city = "الرياض"
     profile.positions = ["fwd", "mid", "gk"]

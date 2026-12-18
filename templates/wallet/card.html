@@ -10,10 +10,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="جوازي">
-  <title>جوازي · كملنا</title>
+  <title>جوازي · تقسيمة</title>
   <link rel="manifest" href="{% url 'wallet:card_manifest' serial key %}">
   <link rel="apple-touch-icon" href="{% url 'wallet:icon' 180 %}">
-  <link rel="icon" href="{% static 'img/logo-mark.svg' %}" type="image/svg+xml">
+  <link rel="icon" href="{% static 'img/logo-mark.svg' %}?v=2" type="image/svg+xml">
   <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=Oswald:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/site.css' %}?v=22">
 </head>
@@ -21,8 +21,8 @@
   <main class="card-app__main">
     <article class="wallet-pass wallet-pass--app" aria-label="بطاقة جواز اللاعب">
       <div class="wallet-pass__top">
-        <img src="{% static 'img/logo-mark.svg' %}" alt="" width="34" height="34">
-        <b class="wallet-pass__brand">KAMMELNA</b>
+        <img src="{% static 'img/logo-mark.svg' %}?v=2" alt="" width="34" height="34">
+        <b class="wallet-pass__brand">TAQSEEMA</b>
         <span class="wallet-pass__sport"><small>الرياضة</small>{{ card.sport }}</span>
       </div>
       <div class="wallet-pass__who">
@@ -54,7 +54,7 @@
         <ol>
           <li>اضغط زر المشاركة <span class="card-app__share" aria-hidden="true">⇧</span> تحت في Safari</li>
           <li>اختر «إضافة إلى الشاشة الرئيسية»</li>
-          <li>اضغط «إضافة»، وتطلع لك أيقونة كملنا</li>
+          <li>اضغط «إضافة»، وتطلع لك أيقونة تقسيمة</li>
         </ol>
       {% else %}
         <b>خلّ بطاقتك على شاشة جوالك</b>

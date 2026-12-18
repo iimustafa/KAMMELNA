@@ -21,7 +21,7 @@ from .services import act, add_review, place_request
 @override_settings(ASSISTANT_ENABLED=False)
 class ProviderAreaTests(TestCase):
     def setUp(self):
-        self.provider = make_user("prov", User.Role.PROVIDER, first_name="ريم")
+        self.provider = make_user("prov", User.Role.PROVIDER, first_name="ريان")
         self.provider.profile.city = "الرياض"
         self.provider.profile.save()
         self.service = Service.objects.create(provider=self.provider, category=Category.PHOTOGRAPHER, title="تصوير مباريات",
@@ -84,7 +84,7 @@ class ProviderAreaTests(TestCase):
 @override_settings(ASSISTANT_ENABLED=False)
 class ProviderAssistantTests(TestCase):
     def setUp(self):
-        self.provider = make_user("prov", User.Role.PROVIDER, first_name="ريم")
+        self.provider = make_user("prov", User.Role.PROVIDER, first_name="ريان")
         self.service = Service.objects.create(provider=self.provider, category=Category.PHOTOGRAPHER, title="تصوير مباريات",
                                               description="x", city="الرياض", price=Decimal("300"))
         self.player = make_user("cust", first_name="سعد")

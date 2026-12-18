@@ -126,7 +126,7 @@ def team_member_removed(team, player, by):
 # ---- account safety ----
 
 def password_changed(user):
-    notify(user, K.SECURITY, "تغيّرت كلمة السر", "إذا ما غيّرتها أنت، غيّرها الحين وتواصل مع كملنا.", "/me/settings/",
+    notify(user, K.SECURITY, "تغيّرت كلمة السر", "إذا ما غيّرتها أنت، غيّرها الحين وتواصل مع تقسيمة.", "/me/settings/",
            event="security.password_changed")
 
 

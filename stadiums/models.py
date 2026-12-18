@@ -23,7 +23,6 @@ class PitchSize(models.TextChoices):
 class Surface(models.TextChoices):
     ARTIFICIAL = "artificial", "عشب صناعي"
     NATURAL = "natural", "عشب طبيعي"
-    INDOOR = "indoor", "صالة مغطاة"
 
 
 # Saudi week: Sunday first. Python weekday(): Monday=0 … Sunday=6.

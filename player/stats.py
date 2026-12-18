@@ -1,5 +1,5 @@
 """A player's numbers, from real records only: matches they joined, bookings they played, ratings and votes."""
-from collections import Counter
+from collections import Counter, defaultdict
 
 from django.db.models import Avg, Count, Q
 from django.utils import timezone
@@ -22,18 +22,31 @@ def _played_bookings(user, now):
 
 
 def mvp_awards(user, now=None):
-    """Matches where this player got the most MVP votes (ties count), once voting has closed."""
+    """Matches where this player got the most MVP votes (ties count), once voting has closed.
+
+    Inside ``player.journey.cached()`` (a page being drawn) the answer is worked out once per minute."""
     now = now or timezone.now()
+    from player.journey import memo_for
+
+    memo = memo_for(user)
+    if memo is None:
+        return _mvp_awards(user, now)
+    key = ("mvp", int(now.timestamp() // 60))
+    if key not in memo:
+        memo[key] = _mvp_awards(user, now)
+    return list(memo[key])
+
+
+def _mvp_awards(user, now):
     match_ids = set(MvpVote.objects.filter(nominee=user).values_list("match_id", flat=True))
-    wins = []
-    for match in Match.objects.filter(pk__in=match_ids).select_related("stadium"):
-        if not match.voting_closed(now):
-            continue
-        counts = Counter(MvpVote.objects.filter(match=match).values_list("nominee_id", flat=True))
-        top = max(counts.values())
-        if counts.get(user.pk) == top:
-            wins.append(match)
-    return wins
+    matches = [m for m in Match.objects.filter(pk__in=match_ids).select_related("stadium") if m.voting_closed(now)]
+    if not matches:
+        return []
+    # All the votes of those matches in one query, instead of one query per match.
+    counts = defaultdict(Counter)
+    for match_id, nominee_id in MvpVote.objects.filter(match__in=matches).values_list("match_id", "nominee_id"):
+        counts[match_id][nominee_id] += 1
+    return [m for m in matches if counts[m.pk] and counts[m.pk].get(user.pk) == max(counts[m.pk].values())]
 
 
 def summary(user, now=None):

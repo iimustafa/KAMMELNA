@@ -1,7 +1,7 @@
 {% extends "player/base.html" %}
 {% load static %}
 
-{% block title %}{% if design %}عدّل {{ design.name }}{% else %}صمّم طقم{% endif %} | كملنا{% endblock %}
+{% block title %}{% if design %}عدّل {{ design.name }}{% else %}صمّم طقم{% endif %} | تقسيمة{% endblock %}
 
 {% block panel %}
 <a class="link-arrow" href="{% if design %}{{ design.get_absolute_url }}{% else %}{% url 'kits:list' %}{% endif %}">→ {% if design %}التصميم{% else %}تصاميمي{% endif %}</a>
@@ -34,9 +34,15 @@
 
   <form class="card form form--tight kit-controls" data-kit-form novalidate onsubmit="return false">
     {% csrf_token %}
+    <details open><summary class="sub">أطقم جاهزة</summary>
+      <p class="field__help">ابدأ من طقم جاهز وعدّل عليه. الألوان والنقشات مستوحاة من أطقم معروفة، والشعارات والرعاة من تصميم تقسيمة.</p>
+      <div class="kit-presets" data-presets>
+        {% for p in catalog_raw.PRESETS %}<button type="button" class="kit-preset" data-preset="{{ p.id }}" title="{{ p.label }}">{% include "kits/_mini.html" %}<span>{{ p.label }}</span></button>{% endfor %}
+      </div>
+    </details>
+
     <details open><summary class="sub">الأساس</summary>
       <div class="form__row">
-        <label class="field"><span>الرياضة</span><select name="sport">{% for v, l in catalog_raw.SPORTS %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
         <label class="field"><span>نوع الطقم</span><select name="kit_type">{% for v, l in catalog_raw.KIT_TYPES %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
       </div>
       <fieldset class="field"><legend>النقشة</legend>
@@ -87,6 +93,8 @@
         <label class="field"><span>مكان شعار الفريق</span><select name="logo_spot">{% for v, l in catalog_raw.LOGO_SPOTS %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
         <label class="field"><span>حجم الشعار <output data-out="logo_size"></output></span><input type="range" name="logo_size" min="50" max="150" step="5"></label>
       </div>
+      <label class="field"><span>شعار جاهز (يبان لو ما رفعت شعار)</span><select name="crest">{% for v, l in catalog_raw.CRESTS %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+      <label class="field"><span>اسم الراعي (يبان لو ما رفعت شعار راعي)</span><input type="text" name="sponsor_text" maxlength="14"></label>
       <label class="field"><span>ارفع شعار الفريق (PNG أو JPG، لين ٢ ميجا)</span><input type="file" accept="image/png,image/jpeg,image/webp" data-upload="team_logo"></label>
       <div class="row-actions" data-team-logo-row hidden><button type="button" class="btn btn--ghost btn--sm" data-use-team-logo>استخدم شعار فريقي</button></div>
       <button type="button" class="btn btn--ghost btn--sm" data-remove="team_logo" hidden>شيل الشعار</button>
@@ -115,5 +123,5 @@
 {{ catalog|json_script:"kit-catalog" }}
 {{ config|json_script:"kit-config" }}
 {{ boot|json_script:"kit-boot" }}
-<script src="{% static 'js/kits.js' %}?v=1" defer></script>
+<script src="{% static 'js/kits.js' %}?v=3" defer></script>
 {% endblock %}

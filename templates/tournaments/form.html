@@ -1,6 +1,6 @@
 {% extends "player/base.html" %}
 
-{% block title %}{% if t %}عدّل {{ t.name }}{% else %}بطولة جديدة{% endif %} | كملنا{% endblock %}
+{% block title %}{% if t %}عدّل {{ t.name }}{% else %}بطولة جديدة{% endif %} | تقسيمة{% endblock %}
 
 {% block panel %}
 <div class="o-narrow">
@@ -10,7 +10,6 @@
     {% for error in form.non_field_errors %}<p class="field__error">{{ error }}</p>{% endfor %}
     {% include "partials/field.html" with field=form.name %}
     <div class="form__row">
-      {% include "partials/field.html" with field=form.sport %}
       {% include "partials/field.html" with field=form.size %}
     </div>
     <div class="form__row">

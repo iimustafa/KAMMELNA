@@ -1,11 +1,11 @@
 {% extends "player/base.html" %}
-{% block title %}ملفي ككشّاف | كملنا{% endblock %}
+{% block title %}ملفي ككشّاف | تقسيمة{% endblock %}
 {% block panel %}
 <div class="o-head"><div><h1 class="d o-title">ملفي ككشّاف</h1><p class="muted">هذا اللي يشوفه اللاعب لما توصله رسالة أو دعوة منك.</p></div>
   <a class="btn btn--ghost btn--sm" href="{% url 'accounts:profile_edit' %}">الاسم والجوال والإيميل</a></div>
 <div class="o-narrow">
   {% if not scout.is_verified %}
-    <div class="alert">توثيق حسابك موقوف من إدارة كملنا{% if scout.verification_note %}: {{ scout.verification_note }}{% endif %}. ما تقدر تلقى لاعبين أو تتواصل معهم لين يرجع.</div>
+    <div class="alert">توثيق حسابك موقوف من إدارة تقسيمة{% if scout.verification_note %}: {{ scout.verification_note }}{% endif %}. ما تقدر تلقى لاعبين أو تتواصل معهم لين يرجع.</div>
   {% endif %}
   <form method="post" class="card form" novalidate>
     {% csrf_token %}

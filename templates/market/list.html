@@ -1,6 +1,6 @@
 {% extends "player/base.html" %}
 
-{% block title %}السوق الرياضي | كملنا{% endblock %}
+{% block title %}السوق الرياضي | تقسيمة{% endblock %}
 
 {% block panel %}
 {% if carry_items %}<p class="alert">{% if "design" in carry %}اختر مصمم وتصميمك ينرفق مع الطلب.{% else %}اختر الخدمة وتفاصيل {% if "tournament" in carry %}البطولة{% else %}المباراة{% endif %} تنعبى في الطلب.{% endif %}</p>{% endif %}
@@ -31,7 +31,7 @@
   {% if specialties %}<label class="o-filters__f">{% if category == "commentator" %}أسلوب التعليق{% elif category == "referee" %}الدور والتخصص{% else %}التخصص{% endif %} <select name="specialty"><option value="">الكل</option>{% for s in specialties %}<option value="{{ s.slug }}"{% if s.slug == specialty %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>{% endif %}
   {% if category == "commentator" %}<label class="o-filters__f">اللغة <select name="language"><option value="">الكل</option>{% for l in languages %}<option{% if l == language %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
     <label class="check"><input type="checkbox" name="assessed" value="1"{% if assessed %} checked{% endif %}> <span>عنده تسجيل مقيّم آليًا</span></label>{% endif %}
-  {% if badges %}<label class="o-filters__f">شارة كملنا <select name="badge"><option value="">الكل</option>{% for b in badges %}<option value="{{ b.slug }}"{% if b.slug == badge %} selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></label>{% endif %}
+  {% if badges %}<label class="o-filters__f">شارة تقسيمة <select name="badge"><option value="">الكل</option>{% for b in badges %}<option value="{{ b.slug }}"{% if b.slug == badge %} selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></label>{% endif %}
   {% if category == "referee" %}<label class="check"><input type="checkbox" name="verified" value="1"{% if verified %} checked{% endif %}> <span>مؤهل رسمي موثّق</span></label>{% endif %}
   {% if features %}<label class="o-filters__f">{{ feature_title }} <select name="feature"><option value="">الكل</option>{% for v, l in features %}<option value="{{ v }}"{% if v == feature %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>{% endif %}
   {% if category == "referee" or category == "commentator" or category == "photographer" %}<label class="o-filters__f">الملعب <select name="pitch"><option value="">الكل</option>{% for v, l in pitches %}<option value="{{ v }}"{% if v == pitch %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>{% endif %}

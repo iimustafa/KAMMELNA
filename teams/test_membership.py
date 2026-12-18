@@ -59,12 +59,12 @@ class CreationTests(TeamBase):
     def test_edit_view_saves_new_fields(self):
         self.client.force_login(self.captain)
         response = self.client.post(reverse("teams:edit", args=[self.team.pk]), {
-            "name": "صقور", "city": "الرياض", "sport": "futsal", "max_members": 12, "formation": "4-3-3", "play_style": "ضغط",
+            "name": "صقور", "city": "الرياض", "max_members": 12, "formation": "4-3-3", "play_style": "ضغط",
             "wanted_positions": ["gk", "fwd"], "is_public": "on",
         })
         self.assertEqual(response.status_code, 302)
         self.team.refresh_from_db()
-        self.assertEqual((self.team.sport, self.team.max_members, self.team.wanted_positions), ("futsal", 12, ["gk", "fwd"]))
+        self.assertEqual((self.team.sport, self.team.max_members, self.team.wanted_positions), ("football", 12, ["gk", "fwd"]))
 
     def test_squad_limit_cannot_go_under_members(self):
         self.client.force_login(self.captain)

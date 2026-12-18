@@ -172,7 +172,7 @@ def _json(request):
 @require_POST
 def push_subscribe(request):
     if not push.is_configured():
-        return JsonResponse({"ok": False, "error": "التنبيهات مو مفعّلة في كملنا للحين."}, status=503)
+        return JsonResponse({"ok": False, "error": "التنبيهات مو مفعّلة في تقسيمة للحين."}, status=503)
     if _throttled(request.user, "subscribe", 20, 3600):
         return JsonResponse({"ok": False, "error": "محاولات كثيرة. جرّب بعد شوي."}, status=429)
     body = _json(request)
@@ -213,11 +213,11 @@ def push_unsubscribe(request):
 @require_POST
 def push_test(request):
     if not push.is_configured():
-        return JsonResponse({"ok": False, "error": "التنبيهات مو مفعّلة في كملنا للحين."}, status=503)
+        return JsonResponse({"ok": False, "error": "التنبيهات مو مفعّلة في تقسيمة للحين."}, status=503)
     if _throttled(request.user, "test", 5, 600):
         return JsonResponse({"ok": False, "error": "جرّبت كثير. انتظر دقائق."}, status=429)
     results = push.send_to_user(request.user.pk, {
-        "title": "تنبيه تجريبي من كملنا", "body": "إذا شفت هذا، التنبيهات شغالة على هالجهاز.",
+        "title": "تنبيه تجريبي من تقسيمة", "body": "إذا شفت هذا، التنبيهات شغالة على هالجهاز.",
         "url": reverse("notifications:preferences"), "tag": "test", "category": "platform",
     }, ttl=600)
     sent = sum(1 for r in results.values() if r == "sent")
@@ -230,8 +230,8 @@ def push_test(request):
 @cache_control(public=True, max_age=3600)
 def manifest(request):
     return JsonResponse({
-        "name": "كملنا", "short_name": "كملنا", "lang": "ar", "dir": "rtl",
-        "description": "ناقصكم لاعب؟ كملنا. مباريات وملاعب وبطولات في مكان واحد.",
+        "name": "تقسيمة", "short_name": "تقسيمة", "lang": "ar", "dir": "rtl",
+        "description": "ناقصكم لاعب؟ تقسيمة. مباريات وملاعب وبطولات في مكان واحد.",
         "id": "/", "start_url": "/?source=app", "scope": "/", "display": "standalone",
         "background_color": "#07060B", "theme_color": "#07060B",
         "icons": [

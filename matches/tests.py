@@ -68,7 +68,7 @@ class OpenAndJoinTests(MatchSetup):
         self.assertEqual(match.participants.get(player=p4).status, Participant.Status.WAITING)
         self.assertTrue(Notification.objects.filter(user=p3, kind=Notification.Kind.WAITLIST, title__contains="طلعت من الدكة للملعب").exists())
         self.assertEqual(sms.outbox[-1]["to"], p3.phone)
-        self.assertTrue(sms.outbox[-1]["body"].startswith("كملنا: "))
+        self.assertTrue(sms.outbox[-1]["body"].startswith("تقسيمة: "))
 
     def test_cannot_join_twice_or_as_owner(self):
         match = self.open()
