@@ -756,16 +756,16 @@ Details and results are in [docs/QA_REPORT.md](docs/QA_REPORT.md).
 
 ## 🗺️ Roadmap
 
-| Phase | Scope | Status |
-|---|---|:---:|
-| 1 | Foundation, accounts, roles and profiles | ✅ |
-| 2 | Stadium marketplace and bookings | ✅ |
-| 3 | Open matches, waiting list, QR check-in, ratings, MVP | ✅ |
-| 4 | Team balancer, AI assistant, posters | ✅ |
-| 5 | Teams, tournaments, organizer area, sports professionals | ✅ |
-| 6 | Sports services marketplace and kit designer | ✅ |
-| 7 | Player Passport, stats, achievements and dashboards | ✅ |
-| 8 | Testing, performance, responsive polish, admin, docs and demo | ✅ |
+| Phase | Scope | Developer | Status |
+|---|---|---|:---:|
+| 1 | Foundation, accounts, roles and profiles | Murad Al Shehri | ✅ |
+| 2 | Stadium marketplace and bookings | Mustafa Al Ali | ✅ |
+| 3 | Open matches, waiting list, QR check-in, ratings, MVP | Murad Al Shehri | ✅ |
+| 4 | Team balancer, AI assistant, posters | Mustafa Al Ali | ✅ |
+| 5 | Teams, tournaments, organizer area, sports professionals | Murad Al Shehri | ✅ |
+| 6 | Sports services marketplace and kit designer | Mustafa Al Ali | ✅ |
+| 7 | Player Passport, stats, achievements and dashboards | Murad Al Shehri · Mustafa Al Ali | ✅ |
+| 8 | Testing, performance, responsive polish, admin, docs and demo | Murad Al Shehri · Mustafa Al Ali | ✅ |
 
 **Next:** online payments · real-time chat · live match updates · native mobile apps · personalised recommendations.
 
